@@ -52,6 +52,52 @@ assert.match(
   /const useEliteBaseStats = eliteRoll && !isBoss;/,
   "elite stage boss must not stack eliteRoll base stats on top of boss hpMultiplier"
 );
+assert.ok(
+  bossConfigs["1"].attackScale < bossConfigs["2"].attackScale
+    && bossConfigs["2"].attackScale < bossConfigs["3"].attackScale
+    && bossConfigs["3"].attackScale < bossConfigs["4"].attackScale,
+  "stage boss attackScale must increase strictly across stages 1..4"
+);
+assert.match(
+  gameSource,
+  /const effectiveTypeSpeedScale = isBoss \? 1 : typeConfig\.speedScale;/,
+  "boss speed must not double-multiply typeConfig.speedScale"
+);
+assert.match(
+  gameSource,
+  /const effectiveTypeAttackScale = isBoss \? 1 : typeConfig\.attackScale;/,
+  "boss attack must not double-multiply typeConfig.attackScale"
+);
+assert.match(
+  gameSource,
+  /const baseAttack = isBoss \? 36 : \(useEliteBaseStats \? 40 : 18\);/,
+  "boss baseAttack must use unified 36 baseline across stage bosses"
+);
+assert.match(
+  gameSource,
+  /const combinedReduction = Math\.min\(0\.42, activeArmorReduction \+ activeVeilReduction\);/,
+  "armor and librarian veil damage reduction must be capped"
+);
+assert.match(
+  gameSource,
+  /const healRatio = ally\.isBoss \? zombie\.healAuraRatio \* 0\.25 : zombie\.healAuraRatio;[\s\S]*?Math\.min\(90, rawHeal\)/,
+  "nurse heal aura on bosses must be attenuated and capped"
+);
+assert.match(
+  gameSource,
+  /const veilAmount = ally\.isBoss \? \(zombie\.veilReduction \|\| 0\.25\) \* 0\.4 : \(zombie\.veilReduction \|\| 0\.25\);/,
+  "librarian veil aura on bosses must be attenuated"
+);
+assert.match(
+  gameSource,
+  /this\.scheduleRunDelay\(\(shot \* shotDelay\) \/ \(this\.speedMultiplier \|\| 1\),/,
+  "defender burst delay must scale with game speedMultiplier"
+);
+assert.match(
+  gameSource,
+  /this\.scheduleRunDelay\(\(i \* shotDelay\) \/ \(this\.speedMultiplier \|\| 1\),/,
+  "player burst delay must scale with game speedMultiplier"
+);
 
 const isBossWaveMatch = gameSource.match(/const isBossWave = ([^;]+);/);
 assert.ok(isBossWaveMatch, "isBossWave helper must exist");

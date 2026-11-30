@@ -1038,10 +1038,10 @@
     return ZOMBIE_TYPE_CONFIGS.normal;
   }
   const STAGE_BOSS_CONFIGS = {
-    1: { type: "brute", nameKey: "boss.brute", hpMultiplier: 4.8, scale: 1.28, speedScale: 0.78, attackScale: 1.15, accent: 0xff6b47, escorts: ["runner", "normal"] },
-    2: { type: "diva", nameKey: "boss.diva", hpMultiplier: 5.4, scale: 1.28, speedScale: 0.88, attackScale: 1.25, accent: 0xff4fa7, escorts: ["ballet", "swimmer"] },
+    1: { type: "brute", nameKey: "boss.brute", hpMultiplier: 4.8, scale: 1.28, speedScale: 0.78, attackScale: 1.0, accent: 0xff6b47, escorts: ["runner", "normal"] },
+    2: { type: "diva", nameKey: "boss.diva", hpMultiplier: 5.4, scale: 1.28, speedScale: 0.88, attackScale: 1.18, accent: 0xff4fa7, escorts: ["ballet", "swimmer"] },
     3: { type: "guard", nameKey: "boss.guard", hpMultiplier: 6.2, scale: 1.28, speedScale: 0.74, attackScale: 1.35, accent: 0x6dd5ff, escorts: ["kendo", "librarian"] },
-    4: { type: "elite", nameKey: "boss.elite", hpMultiplier: 9.5, scale: 1.28, speedScale: 0.84, attackScale: 1.35, accent: 0xffd15c, escorts: ["plump", "volleyball"] }
+    4: { type: "elite", nameKey: "boss.elite", hpMultiplier: 9.5, scale: 1.28, speedScale: 0.84, attackScale: 1.55, accent: 0xffd15c, escorts: ["plump", "volleyball"] }
   };
   const isBossWave = (level) => level > 0 && level % 4 === 0;
   const SKILL_ACCENTS = {
@@ -7245,9 +7245,12 @@
           .setDepth(60);
         zombie.hp = hp;
         zombie.maxHp = hp;
-        zombie.speed = (rand(30, 40) + (eliteRoll ? -6 : 0)) * typeConfig.speedScale * ((overrideConfig && overrideConfig.speedScale) || 1);
+        const effectiveTypeSpeedScale = isBoss ? 1 : typeConfig.speedScale;
+        const effectiveTypeAttackScale = isBoss ? 1 : typeConfig.attackScale;
+        const baseAttack = isBoss ? 36 : (useEliteBaseStats ? 40 : 18);
+        zombie.speed = (rand(30, 40) + (useEliteBaseStats ? -6 : 0)) * effectiveTypeSpeedScale * ((overrideConfig && overrideConfig.speedScale) || 1);
         zombie.hitRadius = (eliteRoll ? 42 : 32) * typeConfig.hitRadiusScale * scaleFactor;
-        zombie.attack = (useEliteBaseStats ? 40 : 18) * typeConfig.attackScale * ((overrideConfig && overrideConfig.attackScale) || 1);
+        zombie.attack = baseAttack * effectiveTypeAttackScale * ((overrideConfig && overrideConfig.attackScale) || 1);
         zombie.attackTimer = rand(0.2, 0.7);
         zombie.slowTimer = 0;
         zombie.stunTimer = 0;
@@ -7414,7 +7417,7 @@
             let grenadeReadyForBurst = false;
             let grenadeFiredForBurst = false;
             for (let shot = 0; shot < burstCount; shot += 1) {
-              this.scheduleRunDelay(shot * shotDelay, () => {
+              this.scheduleRunDelay((shot * shotDelay) / (this.speedMultiplier || 1), () => {
                 if (!defender.recruited) {
                   return;
                 }
@@ -7690,7 +7693,7 @@ turret && !(((__oc90 = turret.container) === null || __oc90 === void 0 ? void 0 
         const shotOffset = (i - (count - 1) / 2) * 12;
         const preferredX = (hasFocus ? this.focusPoint.x : 270) + shotOffset * 2.5;
         const radius = hasFocus ? 210 : 999;
-        this.scheduleRunDelay(i * shotDelay, () => {
+        this.scheduleRunDelay((i * shotDelay) / (this.speedMultiplier || 1), () => {
           if (!player.recruited) {
             return;
           }
@@ -9628,25 +9631,21 @@ turret && !(((__oc90 = turret.container) === null || __oc90 === void 0 ? void 0 
         zombie.parryCooldownTimer = zombie.parryCooldown || 1.6;
         damage = Math.max(1, Math.round(damage * 0.15));
         parried = true;
-      } else if (
-        zombie.armorReduction > 0
-        && !crit
-        && hitType !== "projectile-sniper"
-        && hitType !== "explosion"
-        && hitType !== "projectile-rocket"
-      ) {
-        damage = Math.max(1, Math.round(damage * (1 - zombie.armorReduction)));
       }
+      const activeArmorReduction = zombie.armorReduction > 0 ? zombie.armorReduction : 0;
+      const activeVeilReduction = zombie.veilTimer > 0 && (zombie.veilBonusReduction || 0) > 0
+        ? zombie.veilBonusReduction
+        : 0;
+      const combinedReduction = Math.min(0.42, activeArmorReduction + activeVeilReduction);
       if (
         !parried
-        && zombie.veilTimer > 0
-        && (zombie.veilBonusReduction || 0) > 0
+        && combinedReduction > 0
         && !crit
         && hitType !== "projectile-sniper"
         && hitType !== "explosion"
         && hitType !== "projectile-rocket"
       ) {
-        damage = Math.max(1, Math.round(damage * (1 - zombie.veilBonusReduction)));
+        damage = Math.max(1, Math.round(damage * (1 - combinedReduction)));
       }
       if (options.showHitEffect !== false) {
         this.createZombieHitEffect(zombie, hitType, crit, impactPoint);
@@ -10364,7 +10363,11 @@ turret && !(((__oc90 = turret.container) === null || __oc90 === void 0 ? void 0 
             const dx = ally.x - zombie.x;
             const dy = ally.y - zombie.y;
             if (dx * dx + dy * dy <= radiusSq) {
-              ally.hp = Math.min(ally.maxHp, ally.hp + Math.max(8, Math.round(ally.maxHp * zombie.healAuraRatio)));
+              // 보스 회복은 비율 감쇄와 1회 상한 적용
+              const healRatio = ally.isBoss ? zombie.healAuraRatio * 0.25 : zombie.healAuraRatio;
+              const rawHeal = Math.max(8, Math.round(ally.maxHp * healRatio));
+              const healAmount = ally.isBoss ? Math.min(90, rawHeal) : rawHeal;
+              ally.hp = Math.min(ally.maxHp, ally.hp + healAmount);
               healedCount += 1;
             }
           }
@@ -10434,8 +10437,9 @@ turret && !(((__oc90 = turret.container) === null || __oc90 === void 0 ? void 0 
             const dx = ally.x - zombie.x;
             const dy = ally.y - zombie.y;
             if (dx * dx + dy * dy <= radiusSq) {
+              const veilAmount = ally.isBoss ? (zombie.veilReduction || 0.25) * 0.4 : (zombie.veilReduction || 0.25);
               ally.veilTimer = Math.max(ally.veilTimer || 0, zombie.veilDuration || 3.2);
-              ally.veilBonusReduction = Math.max(ally.veilBonusReduction || 0, zombie.veilReduction || 0.25);
+              ally.veilBonusReduction = Math.max(ally.veilBonusReduction || 0, veilAmount);
               veiledCount += 1;
             }
           }
