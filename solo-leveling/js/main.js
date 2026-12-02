@@ -1,11 +1,11 @@
 var __oc3, __oc4, __oc5;
 // 그림자 서바이벌: 서바이버즈 - Phaser 기반 뱀서라이크 게임
-import { setGameDimensions, GAME_WIDTH, GAME_HEIGHT } from './utils/Constants.js';
+import { setGameDimensions, GAME_WIDTH, GAME_HEIGHT } from './utils/Constants.js?v=20261202-elite-v1';
 import { BootScene } from './scenes/BootScene.js';
 import { AriseScene } from './scenes/AriseScene.js?v=20261010-arise-v1';
 import { PreloadScene } from './scenes/PreloadScene.js?v=20261120-fastload-v2&ui=20261127-gothic-ui-v1';
 import { MenuScene } from './scenes/MenuScene.js?v=20260928-locale-exports-v1&ranking=20261006-client-exception-v1&levelup=20261009-audio-v3&orient=20261009-orient-v1&audit=20261009-v1&audiofix=20261018-cleanup-v1&fastload=20261120-v2&ui=20261127-gothic-ui-v2&warmup=20261128-restart-v1';
-import { GameScene } from './scenes/GameScene.js?v=20260928-locale-exports-v1&ranking=20261006-client-exception-v1&levelup=20261009-audio-v3&orient=20261009-orient-v1&audit=20261009-v1&arise=20261010-v1&audiofix=20261018-cleanup-v1&fastload=20261120-v2&ui=20261127-gothic-ui-v2';
+import { GameScene } from './scenes/GameScene.js?v=20260928-locale-exports-v1&ranking=20261006-client-exception-v1&levelup=20261009-audio-v3&orient=20261009-orient-v1&audit=20261009-v1&arise=20261010-v1&audiofix=20261018-cleanup-v1&fastload=20261120-v2&ui=20261127-gothic-ui-v2&elite=20261202-v1';
 import { LevelUpScene } from './scenes/LevelUpScene.js?v=20260915-locale-v1&audio=20261009-clean-v1&orient=20261009-orient-v1&ui=20261127-gothic-ui-v2';
 import { generateLevelUpChoices } from './scenes/LevelUpChoices.js?v=20260922-tskill-v1&audit=20261009-v1';
 import { installInRunLocalePatches } from './utils/inrun-locale-patches.js?v=20260928-locale-exports-v1&orient=20261009-orient-v1';

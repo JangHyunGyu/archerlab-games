@@ -2,18 +2,18 @@ import {
     GAME_WIDTH, GAME_HEIGHT, WORLD_SIZE,
     COLORS, PLAYER_BASE_STATS, RANKS, BOSS_SCHEDULE, BOSS_TYPES, getXpToNext,
     SYSTEM, UI_FONT_MONO, UI_FONT_KR, fs, uv, drawSystemPanel,
-} from '../utils/Constants.js';
+} from '../utils/Constants.js?v=20261202-elite-v1';
 import { t, GAME_API_URL, GAME_ID_SHADOW } from '../utils/i18n.js';
 import { Player } from '../entities/Player.js?v=20261120-fastload-v2';
 import { ShadowSoldier } from '../entities/ShadowSoldier.js';
-import { EnemyManager } from '../managers/EnemyManager.js?v=20261009-orient-v1&fastload=20261120-v2';
+import { EnemyManager } from '../managers/EnemyManager.js?v=20261009-orient-v1&fastload=20261120-v2&elite=20261202-v1';
 import { WeaponManager } from '../managers/WeaponManager.js?v=20261120-fastload-v2';
 import { ShadowArmyManager } from '../managers/ShadowArmyManager.js?v=20261010-arise-v1&fastload=20261120-v2';
 import { SoundManager } from '../managers/SoundManager.js?v=20261127-sfx-sync-v1';
 import { XPOrbPool } from '../entities/XPOrb.js?v=20261009-levelup-v1';
 import { ItemDropManager } from '../entities/ItemDrop.js?v=20260928-locale-exports-v1';
 import { Boss } from '../entities/Boss.js?v=20261120-fastload-v2';
-import { Enemy } from '../entities/Enemy.js?v=20261120-fastload-v2';
+import { Enemy } from '../entities/Enemy.js?v=20261120-fastload-v2&elite=20261202-v1';
 import { HUD } from '../ui/HUD.js?v=20261009-orient-v1&audit=20261009-v1&ui=20261127-gothic-ui-v2';
 import { SystemMessage } from '../ui/SystemMessage.js?v=20261009-orient-v1&ui=20261127-gothic-ui-v2';
 import { StatusWindow } from '../ui/StatusWindow.js?v=20261009-orient-v1&audit=20261009-v1&ui=20261127-gothic-ui-v2';

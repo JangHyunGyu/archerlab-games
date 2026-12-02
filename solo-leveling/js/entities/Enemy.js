@@ -1,4 +1,4 @@
-import { COLORS } from '../utils/Constants.js';
+import { COLORS } from '../utils/Constants.js?v=20261202-elite-v1';
 import { SpriteFactory } from '../utils/SpriteFactory.js?v=20261120-fastload-v2';
 
 const COMBAT_VFX_ATLAS_BY_PREFIX = {
@@ -609,6 +609,14 @@ export class Enemy extends Phaser.Physics.Arcade.Sprite {
         this._eliteGlow = null;
         this._originalUpdate = null;
         this._originalDie = null;
+
+        // 누락된 typeData 유입 시 비활성 복귀해 typeData.size TypeError 차단
+        if (!typeData || typeof typeData !== 'object') {
+            this.setActive(false);
+            this.setVisible(false);
+            if (this.body) this.body.enable = false;
+            return false;
+        }
 
         this.enemyType = typeKey;
         this._typeSize = typeData.size;

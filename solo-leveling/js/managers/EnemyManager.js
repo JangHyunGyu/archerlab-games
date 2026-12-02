@@ -1,4 +1,4 @@
-import { ENEMY_TYPES, WAVE_CONFIG, GAME_WIDTH, GAME_HEIGHT, WORLD_SIZE } from '../utils/Constants.js';
+import { ENEMY_TYPES, WAVE_CONFIG, GAME_WIDTH, GAME_HEIGHT, WORLD_SIZE } from '../utils/Constants.js?v=20261202-elite-v1';
 import { Enemy } from '../entities/Enemy.js?v=20261120-fastload-v2';
 import { SpriteFactory } from '../utils/SpriteFactory.js?v=20261120-fastload-v2';
 
@@ -628,13 +628,21 @@ export class EnemyManager {
         if (minutes >= 10) elitePool.push('demonWarrior');
         if (elitePool.length === 0) return;
 
-        const typeKey = Phaser.Utils.Array.GetRandom(elitePool);
+        // 알 수 없거나 이전 캐시에서 누락된 적 타입으로 정예 생성 시 TypeError 방지
+        const validPool = elitePool.filter(k => ENEMY_TYPES && ENEMY_TYPES[k]);
+        const candidatePool = validPool.length > 0 ? validPool : Object.keys(ENEMY_TYPES || {});
+        if (candidatePool.length === 0) return;
+
+        const typeKey = Phaser.Utils.Array.GetRandom(candidatePool);
+        const typeData = ENEMY_TYPES && ENEMY_TYPES[typeKey];
+        if (!typeKey || !typeData) return;
         SpriteFactory.ensureEnemyTexture(this.scene, typeKey);
         const pos = this._getSpawnPosition();
 
         const enemy = this._getInactiveEnemy();
+        if (!enemy) return;
 
-        enemy.spawn(typeKey, ENEMY_TYPES[typeKey], this.difficultyMultiplier, pos.x, pos.y, this._getEnemyStatProfile(minutes, { elite: true }));
+        if (enemy.spawn(typeKey, typeData, this.difficultyMultiplier, pos.x, pos.y, this._getEnemyStatProfile(minutes, { elite: true })) === false) return;
         enemy._inInactiveStack = false;
         this._activeEnemiesDirtyFrame = -1;
         enemy.isElite = true;
@@ -651,7 +659,7 @@ export class EnemyManager {
             } catch (e) { /* filters not available */ }
         }
 
-        const name = ENEMY_TYPES[typeKey].name;
+        const name = typeData.name || typeKey;
         const label = this.scene.add.text(enemy.x, enemy.y - 30, `★ ${name}`, {
             fontSize: '12px', fontFamily: 'Arial', fontStyle: 'bold',
             color: '#ff8844', stroke: '#000000', strokeThickness: 2,
