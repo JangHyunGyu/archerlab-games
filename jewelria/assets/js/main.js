@@ -10,7 +10,7 @@ import {
   updateBestScore
 } from './storage.js';
 import { AudioManager } from './audio.js?v=20261128-audio-cache-v1';
-import { UI, delay } from './ui.js?v=20260913-crafted-ui-v1&locale=20261103-ja-v1';
+import { UI, delay } from './ui.js?v=20260913-crafted-ui-v1&locale=20261103-ja-v1&vfx=20261202-v1';
 import { trackEvent } from './ga.js';
 import { checkBrowserSupport } from './browser-check.js';
 
@@ -34,8 +34,28 @@ let locked = false;
 let resolving = false;
 let playGeneration = 0;
 let timerId = null;
+let idleHintTimer = null;
 let rankSubmitInFlight = false;
 let pausedByRanks = false;
+
+function clearIdleHint() {
+  if (idleHintTimer) {
+    clearTimeout(idleHintTimer);
+    idleHintTimer = null;
+  }
+  ui.setHintCells(null);
+}
+
+function scheduleIdleHint() {
+  clearIdleHint();
+  if (!canPlay() || resolving || !(state && state.board)) return;
+  idleHintTimer = setTimeout(() => {
+    idleHintTimer = null;
+    if (!canPlay() || resolving || !(state && state.board)) return;
+    const move = state.board.findPossibleMove();
+    if (move) ui.setHintCells([move.from, move.to]);
+  }, 4500);
+}
 
 queueMicrotask(boot);
 
@@ -116,6 +136,7 @@ function renderTitle() {
 function startGame() {
   playGeneration += 1;
   clearTimer();
+  clearIdleHint();
   const board = new BoardModel(BOARD_SIZE);
   board.generateInitial();
   selected = null;
@@ -138,6 +159,7 @@ function startGame() {
   repairPlayableBoard({ announce: false });
   input.setEnabled(true);
   startTimer();
+  scheduleIdleHint();
   trackEvent('jewelria_game_start', { mode: 'time_attack' });
 }
 
@@ -169,6 +191,7 @@ function pauseTimer() {
 function pauseGame({ playSound = true } = {}) {
   if (!state || state.status !== 'playing') return false;
   if (playSound) audio.play('button');
+  clearIdleHint();
   locked = true;
   input.setEnabled(false);
   pauseTimer();
@@ -189,6 +212,7 @@ function resumeGame() {
   locked = resolving;
   input.setEnabled(!resolving);
   resumeTimer();
+  if (!resolving) scheduleIdleHint();
   return true;
 }
 
@@ -208,6 +232,8 @@ function goTitle() {
   playGeneration += 1;
   audio.play('button');
   clearTimer();
+  clearIdleHint();
+  ui.setLowTimeRatio(0);
   locked = false;
   resolving = false;
   selected = null;
@@ -225,15 +251,18 @@ function goTitle() {
 function handleTap(cell) {
   if (!canPlay() || !state.board.inBounds(cell.row, cell.col)) return;
   audio.unlock();
+  clearIdleHint();
   keyboardGrabbed = false;
   if (!selected) {
     selected = cell;
     ui.renderBoard(state.board.grid, selected);
+    scheduleIdleHint();
     return;
   }
   if (selected.row === cell.row && selected.col === cell.col) {
     selected = null;
     ui.renderBoard(state.board.grid, selected);
+    scheduleIdleHint();
     return;
   }
   if (state.board.areAdjacent(selected, cell)) {
@@ -242,11 +271,13 @@ function handleTap(cell) {
   }
   selected = cell;
   ui.renderBoard(state.board.grid, selected);
+  scheduleIdleHint();
 }
 
 function handleSwipe(from, to) {
   if (!canPlay() || !state.board.inBounds(to.row, to.col)) return;
   audio.unlock();
+  clearIdleHint();
   keyboardGrabbed = false;
   attemptSwap(from, to);
 }
@@ -254,6 +285,7 @@ function handleSwipe(from, to) {
 function handleKeyboardConfirm() {
   if (!canPlay()) return;
   audio.unlock();
+  clearIdleHint();
   if (!selected) {
     selected = { row: 0, col: 0 };
     keyboardGrabbed = true;
@@ -261,19 +293,25 @@ function handleKeyboardConfirm() {
     keyboardGrabbed = !keyboardGrabbed;
   }
   ui.renderBoard(state.board.grid, selected);
+  scheduleIdleHint();
 }
 
 function handleKeyboardMove(dir) {
   if (!canPlay()) return;
   audio.unlock();
+  clearIdleHint();
   if (!selected) {
     selected = { row: 0, col: 0 };
     keyboardGrabbed = false;
     ui.renderBoard(state.board.grid, selected);
+    scheduleIdleHint();
     return;
   }
   const to = { row: selected.row + dir.row, col: selected.col + dir.col };
-  if (!state.board.inBounds(to.row, to.col)) return;
+  if (!state.board.inBounds(to.row, to.col)) {
+    scheduleIdleHint();
+    return;
+  }
   if (keyboardGrabbed) {
     keyboardGrabbed = false;
     attemptSwap(selected, to);
@@ -281,10 +319,12 @@ function handleKeyboardMove(dir) {
   }
   selected = to;
   ui.renderBoard(state.board.grid, selected);
+  scheduleIdleHint();
 }
 
 async function attemptSwap(from, to) {
   if (!canPlay() || !state.board.areAdjacent(from, to)) return;
+  clearIdleHint();
   const generation = playGeneration;
   resolving = true;
   locked = true;
@@ -350,6 +390,8 @@ async function processMatches(initialMatches, originCells, generation = playGene
       lineCount: resolution.lineCount,
       longest: resolution.longest,
       specialActivations: resolution.activated.length,
+      activated: resolution.activated,
+      scoreDelta: scoring.delta,
       stagger: breakStagger
     });
     vibrateMatch(combo, resolution);
@@ -411,6 +453,7 @@ function repairPlayableBoard({ announce = true } = {}) {
   }
   selected = null;
   ui.renderBoard(state.board.grid, null);
+  if (announce) ui.playShuffleEffect();
   return true;
 }
 
@@ -437,6 +480,7 @@ function unlockBoard() {
   }
   locked = false;
   input.setEnabled(true);
+  scheduleIdleHint();
 }
 
 function getFallAnimationWait(moves) { var __oc0, __oc1, __oc2, __oc3, __oc4;
@@ -456,13 +500,17 @@ function getFallAnimationWait(moves) { var __oc0, __oc1, __oc2, __oc3, __oc4;
 function endGame() {
   if (!state || state.status === 'result') return;
   clearTimer();
+  clearIdleHint();
+  ui.setLowTimeRatio(0);
   locked = true;
   resolving = false;
   input.setEnabled(false);
   state.status = 'result';
   state.timeLeft = 0;
   ui.hidePause();
+  const prevBest = getBestScore();
   const bestScore = updateBestScore(state.score);
+  if (state.score > 0) ui.playFinaleBurst(state.score >= prevBest && state.score > 0);
   audio.play('clear');
   audio.startAmbient('main');
   trackEvent('jewelria_game_over', {
@@ -515,6 +563,7 @@ async function submitRank() {
 async function openRanks() {
   audio.play('button');
   if (state && state.status === 'playing') {
+    clearIdleHint();
     pauseTimer();
     if (state.timeUp || state.timeLeft <= 0) {
       endGame();
@@ -545,6 +594,7 @@ function closeRanks() {
     locked = resolving;
     input.setEnabled(!resolving);
     resumeTimer();
+    if (!resolving) scheduleIdleHint();
   }
 }
 

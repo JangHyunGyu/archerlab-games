@@ -1261,6 +1261,7 @@ class GameRenderer {
             this.ballSprite.destroy({ children: true });
             this.ballSprite = null;
         }
+        this._ballAura = null;
         this.clearTrailsAndParticles();
     }
 

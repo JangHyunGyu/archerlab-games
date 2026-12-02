@@ -1,6 +1,6 @@
 ﻿import { GEM_BY_ID, getGemName } from './gem.js';
 import { formatTime } from './stage.js';
-import { PixiBoard } from './pixi-board.js';
+import { PixiBoard } from './pixi-board.js?v=20261202-vfx-v1';
 
 export class UI {
   text(korean, english, japanese = english) {
@@ -288,6 +288,23 @@ export class UI {
       timeStat.classList.toggle('moves-critical', left > 0 && left <= 10);
       timeStat.classList.toggle('moves-warn', left > 10 && left <= 30);
     }
+    this.setLowTimeRatio(left > 0 && left <= 10 ? (10 - left) / 10 : 0);
+  }
+
+  setHintCells(cells) {
+    if (this.pixi && this.pixi.setHintCells) this.pixi.setHintCells(cells);
+  }
+
+  setLowTimeRatio(ratio) {
+    if (this.pixi && this.pixi.setLowTimeRatio) this.pixi.setLowTimeRatio(ratio);
+  }
+
+  playShuffleEffect() {
+    if (this.pixi && this.pixi.playShuffleEffect) this.pixi.playShuffleEffect();
+  }
+
+  playFinaleBurst(isBest = false) {
+    if (this.pixi && this.pixi.playFinaleBurst) this.pixi.playFinaleBurst(isBest);
   }
 
   renderBoard(grid, selected = null, fallMoves = []) { var __oc6;

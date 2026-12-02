@@ -71,6 +71,10 @@ export class PixiBoard {
     this.activePointerId = null;
     this._timeouts = new Set();
     this._ready = false;
+    this._hintCells = null;
+    this._hintPulse = 0;
+    this._lowTimeRatio = 0;
+    this._urgencyPulse = 0;
   }
 
   _later(fn, ms, onCancel = null) {
@@ -113,6 +117,14 @@ export class PixiBoard {
     this.selectGfx = new PIXI.Graphics();
     this.selectGfx.visible = false;
     this.selectLayer.addChild(this.selectGfx);
+
+    this.hintGfx = new PIXI.Graphics();
+    this.hintGfx.visible = false;
+    this.selectLayer.addChild(this.hintGfx);
+
+    this.urgencyGfx = new PIXI.Graphics();
+    this.urgencyGfx.visible = false;
+    this.selectLayer.addChild(this.urgencyGfx);
 
     await this._loadTextures();
     this._computeGeometry();
@@ -406,6 +418,7 @@ export class PixiBoard {
     }
 
     this._updateSelection();
+    if (this._hintCells) this._drawHint();
   }
 
   _animateFall(sprite, move, row, col) { var __oc0, __oc1;
@@ -434,6 +447,7 @@ export class PixiBoard {
       this.selectGfx.visible = false;
       return;
     }
+    this.setHintCells(null);
     const { row, col } = this.selected;
     const x = this.cellX(col) - this.cell / 2;
     const y = this.cellY(row) - this.cell / 2;
@@ -443,6 +457,47 @@ export class PixiBoard {
       .stroke({ color: SELECT_COLOR, alpha: 0.9, width: 3 });
     this.selectGfx.visible = true;
     this._pulse = 0;
+  }
+
+  _drawHint() {
+    if (!this.hintGfx || !this._ready) return;
+    if (!this._hintCells || !this._hintCells.length) {
+      this.hintGfx.visible = false;
+      return;
+    }
+    this.hintGfx.clear();
+    const pad = Math.max(2, this.cell * 0.05);
+    const radius = Math.max(5, this.cell * 0.18);
+    for (const cell of this._hintCells) {
+      if (!cell) continue;
+      const x = this.cellX(cell.col) - this.cell / 2 + pad;
+      const y = this.cellY(cell.row) - this.cell / 2 + pad;
+      const size = this.cell - pad * 2;
+      this.hintGfx
+        .roundRect(x, y, size, size, radius)
+        .stroke({ color: 0xffe07c, alpha: 0.92, width: 2.8 })
+        .fill({ color: 0xfff3b0, alpha: 0.12 });
+    }
+    this.hintGfx.visible = true;
+  }
+
+  setHintCells(cells) {
+    if (!this._ready || !this.hintGfx) return;
+    if (!cells || !cells.length) {
+      this._hintCells = null;
+      this.hintGfx.visible = false;
+      return;
+    }
+    this._hintCells = cells.map((c) => ({ row: c.row, col: c.col }));
+    this._hintPulse = 0;
+    this._drawHint();
+  }
+
+  setLowTimeRatio(ratio) {
+    this._lowTimeRatio = Math.max(0, Math.min(1, Number(ratio) || 0));
+    if (this._lowTimeRatio <= 0 && this.urgencyGfx) {
+      this.urgencyGfx.visible = false;
+    }
   }
 
   /** main.js가 호출: clearing/invalid/transforming 표시 */
@@ -476,8 +531,9 @@ export class PixiBoard {
       for (const cell of cells) {
         const entry = this._entryAt(cell.row, cell.col);
         if (entry) {
-          this._tween(entry.sprite, { scale: 1.18 }, duration * 0.5, easeOutBack);
-          this._later(() => this._tween(entry.sprite, { scale: 1 }, duration * 0.5, easeOutCubic), duration * 0.5);
+          this._spawnSpecialCreateBurst(this.cellX(cell.col), this.cellY(cell.row), TYPE_COLORS[cell.type] || 0xffe07c);
+          this._tween(entry.sprite, { scale: 1.24 }, duration * 0.45, easeOutBack);
+          this._later(() => this._tween(entry.sprite, { scale: 1 }, duration * 0.55, easeOutCubic), duration * 0.45);
         }
       }
     }
@@ -511,8 +567,12 @@ export class PixiBoard {
     const combo = Number(options.combo || 1);
     const longest = Number(options.longest || 3);
     const lineCount = Number(options.lineCount || 1);
-    const hasSpecial = Number(options.specialActivations || 0) > 0;
+    const activated = Array.isArray(options.activated) ? options.activated : [];
+    const specialCount = Math.max(Number(options.specialActivations || 0), activated.length);
+    const hasSpecial = specialCount > 0;
+    const scoreDelta = Number(options.scoreDelta || 0);
     const stagger = Number(options.stagger || 0);
+    const reduced = this._reducedMotion();
     const intensity = Math.min(5, 1.2 + combo * 0.4 + Math.max(0, lineCount - 1) * 0.4 + Math.max(0, longest - 3) * 0.3 + (hasSpecial ? 0.8 : 0));
 
     // 중심점 / 대표 색상 선계산
@@ -530,6 +590,24 @@ export class PixiBoard {
     }
     cx /= cells.length;
     cy /= cells.length;
+
+    const centerColor = TYPE_COLORS[dominant] || 0xfff0a8;
+
+    if (scoreDelta > 0) {
+      this._spawnScorePopup(cx, cy - this.cell * 0.22, scoreDelta, combo, hasSpecial || longest >= 4);
+    }
+
+    if (reduced) {
+      this._spawnFlash(cx, cy, centerColor, Math.min(1.4, intensity));
+      this._spawnRing(cx, cy, centerColor, Math.min(1.4, intensity));
+      return;
+    }
+
+    for (const item of activated) {
+      if (item && (item.special === 'row' || item.special === 'col')) {
+        this._spawnLineBeam(item.row, item.col, item.special, TYPE_COLORS[item.type] || centerColor);
+      }
+    }
 
     const ordered = stagger > 0 ? this._staggerOrder(cells) : cells;
     const burstCell = (cell) => {
@@ -555,7 +633,6 @@ export class PixiBoard {
       if (wait > 0) this._later(() => burstCell(cell), wait); else burstCell(cell);
     });
 
-    const centerColor = TYPE_COLORS[dominant] || 0xfff0a8;
     this._spawnFlash(cx, cy, centerColor, intensity * 1.25);
     this._spawnRing(cx, cy, centerColor, intensity * 1.8);
     // 중앙 대형 파동(shockwave)
@@ -807,12 +884,201 @@ export class PixiBoard {
       p.alpha = t < 0.65 ? 1 : 1 - (t - 0.65) / 0.35;
     };
     this.combos.add(text);
+    while (this.combos.size > 16) {
+      const oldest = this.combos.values().next().value;
+      this.comboLayer.removeChild(oldest);
+      this.combos.delete(oldest);
+      oldest.destroy();
+    }
+  }
+
+  _spawnScorePopup(x, y, delta, combo = 1, emphasize = false) {
+    if (!this._ready) return;
+    while (this.combos.size > 15) {
+      const oldest = this.combos.values().next().value;
+      this.comboLayer.removeChild(oldest);
+      this.combos.delete(oldest);
+      oldest.destroy();
+    }
+    const isHot = combo >= 2 || emphasize;
+    const fontSize = Math.round(Math.max(16, this.cell * (isHot ? 0.44 : 0.36)));
+    const text = new PIXI.Text({
+      text: `+${Number(delta).toLocaleString()}`,
+      style: {
+        fontFamily: 'Pretendard Variable, Pretendard, sans-serif',
+        fontSize,
+        fontWeight: '900',
+        fill: isHot ? 0xffe484 : 0xfff8e7,
+        stroke: { color: 0x24103e, width: Math.max(3, fontSize * 0.18), join: 'round' },
+        dropShadow: { color: 0x0b0518, alpha: 0.65, blur: 4, distance: 2, angle: Math.PI / 2 }
+      }
+    });
+    text.anchor.set(0.5);
+    const minX = this.offsetX + this.cell * 0.9;
+    const maxX = this.offsetX + this.boardSize - this.cell * 0.9;
+    const minY = this.offsetY + this.cell * 0.7;
+    const maxY = this.offsetY + this.boardSize - this.cell * 0.7;
+    text.position.set(Math.max(minX, Math.min(maxX, x)), Math.max(minY, Math.min(maxY, y)));
+    text.scale.set(0.55);
+    this.comboLayer.addChild(text);
+    text._life = 760;
+    text._age = 0;
+    const liftDist = this.cell * 0.72;
+    const startY = text.y;
+    text._update = (p, _dt, t) => {
+      if (t < 0.2) p.scale.set(0.55 + easeOutBack(t / 0.2) * 0.52);
+      else p.scale.set(1.07 - ((t - 0.2) / 0.8) * 0.08);
+      p.y = startY - easeOutCubic(t) * liftDist;
+      p.alpha = t < 0.62 ? 1 : 1 - (t - 0.62) / 0.38;
+    };
+    this.combos.add(text);
+  }
+
+  _spawnLineBeam(row, col, axis, color) {
+    if (!this._ready) return;
+    const ox = this.cellX(col);
+    const oy = this.cellY(row);
+    const g = new PIXI.Graphics();
+    g.blendMode = 'add';
+    const left = this.offsetX + this.pad * 0.3;
+    const top = this.offsetY + this.pad * 0.3;
+    const span = this.boardSize - this.pad * 0.6;
+    const thick = this.cell * 0.78;
+    this._spawnParticle(g, 380, (p, _dt, t) => {
+      const expand = easeOutCubic(Math.min(1, t * 2.2));
+      const fade = 1 - t;
+      const w = thick * (0.55 + 0.55 * (1 - t));
+      p.clear();
+      if (axis === 'row') {
+        const halfW = span * 0.5 * expand;
+        const bx = Math.max(left, ox - halfW);
+        const bw = Math.min(left + span, ox + halfW) - bx;
+        if (bw > 2) {
+          p.roundRect(bx, oy - w * 0.5, bw, w, w * 0.5).fill({ color, alpha: fade * 0.42 });
+          p.roundRect(bx, oy - w * 0.18, bw, w * 0.36, w * 0.18).fill({ color: 0xffffff, alpha: fade * 0.92 });
+        }
+      } else {
+        const halfH = span * 0.5 * expand;
+        const by = Math.max(top, oy - halfH);
+        const bh = Math.min(top + span, oy + halfH) - by;
+        if (bh > 2) {
+          p.roundRect(ox - w * 0.5, by, w, bh, w * 0.5).fill({ color, alpha: fade * 0.42 });
+          p.roundRect(ox - w * 0.18, by, w * 0.36, bh, w * 0.18).fill({ color: 0xffffff, alpha: fade * 0.92 });
+        }
+      }
+    });
+
+    if (this._reducedMotion()) return;
+    for (let i = 0; i < 10; i += 1) {
+      const s = new PIXI.Graphics();
+      const frac = (i + 0.5) / 10;
+      const sx = axis === 'row' ? left + span * frac : ox + (Math.random() - 0.5) * this.cell * 0.35;
+      const sy = axis === 'col' ? top + span * frac : oy + (Math.random() - 0.5) * this.cell * 0.35;
+      const r = this.cell * (0.06 + Math.random() * 0.07);
+      s.circle(0, 0, r).fill({ color: i % 2 === 0 ? 0xffffff : color, alpha: 0.95 });
+      s.position.set(sx, sy);
+      s.blendMode = 'add';
+      const vx = axis === 'row' ? (Math.random() - 0.5) * 1.4 : (Math.random() - 0.5) * 3.4;
+      const vy = axis === 'col' ? (Math.random() - 0.5) * 1.4 : (Math.random() - 0.5) * 3.4;
+      this._spawnParticle(s, 320 + Math.random() * 140, (p, dt, t) => {
+        p.x += vx * dt * 0.06;
+        p.y += vy * dt * 0.06;
+        p.alpha = 1 - t;
+        p.scale.set(1 - t * 0.5);
+      });
+    }
+  }
+
+  _spawnSpecialCreateBurst(x, y, color) {
+    if (!this._ready) return;
+    this._spawnFlash(x, y, color, 1.35);
+    this._spawnRing(x, y, 0xffe07c, 1.4);
+    if (this._reducedMotion()) return;
+    for (let i = 0; i < 8; i += 1) {
+      const ang = (Math.PI * 2 * i) / 8;
+      const startDist = this.cell * 0.78;
+      const s = new PIXI.Graphics();
+      const r = Math.max(2.2, this.cell * 0.08);
+      s.circle(0, 0, r).fill({ color: i % 2 === 0 ? 0xffffff : color, alpha: 0.95 });
+      s.blendMode = 'add';
+      this._spawnParticle(s, 340, (p, _dt, t) => {
+        const dist = startDist * (1 - easeOutCubic(t));
+        p.x = x + Math.cos(ang + t * 1.2) * dist;
+        p.y = y + Math.sin(ang + t * 1.2) * dist;
+        p.alpha = t < 0.7 ? 1 : (1 - t) / 0.3;
+        p.scale.set(0.6 + (1 - t) * 0.7);
+      });
+    }
+  }
+
+  playShuffleEffect() {
+    if (!this._ready) return;
+    const cx = this.offsetX + this.boardSize * 0.5;
+    const cy = this.offsetY + this.boardSize * 0.5;
+    this._spawnRing(cx, cy, 0x7ef5ff, 3.2);
+    if (this._reducedMotion()) return;
+    const sweep = new PIXI.Graphics();
+    sweep.blendMode = 'add';
+    const left = this.offsetX;
+    const top = this.offsetY;
+    const size = this.boardSize;
+    this._spawnParticle(sweep, 520, (p, _dt, t) => {
+      const x = left + size * easeOutCubic(t);
+      const w = size * 0.22;
+      p.clear();
+      p.roundRect(x - w * 0.5, top, w, size, w * 0.5).fill({ color: 0x7ef5ff, alpha: Math.sin(t * Math.PI) * 0.22 });
+      p.roundRect(x - w * 0.14, top, w * 0.28, size, w * 0.14).fill({ color: 0xffffff, alpha: Math.sin(t * Math.PI) * 0.35 });
+    });
+    for (const entry of this.sprites.values()) {
+      const sp = entry.sprite;
+      if (!sp || sp.destroyed) continue;
+      sp.scale.set(0.84);
+      const delay = ((entry.row + entry.col) % 8) * 18;
+      this._tween(sp, { scale: 1 }, 260, easeOutBack, delay);
+    }
+  }
+
+  playFinaleBurst(isBest = false) {
+    if (!this._ready || this._reducedMotion()) return;
+    const colors = [0xff5d8f, 0x52c4ff, 0x55e6a5, 0xffbe42, 0xc37bff, 0xffe45e, 0xffffff];
+    const count = isBest ? 60 : 42;
+    const cx = this.offsetX + this.boardSize * 0.5;
+    const cy = this.offsetY + this.boardSize * 0.44;
+    this._spawnBigFlash(isBest ? 3.5 : 2.2);
+    this._spawnShockwave(cx, cy, 0xffe07c, isBest ? 3.2 : 2.4);
+    for (let i = 0; i < count; i += 1) {
+      const g = new PIXI.Graphics();
+      const color = colors[i % colors.length];
+      const w = Math.max(4, this.cell * (0.12 + Math.random() * 0.1));
+      const h = w * 0.58;
+      g.roundRect(-w * 0.5, -h * 0.5, w, h, 1.5).fill({ color, alpha: 1 });
+      g.position.set(cx + (Math.random() - 0.5) * this.boardSize * 0.38, cy + (Math.random() - 0.5) * this.cell);
+      g.rotation = Math.random() * Math.PI * 2;
+      const ang = -Math.PI * 0.5 + (Math.random() - 0.5) * Math.PI * 1.45;
+      const spd = 2.6 + Math.random() * 5.2;
+      const vx = Math.cos(ang) * spd;
+      let vy = Math.sin(ang) * spd - 1.2;
+      const spin = (Math.random() - 0.5) * 0.24;
+      this._spawnParticle(g, 950 + Math.random() * 450, (p, dt, t) => {
+        const step = dt * 0.06;
+        vy += 0.13 * step;
+        p.x += vx * step;
+        p.y += vy * step;
+        p.rotation += spin * step;
+        p.alpha = t < 0.65 ? 1 : (1 - t) / 0.35;
+      });
+    }
   }
 
   // ─── 애니메이션 엔진 ───
+  _reducedMotion() {
+    return typeof window !== 'undefined'
+      && typeof window.matchMedia === 'function'
+      && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  }
+
   _motionEnabled() {
-    const reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    return Boolean(window.gsap && !reduced);
+    return Boolean(typeof window !== 'undefined' && window.gsap && !this._reducedMotion());
   }
 
   _motionEase(ease) {
@@ -919,6 +1185,7 @@ export class PixiBoard {
   }
 
   _shakeStage(power, dur = 420) {
+    if (this._reducedMotion()) return;
     this._stageShake = { power, start: performance.now(), dur };
   }
 
@@ -978,6 +1245,26 @@ export class PixiBoard {
     if (this.selectGfx.visible) {
       this._pulse = (this._pulse || 0) + dt * 0.005;
       this.selectGfx.alpha = 0.7 + Math.sin(this._pulse) * 0.3;
+    }
+
+    if (this.hintGfx && this.hintGfx.visible) {
+      this._hintPulse = (this._hintPulse || 0) + dt * 0.006;
+      this.hintGfx.alpha = 0.55 + Math.sin(this._hintPulse) * 0.45;
+    }
+
+    if (this.urgencyGfx) {
+      if (this._lowTimeRatio > 0 && !this._reducedMotion()) {
+        this._urgencyPulse = (this._urgencyPulse || 0) + dt * (0.007 + this._lowTimeRatio * 0.009);
+        const pulse = 0.5 + 0.5 * Math.sin(this._urgencyPulse);
+        const alpha = (0.22 + this._lowTimeRatio * 0.38) * (0.55 + pulse * 0.45);
+        this.urgencyGfx.clear();
+        this.urgencyGfx
+          .roundRect(this.offsetX + 3, this.offsetY + 3, this.boardSize - 6, this.boardSize - 6, 8)
+          .stroke({ color: 0xff4b66, alpha, width: Math.max(3, this.cell * 0.1) });
+        this.urgencyGfx.visible = true;
+      } else {
+        this.urgencyGfx.visible = false;
+      }
     }
 
     // 특수 보석 마커 펄스(은은하게 커졌다 작아지며 빛나 "특별함"을 강조)
@@ -1120,6 +1407,7 @@ export class PixiBoard {
       }
     }
     this._updateSelection();
+    if (this._hintCells) this._drawHint();
   }
 
   /** 게임 화면이 표시될 때 호출: 숨겨진 상태로 0 크기로 초기화된 캔버스를 실제 크기로 맞춘다. */
@@ -1149,5 +1437,9 @@ export class PixiBoard {
     this.tweens.clear();
     this._killGsapTweens();
     this.selectGfx.visible = false;
+    this._hintCells = null;
+    this._lowTimeRatio = 0;
+    if (this.hintGfx) this.hintGfx.visible = false;
+    if (this.urgencyGfx) this.urgencyGfx.visible = false;
   }
 }
