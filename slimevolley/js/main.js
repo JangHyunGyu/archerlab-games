@@ -630,7 +630,10 @@ class SlimeVolleyGame {
                             this.renderer.spawnHitParticles(
                                 renderState.ball.x,
                                 renderState.ball.y,
-                                CONFIG.TEAM_COLORS[this.myTeam][0]
+                                CONFIG.TEAM_COLORS[this.myTeam][0],
+                                0.7,
+                                renderState.ball.vx,
+                                renderState.ball.vy
                             );
                         }
                     }
@@ -803,12 +806,15 @@ class SlimeVolleyGame {
         }
         if (result.wallBounce) {
             this.sound.playWallBounce();
+            this.renderer.spawnWallBounce(this.physics.ball.x, this.physics.ball.y);
         }
         if (result.netBounce) {
             this.sound.playNetBounce();
+            this.renderer.triggerNetRipple(this.physics.ball.y);
         }
         if (result.floorBounce) {
             this.sound.playFloorBounce();
+            this.renderer.spawnFloorBounce(this.physics.ball.x);
         }
 
         if (result.type === 'jump' || result.type === 'bounce') return;
@@ -821,14 +827,17 @@ class SlimeVolleyGame {
             this.renderer.triggerSlimeBounce(result.slime.id, -0.18);
             this.renderer.spawnHitParticles(
                 this.physics.ball.x, this.physics.ball.y,
-                CONFIG.TEAM_COLORS[result.slime.team][0]
+                CONFIG.TEAM_COLORS[result.slime.team][0],
+                intensity,
+                this.physics.ball.vx,
+                this.physics.ball.vy
             );
             if (intensity > 0.6) {
                 this.renderer.shake(intensity * 6);
             }
         } else if (result.type === 'score') {
             this.sound.playScore(result.team);
-            this.renderer.spawnScoreParticles(result.team);
+            this.renderer.spawnScoreParticles(result.team, this.physics.ball.x);
             this.renderer.shake(8);
             this.renderer.showMessage(
                 `${result.scores[0]} - ${result.scores[1]}`,
@@ -836,6 +845,7 @@ class SlimeVolleyGame {
             );
         } else if (result.type === 'setWon') {
             this.sound.playScore(result.setWinner);
+            this.renderer.spawnCelebrationBurst(result.setWinner);
             this.renderer.shake(10);
             this.renderer.showMessage(
                 svtf('game.setScoreBanner', `Set ${result.setNumber}! (${result.setsWon[0]}-${result.setsWon[1]})`, {
@@ -849,6 +859,7 @@ class SlimeVolleyGame {
             this.running = false;
             const won = result.winner === this.myTeam;
             this.sound.playGameOver(won);
+            this.renderer.spawnCelebrationBurst(result.winner);
             this.renderer.shake(12);
 
             if (this.gameOverTimer) clearTimeout(this.gameOverTimer);
@@ -1256,10 +1267,14 @@ class SlimeVolleyGame {
 
         this.network.on('gameEvent', (msg) => {
             if (!this.network.isHost) {
+                const ballPosX = this.renderer.ballSprite ? this.renderer.ballSprite.x : CONFIG.COURT_WIDTH / 2;
+                const ballPosY = this.renderer.ballSprite ? this.renderer.ballSprite.y : CONFIG.COURT_HEIGHT / 2;
                 if (msg.event === 'wallBounce') {
                     this.sound.playWallBounce();
+                    this.renderer.spawnWallBounce(ballPosX < CONFIG.COURT_WIDTH / 2 ? 0 : CONFIG.COURT_WIDTH, ballPosY);
                 } else if (msg.event === 'netBounce') {
                     this.sound.playNetBounce();
+                    this.renderer.triggerNetRipple(ballPosY);
                 } else if (msg.event === 'hit') {
                     const isLocalRecentHit = msg.slimeId === this.mySlimeId &&
                         (performance.now() - this._lastLocalHitAt) < 220;
@@ -1268,18 +1283,21 @@ class SlimeVolleyGame {
                         if (msg.slimeId !== undefined) {
                             this.renderer.triggerSlimeBounce(msg.slimeId, -0.18);
                         }
-                        this.renderer.spawnHitParticles(msg.x, msg.y, msg.color);
+                        this.renderer.spawnHitParticles(msg.x, msg.y, msg.color, msg.intensity || 0.5);
                     }
                     if (msg.intensity > 0.6) this.renderer.shake(msg.intensity * 6);
                 } else if (msg.event === 'scored') {
                     this.sound.playFloorBounce();
                     this.sound.playScore(msg.team);
-                    this.renderer.spawnScoreParticles(msg.team);
+                    const impactX = msg.team === 0 ? CONFIG.COURT_WIDTH * 3 / 4 : CONFIG.COURT_WIDTH / 4;
+                    this.renderer.spawnFloorBounce(impactX);
+                    this.renderer.spawnScoreParticles(msg.team, impactX);
                     this.renderer.shake(8);
                     this.renderer.showMessage(`${msg.scores[0]} - ${msg.scores[1]}`, CONFIG.POINT_FREEZE);
                 } else if (msg.event === 'setWon') {
                     this.sound.playFloorBounce();
                     this.sound.playScore(msg.setWinner);
+                    this.renderer.spawnCelebrationBurst(msg.setWinner);
                     this.renderer.shake(10);
                     this.renderer.showMessage(
                         svtf('game.setScoreBanner', `Set ${msg.setNumber}! (${msg.setsWon[0]}-${msg.setsWon[1]})`, {
@@ -1294,6 +1312,7 @@ class SlimeVolleyGame {
                     this.running = false;
                     const won = msg.winner === this.myTeam;
                     this.sound.playGameOver(won);
+                    this.renderer.spawnCelebrationBurst(msg.winner);
                     this.renderer.shake(12);
                     // 호스트와 같이 타이머를 보관한다. 1.5초 안에 나가거나 다음 경기가
                     // 시작되면 backToLobby / startCountdown 이 이 연출을 취소한다.

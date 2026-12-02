@@ -165,9 +165,12 @@
     return textureLoadPromise;
   }
 
+  function prefersReducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
+  }
+
   function motionEnabled() {
-    const reduced = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    return Boolean(window.gsap && !reduced);
+    return Boolean(window.gsap && !prefersReducedMotion());
   }
 
   function animatePanelIn(modal) {
@@ -422,6 +425,22 @@
 
       this.fxLayer = new PIXI.Container();
       this.boardLayer.addChild(this.fxLayer);
+
+      this.overlayFxLayer = new PIXI.Container();
+      this.stage.addChild(this.overlayFxLayer);
+
+      this.fxParticles = [];
+      this.overlayParticles = [];
+      this.shakePower = 0;
+      this.fxClock = 0;
+      this.exitBeaconGfx = null;
+      this.dragGuideGfx = null;
+      this.lowTimeOverlayGfx = null;
+      this.timeoutFlashAlpha = 0;
+      this.lastTrailAt = 0;
+      this.exitingVehicle = null;
+      this.boardX = 0;
+      this.boardY = 0;
 
       this.createBackdrop();
       this.bindUI();
@@ -699,6 +718,7 @@
       }
       this.cancelDrag();
       this.cancelTweens({ clearFx: true });
+      this.clearOverlayFx();
       this.deactivateDialog({ restoreFocus: false });
       this.mode = "loading";
       this.animating = false;
@@ -756,6 +776,7 @@
       this.animating = false;
       this.cancelDrag();
       this.cancelTweens({ clearFx: true });
+      this.clearOverlayFx();
       this.deactivateDialog({ restoreFocus: false });
       this.boardLayer.visible = false;
       setMenuViewportLocked(true);
@@ -868,11 +889,18 @@
     }
 
     renderBoard() {
-      for (const vehicle of this.vehicles) vehicle.container = null;
+      for (const vehicle of this.vehicles) {
+        vehicle.container = null;
+        vehicle._selectRing = null;
+      }
+      this.fxParticles = [];
+      this.exitingVehicle = null;
       clearLayer(this.surfaceLayer);
       clearLayer(this.gridLayer);
       clearLayer(this.vehicleLayer);
       clearLayer(this.fxLayer);
+      this.exitBeaconGfx = null;
+      this.dragGuideGfx = null;
 
       const hasCinematicBoard = !!textures[ASSETS.cinematicBoard];
       const pad = Math.round(this.cell * (hasCinematicBoard ? 1.16 : 0.34));
@@ -989,6 +1017,13 @@
       this.drawRimLights(g, pad);
 
       this.gridLayer.addChild(g);
+
+      this.exitBeaconGfx = new PIXI.Graphics();
+      this.gridLayer.addChild(this.exitBeaconGfx);
+
+      this.dragGuideGfx = new PIXI.Graphics();
+      this.gridLayer.addChild(this.dragGuideGfx);
+      this.drawExitBeacon();
     }
 
     drawRimLights(g, pad) {
@@ -1043,11 +1078,15 @@
         startY: event.global.y,
         originX: vehicle.x,
         originY: vehicle.y,
+        lastSparkX: vehicle.container.x,
+        lastSparkY: vehicle.container.y,
         range,
       };
       vehicle.container.cursor = "grabbing";
       vehicle.container.zIndex = 20;
-      vehicle.container.alpha = 0.96;
+      vehicle.container.alpha = 1;
+      this.setVehicleSelectionHighlight(vehicle, true);
+      this.drawDragLaneGuide(vehicle, range);
       app.stage.on("pointermove", this.boundMove || (this.boundMove = event => this.moveDrag(event)));
       app.stage.on("pointerup", this.boundEnd || (this.boundEnd = event => this.endDrag(event)));
       app.stage.on("pointerupoutside", this.boundEnd);
@@ -1066,11 +1105,13 @@
       app.stage.off("pointerupoutside", this.boundEnd);
       app.stage.off("pointercancel", this.boundCancel);
       const vehicle = this.drag.vehicle;
+      this.clearDragLaneGuide();
       if (vehicle && vehicle.container && !vehicle.container.destroyed) {
         vehicle.container.position.set(vehicle.x * this.cell, vehicle.y * this.cell);
         vehicle.container.cursor = "grab";
         vehicle.container.alpha = 1;
         vehicle.container.zIndex = vehicle.target ? 10 : 1;
+        this.setVehicleSelectionHighlight(vehicle, false);
       }
       this.drag = null;
     }
@@ -1079,7 +1120,21 @@
       this.tweens = [];
       for (const tween of this.gsapTweens) tween.kill();
       this.gsapTweens.clear();
-      if (clearFx && this.fxLayer) clearLayer(this.fxLayer);
+      if (clearFx) {
+        this.fxParticles = [];
+        this.exitingVehicle = null;
+        this.shakePower = 0;
+        if (this.boardLayer) this.boardLayer.position.set(this.boardX || 0, this.boardY || 0);
+        this.clearDragLaneGuide();
+        if (this.fxLayer) clearLayer(this.fxLayer);
+      }
+    }
+
+    clearOverlayFx() {
+      this.overlayParticles = [];
+      this.timeoutFlashAlpha = 0;
+      this.lowTimeOverlayGfx = null;
+      if (this.overlayFxLayer) clearLayer(this.overlayFxLayer);
     }
 
     trackGsapTween(tween) {
@@ -1095,6 +1150,8 @@
     moveDrag(event) {
       if (!this.drag || event.pointerId !== this.drag.pointerId) return;
       const { vehicle, originX, originY, startX, startY, range } = this.drag;
+      const prevX = vehicle.container.x;
+      const prevY = vehicle.container.y;
       if (vehicle.axis === "H") {
         vehicle.container.x = clamp(
           originX * this.cell + (event.global.x - startX),
@@ -1108,6 +1165,16 @@
           range.max * this.cell
         );
       }
+      const dx = vehicle.container.x - this.drag.lastSparkX;
+      const dy = vehicle.container.y - this.drag.lastSparkY;
+      const movedDist = Math.hypot(dx, dy);
+      const now = performance.now();
+      if (movedDist >= 6 && now - this.lastTrailAt >= 35 && !prefersReducedMotion()) {
+        this.lastTrailAt = now;
+        this.drag.lastSparkX = vehicle.container.x;
+        this.drag.lastSparkY = vehicle.container.y;
+        this.spawnDragTrail(vehicle, vehicle.container.x - prevX, vehicle.container.y - prevY);
+      }
     }
 
     endDrag(event) {
@@ -1117,6 +1184,7 @@
       app.stage.off("pointerup", this.boundEnd);
       app.stage.off("pointerupoutside", this.boundEnd);
       app.stage.off("pointercancel", this.boundCancel);
+      this.clearDragLaneGuide();
 
       let moved = false;
       let movedCells = 0;
@@ -1137,6 +1205,7 @@
       vehicle.container.cursor = "grab";
       vehicle.container.alpha = 1;
       vehicle.container.zIndex = vehicle.target ? 10 : 1;
+      this.setVehicleSelectionHighlight(vehicle, false);
       this.drag = null;
 
       if (!moved) {
@@ -1147,6 +1216,7 @@
       this.moves += 1;
       this.updateHud();
       this.playTone(vehicle.target ? "targetMove" : "move", clamp(0.26 + movedCells * 0.18, 0.35, 0.95));
+      this.spawnSnapEffect(vehicle, movedCells);
 
       if (vehicle.target && this.canTargetExit()) {
         this.exitTarget(vehicle);
@@ -1186,7 +1256,9 @@
       vehicle.container.eventMode = "none";
       const startX = vehicle.container.x;
       const endX = -this.cell * 1.9;
+      this.exitingVehicle = vehicle;
       this.spawnExitGlow(vehicle);
+      this.shakeBoard(5);
       this.playTone("exit", 0.95);
       if (motionEnabled()) {
         const gsap = window.gsap;
@@ -1194,10 +1266,14 @@
         timeline = gsap.timeline({
           onComplete: () => {
             this.releaseGsapTween(timeline);
+            this.exitingVehicle = null;
             if (vehicle.container.parent) this.vehicleLayer.removeChild(vehicle.container);
             this.completeLevel();
           },
-          onInterrupt: () => this.releaseGsapTween(timeline),
+          onInterrupt: () => {
+            this.exitingVehicle = null;
+            this.releaseGsapTween(timeline);
+          },
         });
         timeline.to(vehicle.container, {
           x: endX,
@@ -1222,7 +1298,8 @@
           return t >= 1;
         },
         done: () => {
-          this.vehicleLayer.removeChild(vehicle.container);
+          this.exitingVehicle = null;
+          if (vehicle.container.parent) this.vehicleLayer.removeChild(vehicle.container);
           this.completeLevel();
         },
       });
@@ -1232,28 +1309,52 @@
       const y = (vehicle.y + 0.5) * this.cell;
       const g = new PIXI.Graphics();
       this.fxLayer.addChild(g);
+      this.spawnRingEffect(0, y, 0xffd05a, this.cell * 1.5, 420);
+      if (!prefersReducedMotion()) {
+        for (let i = 0; i < 14; i++) {
+          const ang = Math.PI + (Math.random() - 0.5) * 1.1;
+          const spd = 2.4 + Math.random() * 4.2;
+          this.addFxParticle({
+            x: this.cell * 0.12,
+            y: y + (Math.random() - 0.5) * this.cell * 0.5,
+            vx: Math.cos(ang) * spd,
+            vy: Math.sin(ang) * spd * 0.6,
+            size: 2.5 + Math.random() * 3.5,
+            color: i % 2 === 0 ? 0xffd05a : 0xffffff,
+            life: 280 + Math.random() * 200,
+            alpha: 0.95,
+          });
+        }
+      }
+      const drawSweep = (t) => {
+        g.clear();
+        const alpha = 1 - t;
+        const beamW = this.cell * (1.45 + t * 0.85);
+        g.roundRect(-this.cell * 1.25 - t * this.cell * 0.3, y - this.cell * 0.46, beamW, this.cell * 0.92, this.cell * 0.18)
+          .fill({ color: 0xffd05a, alpha: 0.24 * alpha });
+        g.roundRect(-this.cell * 1.1, y - this.cell * 0.24, beamW * 0.85, this.cell * 0.48, this.cell * 0.12)
+          .fill({ color: 0xfff3b8, alpha: 0.22 * alpha });
+        g.moveTo(this.cell * 0.22, y).lineTo(-this.cell * 1.05, y)
+          .stroke({ width: Math.max(4, this.cell * 0.09), color: 0xffd05a, alpha: 0.95 * alpha, cap: "round" });
+      };
       if (motionEnabled()) {
         const state = { t: 0 };
         let tween;
-        const draw = () => {
-          const t = state.t;
-          g.clear();
-          const alpha = 1 - t;
-          g.roundRect(-this.cell * 1.1, y - this.cell * 0.42, this.cell * 1.45, this.cell * 0.84, this.cell * 0.16)
-            .fill({ color: 0xffd05a, alpha: 0.18 * alpha });
-          g.moveTo(this.cell * 0.18, y).lineTo(-this.cell * 0.95, y)
-            .stroke({ width: Math.max(4, this.cell * 0.08), color: 0xffd05a, alpha: 0.9 * alpha, cap: "round" });
-        };
         tween = window.gsap.to(state, {
           t: 1,
           duration: 0.7,
           ease: "none",
-          onUpdate: draw,
+          onUpdate: () => drawSweep(state.t),
           onComplete: () => {
             this.releaseGsapTween(tween);
             if (g.parent) this.fxLayer.removeChild(g);
+            if (!g.destroyed) g.destroy();
           },
-          onInterrupt: () => this.releaseGsapTween(tween),
+          onInterrupt: () => {
+            this.releaseGsapTween(tween);
+            if (g.parent) this.fxLayer.removeChild(g);
+            if (!g.destroyed) g.destroy();
+          },
         });
         this.trackGsapTween(tween);
         return;
@@ -1262,21 +1363,21 @@
         duration: 700,
         elapsed: 0,
         update: t => {
-          g.clear();
-          const alpha = 1 - t;
-          g.roundRect(-this.cell * 1.1, y - this.cell * 0.42, this.cell * 1.45, this.cell * 0.84, this.cell * 0.16)
-            .fill({ color: 0xffd05a, alpha: 0.18 * alpha });
-          g.moveTo(this.cell * 0.18, y).lineTo(-this.cell * 0.95, y)
-            .stroke({ width: Math.max(4, this.cell * 0.08), color: 0xffd05a, alpha: 0.9 * alpha, cap: "round" });
+          drawSweep(t);
           return t >= 1;
         },
-        done: () => this.fxLayer.removeChild(g),
+        done: () => {
+          if (g.parent) this.fxLayer.removeChild(g);
+          if (!g.destroyed) g.destroy();
+        },
       });
     }
 
     blockPulse(vehicle) {
       this.playTone("blocked");
       this.showToast(t("toast.blocked"));
+      this.spawnBlockImpact(vehicle);
+      this.shakeBoard(3.5);
       const originalX = vehicle.x * this.cell;
       const originalY = vehicle.y * this.cell;
       vehicle.container.position.set(originalX, originalY);
@@ -1314,14 +1415,393 @@
       });
     }
 
+    shakeBoard(amount) {
+      if (prefersReducedMotion()) return;
+      this.shakePower = Math.max(this.shakePower || 0, amount);
+    }
+
+    setVehicleSelectionHighlight(vehicle, active) {
+      if (!vehicle || !vehicle.container || vehicle.container.destroyed) return;
+      if (vehicle._selectRing && vehicle._selectRing.parent) {
+        vehicle._selectRing.parent.removeChild(vehicle._selectRing);
+        if (!vehicle._selectRing.destroyed) vehicle._selectRing.destroy();
+        vehicle._selectRing = null;
+      }
+      if (!active) return;
+      const w = vehicle.w * this.cell;
+      const h = vehicle.h * this.cell;
+      const inset = this.cell * 0.04;
+      const color = vehicle.target ? 0xffd36b : 0x67e8f9;
+      const ring = new PIXI.Graphics();
+      ring.roundRect(inset, inset, w - inset * 2, h - inset * 2, this.cell * 0.18)
+        .stroke({ width: Math.max(2.5, this.cell * 0.045), color, alpha: 0.9 })
+        .fill({ color, alpha: 0.1 });
+      vehicle.container.addChildAt(ring, 0);
+      vehicle._selectRing = ring;
+    }
+
+    drawDragLaneGuide(vehicle, range) {
+      if (!this.dragGuideGfx || this.dragGuideGfx.destroyed) return;
+      const g = this.dragGuideGfx;
+      g.clear();
+      const pad = this.cell * 0.09;
+      const color = vehicle.target ? 0xffc64a : 0x5fefff;
+      if (vehicle.axis === "H") {
+        const minPx = range.min * this.cell + pad;
+        const maxPx = (range.max + vehicle.w) * this.cell - pad;
+        const y = vehicle.y * this.cell + pad;
+        const h = vehicle.h * this.cell - pad * 2;
+        const w = Math.max(this.cell * 0.5, maxPx - minPx);
+        g.roundRect(minPx, y, w, h, this.cell * 0.16)
+          .fill({ color, alpha: range.max > range.min ? 0.12 : 0.08 })
+          .stroke({ width: Math.max(1.5, this.cell * 0.028), color, alpha: range.max > range.min ? 0.55 : 0.4 });
+        if (range.min < vehicle.x) {
+          const cx = minPx + this.cell * 0.22;
+          const cy = y + h * 0.5;
+          g.moveTo(cx + 6, cy - 6).lineTo(cx, cy).lineTo(cx + 6, cy + 6)
+            .stroke({ width: 2.2, color, alpha: 0.8, cap: "round", join: "round" });
+        }
+        if (range.max > vehicle.x) {
+          const cx = minPx + w - this.cell * 0.22;
+          const cy = y + h * 0.5;
+          g.moveTo(cx - 6, cy - 6).lineTo(cx, cy).lineTo(cx - 6, cy + 6)
+            .stroke({ width: 2.2, color, alpha: 0.8, cap: "round", join: "round" });
+        }
+      } else {
+        const minPx = range.min * this.cell + pad;
+        const maxPx = (range.max + vehicle.h) * this.cell - pad;
+        const x = vehicle.x * this.cell + pad;
+        const w = vehicle.w * this.cell - pad * 2;
+        const h = Math.max(this.cell * 0.5, maxPx - minPx);
+        g.roundRect(x, minPx, w, h, this.cell * 0.16)
+          .fill({ color, alpha: range.max > range.min ? 0.12 : 0.08 })
+          .stroke({ width: Math.max(1.5, this.cell * 0.028), color, alpha: range.max > range.min ? 0.55 : 0.4 });
+        if (range.min < vehicle.y) {
+          const cx = x + w * 0.5;
+          const cy = minPx + this.cell * 0.22;
+          g.moveTo(cx - 6, cy + 6).lineTo(cx, cy).lineTo(cx + 6, cy + 6)
+            .stroke({ width: 2.2, color, alpha: 0.8, cap: "round", join: "round" });
+        }
+        if (range.max > vehicle.y) {
+          const cx = x + w * 0.5;
+          const cy = minPx + h - this.cell * 0.22;
+          g.moveTo(cx - 6, cy - 6).lineTo(cx, cy).lineTo(cx + 6, cy - 6)
+            .stroke({ width: 2.2, color, alpha: 0.8, cap: "round", join: "round" });
+        }
+      }
+    }
+
+    clearDragLaneGuide() {
+      if (this.dragGuideGfx && !this.dragGuideGfx.destroyed) this.dragGuideGfx.clear();
+    }
+
+    drawExitBeacon() {
+      if (!this.exitBeaconGfx || this.exitBeaconGfx.destroyed) return;
+      const g = this.exitBeaconGfx;
+      g.clear();
+      if (this.mode !== "playing") return;
+      const ready = this.canTargetExit();
+      const pulse = 0.5 + 0.5 * Math.sin(this.fxClock * (ready ? 7.5 : 3.2));
+      const exitY = this.exitRow * this.cell;
+      const cy = exitY + this.cell * 0.5;
+      g.roundRect(-this.cell * 0.94, exitY + this.cell * 0.12, this.cell * 0.82, this.cell * 0.76, this.cell * 0.14)
+        .fill({ color: ready ? 0xffe066 : 0xffb931, alpha: (ready ? 0.2 : 0.07) + pulse * (ready ? 0.18 : 0.08) });
+      const phase = (this.fxClock * (ready ? 2.6 : 1.35)) % 1;
+      for (let i = 0; i < 3; i++) {
+        const shift = ((i / 3) + phase) % 1;
+        const cx = -this.cell * (0.28 + shift * 0.62);
+        const alpha = Math.sin(shift * Math.PI) * (ready ? 0.95 : 0.55);
+        g.moveTo(cx + this.cell * 0.08, cy - this.cell * 0.17)
+          .lineTo(cx - this.cell * 0.07, cy)
+          .lineTo(cx + this.cell * 0.08, cy + this.cell * 0.17)
+          .stroke({ width: Math.max(2.5, this.cell * 0.055), color: ready ? 0xfff3b0 : 0xffc34a, alpha, cap: "round", join: "round" });
+      }
+    }
+
+    addFxParticle(cfg) {
+      if (prefersReducedMotion() || !this.fxLayer) return;
+      if (this.fxParticles.length >= 120) {
+        const old = this.fxParticles.shift();
+        if (old && old.g) {
+          if (old.g.parent) old.g.parent.removeChild(old.g);
+          if (!old.g.destroyed) old.g.destroy();
+        }
+      }
+      const g = new PIXI.Graphics();
+      if (cfg.kind === "ring") {
+        g.circle(0, 0, cfg.baseRadius || 10).stroke({ width: cfg.strokeWidth || 2.5, color: cfg.color, alpha: 1 });
+      } else if (cfg.kind === "rect") {
+        g.roundRect(-cfg.size * 0.7, -cfg.size * 0.4, cfg.size * 1.4, cfg.size * 0.8, 1.5).fill({ color: cfg.color, alpha: 1 });
+      } else {
+        g.circle(0, 0, cfg.size || 3).fill({ color: cfg.color, alpha: 1 });
+      }
+      g.x = cfg.x;
+      g.y = cfg.y;
+      g.alpha = cfg.alpha ?? 0.9;
+      g.rotation = cfg.rot || 0;
+      this.fxLayer.addChild(g);
+      this.fxParticles.push({
+        g,
+        vx: cfg.vx || 0,
+        vy: cfg.vy || 0,
+        vr: cfg.vr || 0,
+        drag: cfg.drag ?? 0.92,
+        gravity: cfg.gravity || 0,
+        life: cfg.life || 300,
+        maxLife: cfg.life || 300,
+        alpha: cfg.alpha ?? 0.9,
+        kind: cfg.kind || "dot",
+        grow: cfg.grow || 1.8,
+      });
+    }
+
+    spawnRingEffect(x, y, color, targetRadius, life = 320) {
+      if (prefersReducedMotion()) return;
+      this.addFxParticle({
+        kind: "ring",
+        x,
+        y,
+        color,
+        baseRadius: Math.max(6, targetRadius * 0.28),
+        strokeWidth: Math.max(2, this.cell * 0.045),
+        grow: 2.6,
+        life,
+        alpha: 0.85,
+      });
+    }
+
+    spawnDragTrail(vehicle, dx, dy) {
+      if (prefersReducedMotion()) return;
+      const w = vehicle.w * this.cell;
+      const h = vehicle.h * this.cell;
+      const cx = vehicle.container.x + w * 0.5;
+      const cy = vehicle.container.y + h * 0.5;
+      const color = vehicle.target ? 0xffd166 : 0x79eaff;
+      const dirX = Math.sign(dx);
+      const dirY = Math.sign(dy);
+      for (let i = 0; i < 2; i++) {
+        const spread = (Math.random() - 0.5) * this.cell * 0.42;
+        const px = vehicle.axis === "H"
+          ? cx - dirX * (w * 0.42) + (Math.random() - 0.5) * 4
+          : cx + spread;
+        const py = vehicle.axis === "H"
+          ? cy + spread
+          : cy - dirY * (h * 0.42) + (Math.random() - 0.5) * 4;
+        this.addFxParticle({
+          x: px,
+          y: py,
+          vx: -dirX * (0.4 + Math.random() * 0.8) + (Math.random() - 0.5) * 0.5,
+          vy: -dirY * (0.4 + Math.random() * 0.8) + (Math.random() - 0.5) * 0.5,
+          size: 2 + Math.random() * 2,
+          color: i === 0 ? color : 0xcbd5e1,
+          life: 210 + Math.random() * 90,
+          alpha: 0.58,
+        });
+      }
+    }
+
+    spawnSnapEffect(vehicle, movedCells) {
+      if (prefersReducedMotion()) return;
+      const cx = (vehicle.x + vehicle.w * 0.5) * this.cell;
+      const cy = (vehicle.y + vehicle.h * 0.5) * this.cell;
+      const palette = vehicle.target ? CAR_PALETTE[0] : CAR_PALETTE[vehicle.colorIndex % CAR_PALETTE.length];
+      const accent = vehicle.target ? 0xffd36b : (palette ? palette.glow : 0x5fefff);
+      this.spawnRingEffect(cx, cy, accent, Math.max(vehicle.w, vehicle.h) * this.cell * 0.52, 260);
+      const count = Math.min(12, 5 + movedCells * 2);
+      for (let i = 0; i < count; i++) {
+        const angle = (Math.PI * 2 * i) / count + Math.random() * 0.35;
+        const speed = 1.1 + Math.random() * 1.9;
+        this.addFxParticle({
+          x: cx + Math.cos(angle) * this.cell * 0.25,
+          y: cy + Math.sin(angle) * this.cell * 0.25,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 2 + Math.random() * 2,
+          color: i % 3 === 0 ? 0xffffff : accent,
+          life: 240 + Math.random() * 100,
+          alpha: 0.82,
+        });
+      }
+    }
+
+    spawnBlockImpact(vehicle) {
+      if (prefersReducedMotion()) return;
+      const cx = (vehicle.x + vehicle.w * 0.5) * this.cell;
+      const cy = (vehicle.y + vehicle.h * 0.5) * this.cell;
+      this.spawnRingEffect(cx, cy, 0xff5a6e, this.cell * 0.72, 260);
+      for (let i = 0; i < 10; i++) {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 1.6 + Math.random() * 2.6;
+        this.addFxParticle({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          size: 2.2 + Math.random() * 2.2,
+          color: i % 2 === 0 ? 0xff6b7a : 0xffd166,
+          life: 220 + Math.random() * 120,
+          alpha: 0.95,
+        });
+      }
+    }
+
+    spawnClearCelebration(isFinalLevel) {
+      if (prefersReducedMotion() || !this.overlayFxLayer) return;
+      const width = app.screen.width || window.innerWidth;
+      const height = app.screen.height || window.innerHeight;
+      const cx = width * 0.5;
+      const cy = height * 0.44;
+      const colors = [0xffd166, 0x5fefff, 0xff6b8b, 0x6ee7b7, 0xc4b5fd, 0xffffff];
+      const count = isFinalLevel ? 72 : 46;
+      for (let i = 0; i < count; i++) {
+        if (this.overlayParticles.length >= 90) {
+          const old = this.overlayParticles.shift();
+          if (old && old.g) {
+            if (old.g.parent) old.g.parent.removeChild(old.g);
+            if (!old.g.destroyed) old.g.destroy();
+          }
+        }
+        const angle = -Math.PI * 0.5 + (Math.random() - 0.5) * Math.PI * 1.4;
+        const speed = 2.8 + Math.random() * 6.2;
+        const color = colors[i % colors.length];
+        const size = 4 + Math.random() * 4.5;
+        const g = new PIXI.Graphics();
+        if (i % 4 === 0) g.circle(0, 0, size * 0.55).fill({ color, alpha: 1 });
+        else g.roundRect(-size * 0.65, -size * 0.35, size * 1.3, size * 0.7, 1.5).fill({ color, alpha: 1 });
+        g.x = cx + (Math.random() - 0.5) * Math.min(width * 0.3, 180);
+        g.y = cy + (Math.random() - 0.5) * 40;
+        g.rotation = Math.random() * Math.PI * 2;
+        this.overlayFxLayer.addChild(g);
+        this.overlayParticles.push({
+          g,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 1.5,
+          vr: (Math.random() - 0.5) * 0.24,
+          gravity: 0.14,
+          drag: 0.985,
+          life: 1100 + Math.random() * 600,
+          maxLife: 1700,
+        });
+      }
+    }
+
+    updateFxParticles(dt) {
+      const step = dt / 16.667;
+      for (let i = this.fxParticles.length - 1; i >= 0; i--) {
+        const p = this.fxParticles[i];
+        p.life -= dt;
+        if (p.life <= 0 || !p.g || p.g.destroyed) {
+          if (p.g && p.g.parent) p.g.parent.removeChild(p.g);
+          if (p.g && !p.g.destroyed) p.g.destroy();
+          this.fxParticles.splice(i, 1);
+          continue;
+        }
+        const progress = 1 - p.life / p.maxLife;
+        if (p.kind === "ring") {
+          p.g.scale.set(1 + progress * p.grow);
+          p.g.alpha = (1 - progress) * p.alpha;
+        } else {
+          const damp = Math.pow(p.drag, step);
+          p.vx *= damp;
+          p.vy = (p.vy + p.gravity * step) * damp;
+          p.g.x += p.vx * step;
+          p.g.y += p.vy * step;
+          p.g.rotation += p.vr * step;
+          p.g.alpha = (1 - progress) * p.alpha;
+          p.g.scale.set(1 - progress * 0.35);
+        }
+      }
+
+      for (let i = this.overlayParticles.length - 1; i >= 0; i--) {
+        const p = this.overlayParticles[i];
+        p.life -= dt;
+        if (p.life <= 0 || !p.g || p.g.destroyed) {
+          if (p.g && p.g.parent) p.g.parent.removeChild(p.g);
+          if (p.g && !p.g.destroyed) p.g.destroy();
+          this.overlayParticles.splice(i, 1);
+          continue;
+        }
+        const damp = Math.pow(p.drag, step);
+        p.vx *= damp;
+        p.vy = (p.vy + p.gravity * step) * damp;
+        p.g.x += p.vx * step;
+        p.g.y += p.vy * step;
+        p.g.rotation += p.vr * step;
+        p.g.alpha = Math.min(1, p.life / 400);
+      }
+
+      if (this.exitingVehicle && this.exitingVehicle.container && !this.exitingVehicle.container.destroyed && !prefersReducedMotion()) {
+        const v = this.exitingVehicle;
+        this.addFxParticle({
+          x: v.container.x + v.w * this.cell * 0.85,
+          y: v.container.y + v.h * this.cell * 0.5 + (Math.random() - 0.5) * this.cell * 0.34,
+          vx: 1.8 + Math.random() * 2.4,
+          vy: (Math.random() - 0.5) * 0.9,
+          size: 2.5 + Math.random() * 3,
+          color: Math.random() < 0.5 ? 0xffd05a : 0xff7b39,
+          life: 200 + Math.random() * 120,
+          alpha: 0.9,
+        });
+      }
+    }
+
+    updateLowTimeAndTimeoutOverlay(dt, width, height) {
+      const showLowTime = this.mode === "playing" && this.timeLeft > 0 && this.timeLeft <= 5 && !prefersReducedMotion();
+      if (this.timeoutFlashAlpha > 0) {
+        this.timeoutFlashAlpha = Math.max(0, this.timeoutFlashAlpha - dt * 0.0022);
+      }
+      if (!showLowTime && this.timeoutFlashAlpha <= 0) {
+        if (this.lowTimeOverlayGfx && !this.lowTimeOverlayGfx.destroyed) {
+          this.lowTimeOverlayGfx.visible = false;
+        }
+        return;
+      }
+      if (!this.lowTimeOverlayGfx || this.lowTimeOverlayGfx.destroyed) {
+        this.lowTimeOverlayGfx = new PIXI.Graphics();
+        this.overlayFxLayer.addChildAt(this.lowTimeOverlayGfx, 0);
+      }
+      const g = this.lowTimeOverlayGfx;
+      g.visible = true;
+      g.clear();
+      if (showLowTime) {
+        const urgency = clamp((5 - this.timeLeft) / 5, 0, 1);
+        const pulse = 0.5 + 0.5 * Math.sin(this.fxClock * (7 + urgency * 7));
+        const borderAlpha = 0.14 + pulse * (0.14 + urgency * 0.18);
+        const thick = Math.max(6, Math.min(width, height) * 0.02);
+        g.rect(0, 0, width, height).stroke({ width: thick * 2, color: 0xff3b5c, alpha: borderAlpha });
+      }
+      if (this.timeoutFlashAlpha > 0) {
+        g.rect(0, 0, width, height).fill({ color: 0xff2b4a, alpha: this.timeoutFlashAlpha * 0.36 });
+      }
+    }
+
     update(deltaMS) {
       const dt = clamp(Number.isFinite(deltaMS) ? deltaMS : 0, 0, 100);
+      this.fxClock += dt * 0.001;
       const width = app.screen.width;
       const height = app.screen.height;
       for (const spark of this.bgSparks) {
         spark.phase += dt * spark.speed;
         spark.x = spark.baseX * width + Math.sin(spark.phase) * 10;
         spark.y = spark.baseY * height + Math.cos(spark.phase * 0.8) * 7;
+      }
+
+      if (this.mode === "playing") {
+        this.drawExitBeacon();
+      } else if (this.exitBeaconGfx && !this.exitBeaconGfx.destroyed) {
+        this.exitBeaconGfx.clear();
+      }
+      this.updateFxParticles(dt);
+      this.updateLowTimeAndTimeoutOverlay(dt, width, height);
+
+      if (this.shakePower > 0.2 && this.boardLayer) {
+        const sx = (Math.random() - 0.5) * this.shakePower * 2;
+        const sy = (Math.random() - 0.5) * this.shakePower * 2;
+        this.boardLayer.position.set(this.boardX + sx, this.boardY + sy);
+        this.shakePower *= Math.pow(0.84, dt / 16.667);
+      } else if (this.boardLayer && (this.shakePower > 0)) {
+        this.shakePower = 0;
+        this.boardLayer.position.set(this.boardX, this.boardY);
       }
 
       for (let i = this.tweens.length - 1; i >= 0; i--) {
@@ -1354,6 +1834,7 @@
       this.playTone("win");
       this.animating = false;
       const isFinalLevel = this.level >= MAX_LEVEL;
+      this.spawnClearCelebration(isFinalLevel);
       this.nextLevelTarget = isFinalLevel ? 1 : this.level + 1;
       const clearedLevel = calculateClearedLevel(this.level);
       this.runMoves += this.moves;
@@ -1438,6 +1919,11 @@
       this.timeLeft = 0;
       this.cancelDrag();
       this.cancelTweens({ clearFx: true });
+      this.clearOverlayFx();
+      if (!prefersReducedMotion()) {
+        this.timeoutFlashAlpha = 1;
+        this.shakeBoard(9);
+      }
       this.lastClear = {
         ...(this.runRecord || {}),
         level: this.level,

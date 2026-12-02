@@ -25,6 +25,19 @@ class GameRenderer {
         this._sparkPool = [];
         this._msgStyle = null;
         this._noticeStyle = null;
+        this._prevScores = [0, 0];
+        this._scorePop = [0, 0];
+        this._netContainer = null;
+        this._netShake = 0;
+        this._netShakeVel = 0;
+        this._flashOverlay = null;
+        this._flashAlpha = 0;
+        this._flashColor = 0xffffff;
+        this._ballAura = null;
+    }
+
+    _reducedMotion() {
+        return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
     }
 
     supportsWebP() {
@@ -78,6 +91,9 @@ class GameRenderer {
         this.gameContainer.addChild(this.particleContainer);
         this.trailContainer = new PIXI.Container();
         this.gameContainer.addChild(this.trailContainer);
+        this._flashOverlay = new PIXI.Graphics();
+        this._flashOverlay.visible = false;
+        this.gameContainer.addChild(this._flashOverlay);
 
         this.initialized = true;
     }
@@ -198,10 +214,16 @@ class GameRenderer {
         const meshLeft = netX - poleHalf - 3;
         const meshRight = netX + poleHalf + 3;
 
+        const netContainer = new PIXI.Container();
+        netContainer.pivot.x = netX;
+        netContainer.x = netX;
+        this._netContainer = netContainer;
+        this.gameContainer.addChild(netContainer);
+
         const groundShadow = new PIXI.Graphics();
         groundShadow.ellipse(netX, CONFIG.GROUND_Y + 3, 24, 3.5);
         groundShadow.fill({ color: 0x0b101b, alpha: 0.34 });
-        this.gameContainer.addChild(groundShadow);
+        netContainer.addChild(groundShadow);
 
         const meshG = new PIXI.Graphics();
         const meshColor = 0xeef2f7;
@@ -222,7 +244,7 @@ class GameRenderer {
             meshG.lineTo(x, meshBottom);
             meshG.stroke({ color: meshColor, width: 1, alpha: meshAlpha * 0.85 });
         }
-        this.gameContainer.addChild(meshG);
+        netContainer.addChild(meshG);
 
         const pole = new PIXI.Graphics();
         pole.rect(netX - poleHalf, netTop, CONFIG.NET_WIDTH, CONFIG.NET_HEIGHT);
@@ -233,7 +255,7 @@ class GameRenderer {
         pole.fill({ color: 0xffffff, alpha: 0.6 });
         pole.rect(netX + poleHalf - 2, netTop + 2, 1, CONFIG.NET_HEIGHT - 4);
         pole.fill({ color: 0x101828, alpha: 0.32 });
-        this.gameContainer.addChild(pole);
+        netContainer.addChild(pole);
 
         const tape = new PIXI.Graphics();
         tape.roundRect(
@@ -260,7 +282,7 @@ class GameRenderer {
             1.5
         );
         tape.fill({ color: 0xffffff, alpha: 0.95 });
-        this.gameContainer.addChild(tape);
+        netContainer.addChild(tape);
     }
 
     createPingDisplay() {
@@ -527,6 +549,13 @@ class GameRenderer {
         container.addChild(shadow);
         container._shadow = shadow;
 
+        const aura = new PIXI.Graphics();
+        aura.circle(0, 0, r * 1.65).fill({ color: 0xff9f1c, alpha: 0.34 });
+        aura.blendMode = 'add';
+        aura.visible = false;
+        container.addChild(aura);
+        this._ballAura = aura;
+
         const ball = new PIXI.Sprite(this.imageTextures.ball);
         ball.anchor.set(0.5);
         ball.width = r * 2.17;
@@ -551,6 +580,13 @@ class GameRenderer {
         container.addChild(shadow);
         container._shadow = shadow;
 
+        const aura = new PIXI.Graphics();
+        aura.circle(0, 0, r * 1.65).fill({ color: 0xff9f1c, alpha: 0.34 });
+        aura.blendMode = 'add';
+        aura.visible = false;
+        container.addChild(aura);
+        this._ballAura = aura;
+
         const ball = new PIXI.Graphics();
         ball.circle(0, 0, r);
         ball.fill(0xf5f5f0);
@@ -574,11 +610,13 @@ class GameRenderer {
 
             const onGround = !!slime.onGround;
             if (sprite._wasOnGround && !onGround) {
-                // Jump launch stretch
+                // Jump launch stretch + dust puff
                 sprite._squashVel = 0.08;
+                this.spawnDustPuff(slime.x, CONFIG.GROUND_Y - 2, 5, 2.8);
             } else if (!sprite._wasOnGround && onGround) {
-                // Landing squash
+                // Landing squash + dust puff
                 sprite._squashVel = -0.11;
+                this.spawnDustPuff(slime.x, CONFIG.GROUND_Y - 2, 7, 3.6);
             }
             sprite._wasOnGround = onGround;
 
@@ -627,12 +665,25 @@ class GameRenderer {
             this.ballSprite._spinSprite.rotation += ball.vx * 0.03 * dtScale;
         }
 
-        if (this.ballSprite._shadow) {
+        if (this.ballSprite && this.ballSprite._shadow) {
             const distToGround = Math.max(0, CONFIG.GROUND_Y - ball.y);
             this.ballSprite._shadow.y = distToGround + 2;
             this.ballSprite._shadow.alpha = Math.max(0.06, 0.36 - distToGround * 0.001);
             const shadowScale = Math.max(0.32, 1 - distToGround * 0.002);
             this.ballSprite._shadow.scale.set(shadowScale);
+        }
+
+        if (this.ballSprite && this._ballAura) {
+            const speed = Math.sqrt(ball.vx * ball.vx + ball.vy * ball.vy);
+            const ratio = speed / (CONFIG.BALL_MAX_SPEED || 16);
+            if (ratio >= 0.58 && !this._reducedMotion()) {
+                this._ballAura.visible = true;
+                const boost = Math.min(1, (ratio - 0.58) / 0.42);
+                this._ballAura.alpha = 0.28 + boost * 0.55;
+                this._ballAura.scale.set(0.92 + boost * 0.42);
+            } else {
+                this._ballAura.visible = false;
+            }
         }
 
         this.addTrailPoint(ball.x, ball.y, ball.vx, ball.vy);
@@ -642,14 +693,15 @@ class GameRenderer {
         if (this._trailPool.length > 0) {
             return this._trailPool.pop();
         }
-        const g = new PIXI.Graphics();
-        g.circle(0, 0, CONFIG.BALL_RADIUS * 0.55);
-        g.fill({ color: 0xe2e8f0, alpha: 0.16 });
-        return g;
+        return new PIXI.Graphics();
     }
 
     _releaseTrail(g) {
         g.visible = false;
+        if (this._trailPool.length >= 60) {
+            g.destroy();
+            return;
+        }
         this._trailPool.push(g);
     }
 
@@ -662,6 +714,10 @@ class GameRenderer {
 
     _releaseParticle(g) {
         g.visible = false;
+        if (this._particlePool.length >= 80) {
+            g.destroy();
+            return;
+        }
         this._particlePool.push(g);
     }
 
@@ -678,19 +734,24 @@ class GameRenderer {
 
     _releaseSpark(sprite) {
         sprite.visible = false;
+        if (this._sparkPool.length >= 24) {
+            sprite.destroy();
+            return;
+        }
         this._sparkPool.push(sprite);
     }
 
-    _spawnSpark(x, y) {
-        if (!this.usingImageAssets || !this.imageTextures.hitSpark) return;
+    _spawnSpark(x, y, scale = 0.38, alpha = 0.85) {
+        if (this._reducedMotion() || !this.usingImageAssets || !this.imageTextures.hitSpark) return;
         const spark = this._getSpark();
         if (!spark) return;
         spark.x = x;
         spark.y = y;
         spark.rotation = Math.random() * Math.PI;
-        spark.scale.set(0.38);
-        spark.alpha = 0.85;
+        spark.scale.set(scale);
+        spark.alpha = alpha;
         spark.visible = true;
+        spark._baseScale = scale;
         spark._life = 11;
         spark._maxLife = 11;
         spark._rotSpeed = (Math.random() - 0.5) * 0.14;
@@ -699,27 +760,50 @@ class GameRenderer {
     }
 
     addTrailPoint(x, y, vx, vy) {
+        if (this._reducedMotion()) return;
         const speed = Math.sqrt(vx * vx + vy * vy);
         if (speed < 3.4) return;
+        const ratio = Math.min(1, speed / (CONFIG.BALL_MAX_SPEED || 16));
+        const isSpike = ratio >= 0.62;
+        const color = ratio >= 0.78 ? 0xff6b35 : isSpike ? 0xffb703 : 0xdbeafe;
+        const radius = CONFIG.BALL_RADIUS * (isSpike ? 0.68 : 0.52);
 
         const trail = this._getTrail();
+        trail.clear();
+        trail.circle(0, 0, radius).fill({ color, alpha: isSpike ? 0.34 : 0.20 });
         trail.x = x;
         trail.y = y;
-        trail.alpha = 0.16;
+        trail.alpha = 1;
         trail.scale.set(1);
         trail.visible = true;
-        trail._life = 8;
+        trail._life = isSpike ? 10 : 8;
+        trail._maxLife = trail._life;
+        trail._baseAlpha = isSpike ? 0.38 : 0.22;
         this.trailContainer.addChild(trail);
         this.trailPoints.push(trail);
+
+        if (ratio >= 0.72 && Math.random() < 0.45) {
+            this._spawnParticle(
+                x + (Math.random() - 0.5) * 6,
+                y + (Math.random() - 0.5) * 6,
+                ratio >= 0.84 ? 0xff5722 : 0xffd166,
+                1.6 + Math.random() * 1.4,
+                -vx * 0.08 + (Math.random() - 0.5) * 1.2,
+                -vy * 0.08 + (Math.random() - 0.5) * 1.2,
+                10 + Math.random() * 5,
+                false,
+                { gravity: 0.03 }
+            );
+        }
     }
 
     updateTrails(dtScale = 1) {
         for (let i = this.trailPoints.length - 1; i >= 0; i--) {
             const t = this.trailPoints[i];
             t._life -= dtScale;
-            const ratio = Math.max(0, t._life / 8);
-            t.alpha = ratio * 0.22;
-            t.scale.set(ratio);
+            const ratio = Math.max(0, t._life / (t._maxLife || 8));
+            t.alpha = ratio * (t._baseAlpha || 0.22);
+            t.scale.set(0.35 + ratio * 0.65);
             if (t._life <= 0) {
                 this.trailContainer.removeChild(t);
                 this._releaseTrail(t);
@@ -729,67 +813,210 @@ class GameRenderer {
     }
 
     updateScores(scores) {
-        if (this.scoreTexts[0]) this.scoreTexts[0].text = String(scores[0]);
-        if (this.scoreTexts[1]) this.scoreTexts[1].text = String(scores[1]);
+        for (let i = 0; i < 2; i++) {
+            const next = Number(scores[i]) || 0;
+            if (next > this._prevScores[i]) {
+                this._scorePop[i] = 1;
+            }
+            this._prevScores[i] = next;
+            if (this.scoreTexts[i]) this.scoreTexts[i].text = String(next);
+        }
     }
 
-    _spawnParticle(x, y, color, size, vx, vy, life, isRing) {
+    triggerFlash(color = 0xffffff, alpha = 0.16) {
+        if (this._reducedMotion()) return;
+        this._flashColor = color;
+        this._flashAlpha = Math.max(this._flashAlpha, alpha);
+    }
+
+    _spawnParticle(x, y, color, size, vx, vy, life, isRing, opts = {}) {
+        if (this._reducedMotion()) return;
         const p = this._getParticle();
         p.clear();
+        p.rotation = opts.rot || 0;
         if (isRing) {
-            p.circle(0, 0, 8);
-            p.stroke({ color: 0xffffff, width: 2, alpha: 0.8 });
+            const ringR = opts.ringRadius || 8;
+            if (opts.ellipseY) {
+                p.ellipse(0, 0, ringR * 1.6, ringR * opts.ellipseY);
+            } else {
+                p.circle(0, 0, ringR);
+            }
+            p.stroke({ color: color || 0xffffff, width: opts.strokeWidth || 2, alpha: 0.9 });
+        } else if (opts.confetti) {
+            p.roundRect(-size * 0.75, -size * 0.42, size * 1.5, size * 0.84, 1);
+            p.fill(color);
         } else {
             p.circle(0, 0, size);
             p.fill(color);
         }
         p.x = x;
         p.y = y;
-        p.alpha = 1;
+        p.alpha = opts.alpha !== undefined ? opts.alpha : 1;
         p.scale.set(1);
         p.visible = true;
         p._vx = vx;
         p._vy = vy;
+        p._vr = opts.vr || 0;
+        p._drag = opts.drag !== undefined ? opts.drag : 0.95;
+        p._gravity = opts.gravity !== undefined ? opts.gravity : 0.15;
         p._life = life;
         p._maxLife = life;
         p._isRing = !!isRing;
+        p._ringGrow = opts.ringGrow || 3;
+        p._baseAlpha = opts.alpha !== undefined ? opts.alpha : 0.85;
+        p._isConfetti = !!opts.confetti;
         this.particleContainer.addChild(p);
         this.particles.push(p);
     }
 
-    spawnHitParticles(x, y, color) {
-        const baseColor = color || 0xffeb3b;
-        this._spawnSpark(x, y);
-        this._spawnParticle(x, y, 0, 0, 0, 0, 12, true);
+    spawnDustPuff(x, y, count = 6, spreadX = 3.2, color = 0xf4d399) {
+        if (this._reducedMotion()) return;
+        for (let i = 0; i < count; i++) {
+            const dir = (Math.random() - 0.5) * 2;
+            this._spawnParticle(
+                x + dir * 10,
+                y,
+                i % 2 === 0 ? color : 0xfff3d6,
+                2.4 + Math.random() * 2.4,
+                dir * (1.0 + Math.random() * spreadX),
+                -0.6 - Math.random() * 1.7,
+                14 + Math.random() * 8,
+                false,
+                { drag: 0.9, gravity: 0.04, alpha: 0.65 }
+            );
+        }
+    }
 
+    spawnFloorBounce(x) {
+        if (this._reducedMotion()) return;
+        this.spawnDustPuff(x, CONFIG.GROUND_Y - 2, 10, 4.2, 0xf3c677);
+        this._spawnParticle(x, CONFIG.GROUND_Y - 2, 0xffe4a3, 0, 0, 0, 16, true, {
+            ringRadius: 10,
+            ellipseY: 0.36,
+            ringGrow: 2.6,
+            strokeWidth: 2.2,
+            alpha: 0.78,
+        });
+    }
+
+    spawnWallBounce(x, y) {
+        if (this._reducedMotion()) return;
+        const dir = x < CONFIG.COURT_WIDTH / 2 ? 1 : -1;
+        this._spawnParticle(x, y, 0x93c5fd, 0, 0, 0, 12, true, { ringRadius: 7, ringGrow: 2.4 });
         for (let i = 0; i < 6; i++) {
+            const ang = (dir > 0 ? 0 : Math.PI) + (Math.random() - 0.5) * 1.4;
+            const spd = 1.8 + Math.random() * 3.2;
+            this._spawnParticle(x, y, i % 2 === 0 ? 0xffffff : 0x93c5fd, 1.8 + Math.random() * 1.6,
+                Math.cos(ang) * spd, Math.sin(ang) * spd, 12 + Math.random() * 6, false);
+        }
+    }
+
+    triggerNetRipple(hitY) {
+        if (this._reducedMotion()) return;
+        const y = Math.max(CONFIG.GROUND_Y - CONFIG.NET_HEIGHT, Math.min(CONFIG.GROUND_Y, hitY || (CONFIG.GROUND_Y - CONFIG.NET_HEIGHT / 2)));
+        this._netShakeVel = (Math.random() < 0.5 ? -1 : 1) * 3.2;
+        this._spawnParticle(CONFIG.NET_X, y, 0xffffff, 0, 0, 0, 12, true, { ringRadius: 6, ringGrow: 2.2 });
+        for (let i = 0; i < 6; i++) {
+            const ang = Math.random() * Math.PI * 2;
+            const spd = 1.4 + Math.random() * 2.5;
+            this._spawnParticle(CONFIG.NET_X, y, 0xf8fafc, 1.8 + Math.random() * 1.5,
+                Math.cos(ang) * spd, Math.sin(ang) * spd, 12 + Math.random() * 6, false);
+        }
+    }
+
+    spawnHitParticles(x, y, color, intensity = 0.5, vx = 0, vy = 0) {
+        if (this._reducedMotion()) return;
+        const baseColor = color || 0xffeb3b;
+        const boost = Math.max(0.3, Math.min(1.2, Number.isFinite(intensity) ? intensity : 0.5));
+        const isPower = boost >= 0.65;
+        this._spawnSpark(x, y, 0.34 + boost * 0.34, Math.min(1, 0.72 + boost * 0.28));
+        this._spawnParticle(x, y, baseColor, 0, 0, 0, isPower ? 16 : 12, true, {
+            ringRadius: isPower ? 10 : 8,
+            ringGrow: isPower ? 3.8 : 3.0,
+            strokeWidth: isPower ? 2.8 : 2,
+        });
+        if (isPower) {
+            this._spawnParticle(x, y, 0xffffff, 0, 0, 0, 11, true, {
+                ringRadius: 6,
+                ringGrow: 2.6,
+                strokeWidth: 2,
+            });
+            this.triggerFlash(baseColor, 0.12);
+        }
+
+        const whiteCount = isPower ? 10 : 6;
+        for (let i = 0; i < whiteCount; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const speed = Math.random() * 5 + 3;
+            const speed = (Math.random() * 5 + 3) * (0.85 + boost * 0.45);
             this._spawnParticle(x, y, 0xffffff, Math.random() * 2 + 1,
-                Math.cos(angle) * speed, Math.sin(angle) * speed - 1.5,
+                Math.cos(angle) * speed + vx * 0.14, Math.sin(angle) * speed - 1.5 + vy * 0.14,
                 8 + Math.random() * 6, false);
         }
 
-        for (let i = 0; i < 8; i++) {
+        const colorCount = isPower ? 12 : 8;
+        for (let i = 0; i < colorCount; i++) {
             const angle = Math.random() * Math.PI * 2;
-            const speed = Math.random() * 3 + 1.5;
+            const speed = (Math.random() * 3.5 + 1.5) * (0.85 + boost * 0.45);
             this._spawnParticle(x, y, baseColor, Math.random() * 3.5 + 1.5,
-                Math.cos(angle) * speed, Math.sin(angle) * speed - 2,
+                Math.cos(angle) * speed + vx * 0.1, Math.sin(angle) * speed - 2 + vy * 0.1,
                 16 + Math.random() * 10, false);
         }
     }
 
-    spawnScoreParticles(team) {
-        const x = team === 0 ? CONFIG.COURT_WIDTH * 3 / 4 : CONFIG.COURT_WIDTH / 4;
-        const colors = CONFIG.TEAM_COLORS[team];
-        for (let i = 0; i < 18; i++) {
-            const angle = Math.random() * Math.PI * 2;
-            const speed = Math.random() * 6 + 2;
-            this._spawnParticle(x, CONFIG.COURT_HEIGHT / 2,
-                colors[Math.floor(Math.random() * colors.length)],
-                Math.random() * 4 + 2,
-                Math.cos(angle) * speed, Math.sin(angle) * speed - 3,
-                28 + Math.random() * 18, false);
+    spawnScoreParticles(team, impactX = null) {
+        if (this._reducedMotion()) return;
+        const x = Number.isFinite(impactX) ? impactX : (team === 0 ? CONFIG.COURT_WIDTH * 3 / 4 : CONFIG.COURT_WIDTH / 4);
+        const colors = CONFIG.TEAM_COLORS[team] || [0x60a5fa, 0xffffff];
+        this.triggerFlash(colors[0], 0.18);
+        this._spawnSpark(x, CONFIG.GROUND_Y - 12, 0.65, 0.95);
+        this._spawnParticle(x, CONFIG.GROUND_Y - 4, colors[0], 0, 0, 0, 22, true, {
+            ringRadius: 14,
+            ellipseY: 0.35,
+            ringGrow: 3.4,
+            strokeWidth: 3,
+        });
+        for (let i = 0; i < 34; i++) {
+            const isConfetti = i % 3 !== 0;
+            const angle = -Math.PI * 0.5 + (Math.random() - 0.5) * Math.PI * 1.4;
+            const speed = Math.random() * 6.5 + 2.5;
+            const c = i % 6 === 0 ? 0xffd166 : colors[i % colors.length];
+            this._spawnParticle(
+                x + (Math.random() - 0.5) * 32,
+                CONFIG.GROUND_Y - 14 - Math.random() * 30,
+                c,
+                isConfetti ? (3.5 + Math.random() * 2.5) : (2.5 + Math.random() * 2.5),
+                Math.cos(angle) * speed,
+                Math.sin(angle) * speed - 2.2,
+                34 + Math.random() * 20,
+                false,
+                isConfetti ? { confetti: true, vr: (Math.random() - 0.5) * 0.25, rot: Math.random() * Math.PI * 2, drag: 0.97 } : {}
+            );
+        }
+    }
+
+    spawnCelebrationBurst(team) {
+        if (this._reducedMotion()) return;
+        const colors = CONFIG.TEAM_COLORS[team] || [0x60a5fa, 0xffffff];
+        this.triggerFlash(colors[0], 0.24);
+        const origins = [CONFIG.COURT_WIDTH * 0.28, CONFIG.COURT_WIDTH * 0.72];
+        for (const ox of origins) {
+            this._spawnSpark(ox, CONFIG.COURT_HEIGHT * 0.38, 0.75, 1);
+            for (let i = 0; i < 24; i++) {
+                const angle = -Math.PI * 0.5 + (Math.random() - 0.5) * Math.PI * 1.5;
+                const speed = 3 + Math.random() * 6.5;
+                const c = i % 4 === 0 ? 0xffd166 : colors[i % colors.length];
+                this._spawnParticle(
+                    ox,
+                    CONFIG.COURT_HEIGHT * 0.44,
+                    c,
+                    4 + Math.random() * 3,
+                    Math.cos(angle) * speed,
+                    Math.sin(angle) * speed - 1.5,
+                    44 + Math.random() * 24,
+                    false,
+                    { confetti: true, vr: (Math.random() - 0.5) * 0.28, rot: Math.random() * Math.PI * 2, drag: 0.98, gravity: 0.13 }
+                );
+            }
         }
     }
 
@@ -800,7 +1027,8 @@ class GameRenderer {
             const progress = 1 - Math.max(0, spark._life) / spark._maxLife;
             spark.alpha = Math.max(0, 1 - progress);
             spark.rotation += spark._rotSpeed * dtScale;
-            spark.scale.set(0.38 + progress * 0.72);
+            const base = spark._baseScale || 0.38;
+            spark.scale.set(base + progress * base * 1.9);
             if (spark._life <= 0) {
                 this.particleContainer.removeChild(spark);
                 this._releaseSpark(spark);
@@ -810,24 +1038,25 @@ class GameRenderer {
     }
 
     updateParticles(dtScale = 1) {
-        const drag = Math.pow(0.95, dtScale);
         for (let i = this.particles.length - 1; i >= 0; i--) {
             const p = this.particles[i];
             p._life -= dtScale;
 
             if (p._isRing) {
                 const progress = 1 - Math.max(0, p._life) / p._maxLife;
-                p.scale.set(1 + progress * 3);
-                p.alpha = (1 - progress) * 0.8;
+                p.scale.set(1 + progress * (p._ringGrow || 3));
+                p.alpha = (1 - progress) * (p._baseAlpha || 0.8);
             } else {
+                const drag = Math.pow(p._drag || 0.95, dtScale);
                 p._vx *= drag;
-                p._vy += 0.15 * dtScale;
+                p._vy += (p._gravity !== undefined ? p._gravity : 0.15) * dtScale;
                 p._vy *= drag;
                 p.x += p._vx * dtScale;
                 p.y += p._vy * dtScale;
+                if (p._vr) p.rotation += p._vr * dtScale;
                 const ratio = Math.max(0, p._life / p._maxLife);
-                p.alpha = ratio;
-                p.scale.set(0.5 + 0.5 * ratio);
+                p.alpha = ratio * (p._baseAlpha || 1);
+                if (!p._isConfetti) p.scale.set(0.5 + 0.5 * ratio);
             }
 
             if (p._life <= 0) {
@@ -839,7 +1068,8 @@ class GameRenderer {
     }
 
     shake(amount) {
-        this.shakeAmount = amount;
+        if (this._reducedMotion()) return;
+        this.shakeAmount = Math.max(this.shakeAmount, amount);
     }
 
     updateShake(dtScale = 1) {
@@ -851,6 +1081,41 @@ class GameRenderer {
             this.gameContainer.x = 0;
             this.gameContainer.y = 0;
             this.shakeAmount = 0;
+        }
+    }
+
+    updateScoreAndCourtEffects(dtScale = 1) {
+        for (let i = 0; i < 2; i++) {
+            if (this._scorePop[i] > 0.01) {
+                this._scorePop[i] *= Math.pow(0.82, dtScale);
+                if (this.scoreTexts[i]) this.scoreTexts[i].scale.set(1 + this._scorePop[i] * 0.45);
+            } else {
+                this._scorePop[i] = 0;
+                if (this.scoreTexts[i]) this.scoreTexts[i].scale.set(1);
+            }
+        }
+
+        if (this._netContainer) {
+            this._netShakeVel = (this._netShakeVel - this._netShake * 0.28 * dtScale) * Math.pow(0.76, dtScale);
+            this._netShake += this._netShakeVel * dtScale;
+            if (Math.abs(this._netShake) < 0.05 && Math.abs(this._netShakeVel) < 0.05) {
+                this._netShake = 0;
+                this._netShakeVel = 0;
+            }
+            this._netContainer.x = CONFIG.NET_X + this._netShake;
+        }
+
+        if (this._flashOverlay) {
+            if (this._flashAlpha > 0.005) {
+                this._flashOverlay.visible = true;
+                this._flashOverlay.clear();
+                this._flashOverlay.rect(0, 0, CONFIG.COURT_WIDTH, CONFIG.COURT_HEIGHT)
+                    .fill({ color: this._flashColor, alpha: this._flashAlpha });
+                this._flashAlpha = Math.max(0, this._flashAlpha - 0.016 * dtScale);
+            } else {
+                this._flashAlpha = 0;
+                this._flashOverlay.visible = false;
+            }
         }
     }
 
@@ -866,6 +1131,7 @@ class GameRenderer {
         this.updateParticles(dtScale);
         this.updateSparks(dtScale);
         this.updateShake(dtScale);
+        this.updateScoreAndCourtEffects(dtScale);
     }
 
     showMessage(text, duration) {
@@ -1017,25 +1283,34 @@ class GameRenderer {
         }
         this.sparkSprites.length = 0;
 
-        while (this._trailPool.length > 50) {
+        while (this._trailPool.length > 60) {
             this._trailPool.pop().destroy();
         }
-        while (this._particlePool.length > 50) {
+        while (this._particlePool.length > 80) {
             this._particlePool.pop().destroy();
         }
-        while (this._sparkPool.length > 20) {
+        while (this._sparkPool.length > 24) {
             this._sparkPool.pop().destroy();
         }
+        this._flashAlpha = 0;
+        if (this._flashOverlay) this._flashOverlay.visible = false;
+        this._netShake = 0;
+        this._netShakeVel = 0;
+        if (this._netContainer) this._netContainer.x = CONFIG.NET_X;
     }
 
     destroy() {
         this.clearMessages();
+        this.clearTrailsAndParticles();
         for (const g of this._trailPool) g.destroy();
         for (const g of this._particlePool) g.destroy();
         for (const s of this._sparkPool) s.destroy();
         this._trailPool = [];
         this._particlePool = [];
         this._sparkPool = [];
+        this._ballAura = null;
+        this._flashOverlay = null;
+        this._netContainer = null;
         if (this.app) {
             this.app.destroy(true);
         }
