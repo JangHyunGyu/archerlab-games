@@ -1,6 +1,8 @@
-// The floating account badge must not cover the controls that share its top row.
+// The floating account badge must not cover the controls that share its top row,
+// and those controls must not cover each other or run off screen. When the row is
+// too narrow they may wrap to a line under the badge, 8px below it.
 // Covers every language page that loads shared/account-badge-clearance.js, at phone,
-// tablet and desktop widths, logged out and with a widened (signed-in) badge.
+// tablet, desktop and phone-landscape sizes, logged out and with a widened (signed-in) badge.
 const https = require('node:https');
 const fs = require('node:fs');
 const os = require('node:os');
@@ -16,20 +18,30 @@ const types = {
   '.ttf': 'font/ttf', '.jpg': 'image/jpeg', '.wasm': 'application/wasm',
 };
 const VIEWPORTS = [
+  { width: 320, height: 700 },
   { width: 360, height: 800 },
   { width: 390, height: 844 },
   { width: 412, height: 915 },
+  { width: 480, height: 850 },
+  { width: 520, height: 850 },
+  { width: 521, height: 850 },
+  { width: 600, height: 900 },
   { width: 768, height: 1024 },
+  { width: 834, height: 1112 },
+  { width: 1024, height: 768 },
   { width: 1280, height: 800 },
+  { width: 667, height: 375 },
+  { width: 844, height: 390 },
+  { width: 915, height: 412 },
 ];
 const GAMES = [
   { id: 'blockpang', pages: ['index.html', 'index-en.html'], targets: ['#archerlab-link'] },
-  { id: 'cat-tower', pages: ['index.html', 'index-en.html'], targets: ['.archerlab-btn'] },
-  { id: 'parking-escape', pages: ['index.html', 'index-en.html'], targets: ['.archerlab-link'] },
-  { id: 'jelly-pang-2048', pages: ['index.html', 'index-en.html'], targets: ['.title-brand'], play: '#play-game', hud: ['.home-command', '.title-lockup'] },
+  { id: 'cat-tower', pages: ['index.html', 'index-en.html'], targets: ['.archerlab-btn'], row: ['#lang-toggle'] },
+  { id: 'parking-escape', pages: ['index.html', 'index-en.html'], targets: ['.archerlab-link'], row: ['#sound-toggle-btn'] },
+  { id: 'jelly-pang-2048', pages: ['index.html', 'index-en.html'], targets: ['.title-brand'], row: ['.title-lang button'], play: '#play-game', hud: ['.home-command', '.title-lockup'] },
   { id: 'solo-leveling', pages: ['index.html', 'index-en.html', 'index-ja.html'], targets: ['#archerlab-link'] },
-  { id: 'jewelria', pages: ['index.html', 'index-en.html', 'index-ja.html'], targets: ['#sound-toggle-title', '.archerlab-link'] },
-  { id: 'slimevolley', pages: ['index.html', 'index-en.html'], targets: ['#header-back', '.header-archerlab-link'] },
+  { id: 'jewelria', pages: ['index.html', 'index-en.html', 'index-ja.html'], targets: ['#sound-toggle-title', '.archerlab-link'], row: ['#rank-open-title'] },
+  { id: 'slimevolley', pages: ['index.html', 'index-en.html'], targets: ['#header-back', '.header-archerlab-link'], row: ['#btn-sound'] },
 ];
 const only = process.argv.find((a) => a.startsWith('--game='));
 const selected = only ? GAMES.filter((g) => g.id === only.slice(7)) : GAMES;
@@ -71,19 +83,41 @@ function probe(sels) {
   if (!b) return { problems: ['badge not visible'], rows: [] };
   const problems = [];
   const rows = [`badge ${Math.round(b.left)},${Math.round(b.top)}-${Math.round(b.right)},${Math.round(b.bottom)}`];
+  const items = [];
   for (const sel of sels) {
-    const el = [...document.querySelectorAll(sel)].find((e) => vis(e));
-    const r = vis(el);
-    if (!r) continue;
+    for (const el of document.querySelectorAll(sel)) {
+      const r = vis(el);
+      if (r && !items.some((it) => it.el === el)) items.push({ sel, el, r });
+    }
+  }
+  const own = (h, el) => h && (h === el || el.contains(h));
+  for (const { sel, el, r } of items) {
     const ix = Math.min(b.right, r.right) - Math.max(b.left, r.left);
     const iy = Math.min(b.bottom, r.bottom) - Math.max(b.top, r.top);
     const sameRow = iy > 2;
     const gap = r.left - b.right;
+    const under = r.top - b.bottom;
     rows.push(`${sel} ${Math.round(r.left)},${Math.round(r.top)}-${Math.round(r.right)},${Math.round(r.bottom)}${sameRow ? ` gap=${gap.toFixed(1)}` : ''}`);
     if (ix > 0.5 && iy > 0.5) problems.push(`${sel} overlaps badge`);
     else if (sameRow && r.right > b.left && gap < 7.5) problems.push(`${sel} gap ${gap.toFixed(1)} < 8`);
-    const hit = document.elementFromPoint(Math.min((r.left + r.right) / 2, innerWidth - 1), Math.min((r.top + r.bottom) / 2, innerHeight - 1));
+    else if (!sameRow && r.left < b.right && r.right > b.left && under > -2 && under < 7.5) problems.push(`${sel} only ${under.toFixed(1)}px under the badge`);
+    if (r.left < -0.5 || r.right > innerWidth + 0.5) problems.push(`${sel} runs off screen`);
+    // The centre must reach the control itself, not the badge or another control.
+    const cx = Math.min(Math.max((r.left + r.right) / 2, 0), innerWidth - 1);
+    const cy = Math.min(Math.max((r.top + r.bottom) / 2, 0), innerHeight - 1);
+    const hit = document.elementFromPoint(cx, cy);
     if (hit && (hit === badge || badge.contains(hit))) problems.push(`${sel} centre is under the badge`);
+    else if (!own(hit, el) && items.some((o) => o.el !== el && own(hit, o.el))) problems.push(`${sel} centre is under another control`);
+  }
+  for (let i = 0; i < items.length; i += 1) {
+    for (let j = i + 1; j < items.length; j += 1) {
+      const a = items[i];
+      const c = items[j];
+      if (a.el.contains(c.el) || c.el.contains(a.el)) continue;
+      const ix = Math.min(a.r.right, c.r.right) - Math.max(a.r.left, c.r.left);
+      const iy = Math.min(a.r.bottom, c.r.bottom) - Math.max(a.r.top, c.r.top);
+      if (ix > 0.5 && iy > 0.5) problems.push(`${a.sel} overlaps ${c.sel}`);
+    }
   }
   return { problems, rows };
 }
@@ -114,7 +148,7 @@ async function settle(page, sels) {
         for (const vp of VIEWPORTS) {
           const label = `${game.id}/${file} ${vp.width}x${vp.height}`;
           const context = await browser.newContext({
-            ignoreHTTPSErrors: true, viewport: vp, isMobile: vp.width < 800, hasTouch: vp.width < 800,
+            ignoreHTTPSErrors: true, viewport: vp, isMobile: vp.width < 800 || vp.height < 500, hasTouch: vp.width < 800 || vp.height < 500,
           });
           const page = await context.newPage();
           page.on('pageerror', (err) => failures.push(`${label} pageerror: ${err}`));
@@ -130,9 +164,10 @@ async function settle(page, sels) {
               console.log(`ok  ${label} ${name}  ${res.rows.join(' | ')}`);
             }
           };
-          await check('title', game.targets);
-          await page.evaluate(() => { document.querySelector('archerlab-account-badge').style.minWidth = '200px'; });
-          await check('wide-badge', game.targets);
+          const rowSels = [...game.targets, ...(game.row || [])];
+          await check('title', rowSels);
+          await page.evaluate(() => { document.querySelector('archerlab-account-badge').style.minWidth = '204px'; });
+          await check('wide-badge', rowSels);
           await page.evaluate(() => { document.querySelector('archerlab-account-badge').style.minWidth = ''; });
           if (game.play) {
             await page.click(game.play);
