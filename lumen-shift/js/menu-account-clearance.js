@@ -54,6 +54,10 @@
     if (!link) return;
     const badge = document.querySelector(BADGE_SEL);
     watch(badge, link);
+    if (badge && (badge.getAttribute('data-position') || '').endsWith('right')) {
+      clearPlacement(link);
+      return;
+    }
     const rect = badgeBox(badge);
     if (!rect) {
       clearPlacement(link);

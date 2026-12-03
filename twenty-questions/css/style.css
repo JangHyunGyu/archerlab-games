@@ -2074,6 +2074,21 @@ body.keyboard-open .game-screen {
     max-width: calc(100% - 50px);
     gap: 4px;
   }
+  .header-controls .languages {
+    order: 1;
+  }
+  .header-controls [data-archerlab-account-slot] {
+    order: 2;
+  }
+  :root:not([data-theme='excel']) .header-controls::before {
+    content: '';
+    flex-basis: 100%;
+    height: 0;
+    order: 3;
+  }
+  .header-controls .icon-button {
+    order: 4;
+  }
   :root[data-theme='dark'] archerlab-account-badge::part(trigger),
   :root[data-theme='light'] archerlab-account-badge::part(trigger) {
     border-width: 7px 10px;

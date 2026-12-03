@@ -6236,7 +6236,11 @@
       } else {
         this.menuProtocolText = null;
       }
-      this.addLanguageSwitch(468, 38, 530);
+      const cRect = this.sys && this.sys.game && this.sys.game.canvas ? this.sys.game.canvas.getBoundingClientRect() : null;
+      const clearTopRightBadge = !cRect || ((window.innerWidth || GAME_WIDTH) - cRect.right) < 180;
+      const langX = clearTopRightBadge && !this.profileSyncFailed ? 292 : 468;
+      const langY = clearTopRightBadge && this.profileSyncFailed ? 84 : 38;
+      this.addLanguageSwitch(langX, langY, 530);
       const title = this.add.text(270, 122, SchoolI18n.t("menu.title"), {
         resolution: 2, fontFamily: "Pretendard Variable, Arial, sans-serif",
         fontSize: 40,

@@ -4,7 +4,7 @@ import path from 'node:path';
 const assets = new Set([
   '/shared/ranking-delivery.js', '/shared/immersive.js', '/shared/client-error-reporter.js',
   '/shared/game-runtime.js', '/shared/browser-check.js', '/favicon.svg',
-  '/assets/js/ga-engagement.js', '/assets/js/archerlab-session.js',
+  '/assets/js/ga-engagement.js', '/assets/js/archerlab-session.js', '/shared/account-badge-clearance.js',
 ]);
 
 export function sharedAssets() {

@@ -1453,7 +1453,10 @@ class UIManager {
         // ── Top-right sound toggle ──
         const soundSize = langBtnH;
         const titleSoundBtn = new PIXI.Container();
-        titleSoundBtn.position.set(w - 14 - soundSize, langY);
+        const cRect = this.game && this.game.app && this.game.app.canvas ? this.game.app.canvas.getBoundingClientRect() : null;
+        const clearTopRightBadge = !cRect || ((window.innerWidth || w) - cRect.right) < 180;
+        const titleSoundY = clearTopRightBadge ? langY + soundSize + 10 : langY;
+        titleSoundBtn.position.set(w - 14 - soundSize, titleSoundY);
         titleSoundBtn.eventMode = 'static';
         titleSoundBtn.cursor = 'pointer';
         titleSoundBtn.hitArea = new PIXI.Rectangle(-4, -4, soundSize + 8, soundSize + 8);

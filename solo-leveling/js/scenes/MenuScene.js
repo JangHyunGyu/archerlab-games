@@ -2050,7 +2050,9 @@ export class MenuScene extends Phaser.Scene {
         const btnW = Math.max(uv(isMobile ? 92 : 82), minTouchHeight * 1.8);
         const btnH = Math.max(uv(30), minTouchHeight);
         const btnX = GAME_WIDTH - btnW - uv(18);
-        const btnY = Math.ceil(12 / cssPerUnit);
+        const canvasRect = this.game && this.game.canvas ? this.game.canvas.getBoundingClientRect() : null;
+        const clearTopRightBadge = !canvasRect || (viewportW - canvasRect.right) < 180;
+        const btnY = Math.ceil((clearTopRightBadge ? 62 : 12) / cssPerUnit);
         const depth = 50;
 
         const triggerG = UIAssets.createPanel(this, btnX, btnY, btnW, btnH, { depth, variant: 'button' });
