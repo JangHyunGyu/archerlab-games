@@ -136,3 +136,19 @@ html[lang="en"] body[data-game="parking-escape"] .menu-title-block h1 {
   body[data-game="parking-escape"] .menu-actions--menu { grid-template-columns: minmax(0, 1fr) 80px; }
   body[data-game="parking-escape"] .menu-control-bar button { padding-inline: 8px; gap: 6px; white-space: nowrap; }
 }
+
+/* Account button matches asphalt charcoal & warm amber UI */
+archerlab-account-badge[data-account-theme="game-parking"]::part(trigger) {
+  min-height: 40px;
+  padding: 5px 12px 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(237, 198, 92, 0.45);
+  background: rgba(12, 16, 21, 0.9);
+  color: #f3efe0;
+}
+@media (max-width: 639px) {
+  archerlab-account-badge[data-account-theme="game-parking"]::part(trigger) {
+    min-height: 36px;
+    padding: 4px 10px 4px 7px;
+  }
+}

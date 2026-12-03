@@ -1245,3 +1245,23 @@ noscript {
     transition: none;
   }
 }
+
+/* Account trigger matches tactical survival nine-slice UI buttons */
+archerlab-account-badge[data-account-theme="game-zombie"]::part(trigger) {
+  background: none;
+  border: 10px solid transparent;
+  border-image: var(--ui-surface-button) 160 fill / 10px / 0 stretch;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #f4ece0;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0 8px;
+}
+@media (hover: hover) and (pointer: fine) {
+  archerlab-account-badge[data-account-theme="game-zombie"]::part(trigger):hover {
+    filter: brightness(1.12);
+  }
+}

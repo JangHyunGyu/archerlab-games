@@ -1298,3 +1298,14 @@ body button {
     }
     .screen.active { animation: none; }
 }
+
+/* Account trigger aligns with dark slate top bar controls */
+archerlab-account-badge[data-account-theme="game-slime"]::part(trigger) {
+    min-height: 36px;
+    padding: 4px 11px 4px 8px;
+    border-radius: 10px;
+    border: 1px solid rgba(148, 163, 184, 0.28);
+    background: rgba(255, 255, 255, 0.06);
+    color: #e2e8f0;
+    box-shadow: none;
+}

@@ -169,3 +169,24 @@
   #menu .btn { min-height: 44px; padding: 8px 12px; }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; } }
+
+/* Account button shares crafted wooden nine-slice frame with ArcherLab & language controls */
+archerlab-account-badge[data-account-theme="game-cat-tower"]::part(trigger) {
+  background: none;
+  border: 12px solid transparent;
+  border-image: var(--crafted-frame) 275 fill / 12px / 0 stretch;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #513b32;
+  font-weight: 700;
+  min-height: 44px;
+  padding: 0 6px;
+  filter: drop-shadow(0 2px 1px #a2714740);
+}
+@media (hover: hover) and (pointer: fine) {
+  archerlab-account-badge[data-account-theme="game-cat-tower"]::part(trigger):hover {
+    filter: brightness(1.04) drop-shadow(0 2px 1px #a2714740);
+  }
+}

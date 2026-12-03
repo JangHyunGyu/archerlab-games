@@ -122,3 +122,14 @@ body[data-game="lumen-shift"] button:focus-visible, body[data-game="lumen-shift"
   body[data-game="lumen-shift"] .touch-controls [data-action="rotate"] { grid-column: 5; }
   body[data-game="lumen-shift"] .touch-controls [data-action="drop"] { grid-column: 6; }
 }
+
+/* Account button aligns with minimal midnight cyan controls */
+archerlab-account-badge[data-account-theme="game-lumen"]::part(trigger) {
+  min-height: 36px;
+  padding: 4px 11px 4px 8px;
+  border-radius: 4px;
+  border: 1px solid rgba(141, 233, 233, 0.45);
+  background: rgba(8, 20, 34, 0.9);
+  color: #d5fff5;
+  box-shadow: none;
+}

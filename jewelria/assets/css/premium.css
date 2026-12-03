@@ -159,3 +159,23 @@ html.archer-immersive-fs body[data-game="jewelria"]:has(#game-screen.is-active) 
   .hud-stat { padding-inline: 0; }
 }
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; } }
+
+/* Account trigger shares emerald-gold crafted header button styling with .archerlab-link */
+archerlab-account-badge[data-account-theme="game-jewelria"]::part(trigger) {
+  min-height: 44px;
+  padding: 6px 12px 6px 10px;
+  border-radius: 12px;
+  border: 1px solid rgba(246, 205, 105, 0.42);
+  background: linear-gradient(180deg, rgba(16, 56, 66, 0.94), rgba(5, 20, 28, 0.96));
+  color: #fff2c9;
+  text-shadow: 0 2px 2px #001c18;
+  box-shadow: inset 0 1px rgba(255, 248, 214, 0.16), 0 8px 20px rgba(0, 0, 0, 0.36);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (hover: hover) and (pointer: fine) {
+  archerlab-account-badge[data-account-theme="game-jewelria"]::part(trigger):hover {
+    border-color: rgba(246, 205, 105, 0.85);
+    filter: brightness(1.08);
+  }
+}

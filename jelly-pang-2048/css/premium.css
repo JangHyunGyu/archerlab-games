@@ -263,3 +263,22 @@ body::before {
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* Account button shares creamy pastel pill chrome with .title-brand and .title-lang */
+archerlab-account-badge[data-account-theme="game-jelly-pang"]::part(trigger) {
+  min-height: 40px;
+  padding: 4px 12px 4px 8px;
+  border-radius: 999px;
+  border: 1px solid #e8cfd8;
+  background: rgba(255, 253, 250, 0.96);
+  color: #5a4254;
+  box-shadow: 0 3px 0 #e6ccd6, 0 6px 14px rgba(120, 74, 96, 0.12);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+@media (max-width: 639px) {
+  archerlab-account-badge[data-account-theme="game-jelly-pang"]::part(trigger) {
+    min-height: 36px;
+    padding: 3px 10px 3px 6px;
+  }
+}

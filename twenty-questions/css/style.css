@@ -2038,3 +2038,47 @@ body.keyboard-open .game-screen {
   color: var(--text-muted);
   word-break: keep-all;
 }
+
+/* Account button uses crafted nine-slice skin in observatory themes; stealth themes use widget tokens cleanly */
+:root[data-theme='dark'] archerlab-account-badge::part(trigger),
+:root[data-theme='light'] archerlab-account-badge::part(trigger) {
+  background: none;
+  border-style: solid;
+  border-color: transparent;
+  border-width: 10px 14px;
+  border-image: var(--btn-teal-skin) 24% 11% fill / 10px 14px / 0 stretch;
+  border-radius: 0;
+  box-shadow: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  color: #f3e8d2;
+  min-height: 44px;
+  padding: 0 4px;
+}
+:root[data-theme='light'] archerlab-account-badge::part(trigger) {
+  color: #3c2f1d;
+}
+@media (hover: hover) and (pointer: fine) {
+  :root[data-theme='dark'] archerlab-account-badge::part(trigger):hover,
+  :root[data-theme='light'] archerlab-account-badge::part(trigger):hover {
+    filter: brightness(1.1);
+  }
+}
+@media (max-width: 520px) {
+  .site-header {
+    align-items: flex-start;
+  }
+  .header-controls {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    max-width: calc(100% - 50px);
+    gap: 4px;
+  }
+  :root[data-theme='dark'] archerlab-account-badge::part(trigger),
+  :root[data-theme='light'] archerlab-account-badge::part(trigger) {
+    border-width: 7px 10px;
+    border-image-width: 7px 10px;
+    min-height: 44px;
+    padding: 0 4px;
+  }
+}

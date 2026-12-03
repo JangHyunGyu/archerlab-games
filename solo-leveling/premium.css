@@ -78,3 +78,27 @@ body { height: 100dvh; }
     }
     .shadow-name-input { font-size: 16px; }
 }
+
+/* Account trigger shares Shadow Monarch obsidian arcane gold chrome with .archerlab-link */
+archerlab-account-badge[data-account-theme="game-solo"]::part(trigger) {
+    min-height: 44px;
+    padding: 6px 14px 6px 10px;
+    border-radius: 6px;
+    border: 1px solid rgba(232, 194, 102, 0.45);
+    background: linear-gradient(180deg, rgba(28, 20, 48, 0.88), rgba(10, 7, 20, 0.94));
+    color: #efe4ff;
+    font-weight: 700;
+    box-shadow:
+        0 6px 20px rgba(0, 0, 0, 0.48),
+        inset 0 1px 0 rgba(232, 194, 102, 0.22),
+        inset 0 0 12px rgba(138, 92, 255, 0.14);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+}
+@media (hover: hover) and (pointer: fine) {
+    archerlab-account-badge[data-account-theme="game-solo"]::part(trigger):hover {
+        background: linear-gradient(180deg, rgba(46, 30, 82, 0.94), rgba(18, 12, 34, 0.98));
+        border-color: rgba(232, 194, 102, 0.85);
+        color: #fff6dc;
+    }
+}
