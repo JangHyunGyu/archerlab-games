@@ -132,6 +132,8 @@
   let engine, world;
   let canvas, ctx;
   let nextCanvas, nextCtx;
+  let pixiRenderer = null;
+  let usePixi = false;
   let dpr = 1;
   let fieldBgGradient = null;
   let fieldBgImage = null;
@@ -166,6 +168,7 @@
   let screenShake = 0;
   let fieldFlashAlpha = 0;
   let fieldFlashColor = '#FFE6A3';
+  let comboHeat = 0;
   const FLOATING_TEXT_MAX = 16;
   const RELEASE_PUFF_MAX = 12;
   const CONFETTI_MAX = 70;
@@ -511,22 +514,31 @@
       return false;
     }
 
-    ctx = canvas.getContext('2d');
     nextCtx = nextCanvas.getContext('2d');
-    if (!ctx || !nextCtx) {
-      err('canvas 2d context 획득 실패');
+    if (!nextCtx) {
+      err('next-cat 2d context 획득 실패');
       return false;
     }
+
+    const onAssetLoaded = () => {
+      if (pixiRenderer && pixiRenderer.ready) pixiRenderer.refreshAssets();
+    };
     fieldBgImage = new Image();
+    fieldBgImage.addEventListener('load', onAssetLoaded, { once: true });
     fieldBgImage.src = 'assets/ui/cushion-field.webp';
     mergeParticleImage = new Image();
+    mergeParticleImage.addEventListener('load', onAssetLoaded, { once: true });
     mergeParticleImage.src = imageAsset('assets/ui/merge-particles.png');
     mergeBurstImage = new Image();
+    mergeBurstImage.addEventListener('load', onAssetLoaded, { once: true });
     mergeBurstImage.src = imageAsset('assets/ui/merge-burst-sheet-16.png');
     mergeFinalBurstImage = new Image();
+    mergeFinalBurstImage.addEventListener('load', onAssetLoaded, { once: true });
     mergeFinalBurstImage.src = imageAsset('assets/ui/merge-burst-final-sheet-30.png');
     landingDustImage = new Image();
+    landingDustImage.addEventListener('load', onAssetLoaded, { once: true });
     landingDustImage.src = imageAsset('assets/ui/landing-dust-sheet.png');
+
     resizeCanvas();
     window.addEventListener('resize', () => {
       scheduleFitGameLayout();
@@ -541,22 +553,78 @@
     return true;
   }
 
+  // PixiJS 8 WebGL 필드 렌더러 초기화 (실패 시 Canvas 2D 자동 폴백)
+  async function initFieldRenderer() {
+    if (usePixi && pixiRenderer && pixiRenderer.ready) {
+      pixiRenderer.setAssetImages({
+        fieldBg: fieldBgImage,
+        mergeParticle: mergeParticleImage,
+        mergeBurst: mergeBurstImage,
+        mergeFinalBurst: mergeFinalBurstImage,
+        landingDust: landingDustImage,
+      });
+      return true;
+    }
+
+    if (typeof window.CatTowerPixiRenderer === 'function' && window.PIXI) {
+      try {
+        const renderer = new window.CatTowerPixiRenderer(canvas, {
+          width: FIELD_W,
+          height: FIELD_H,
+          dangerLine: DANGER_LINE,
+          graceMs: GAME_OVER_GRACE_MS,
+          tiers: TIERS,
+        });
+        await renderer.init();
+        renderer.setAssetImages({
+          fieldBg: fieldBgImage,
+          mergeParticle: mergeParticleImage,
+          mergeBurst: mergeBurstImage,
+          mergeFinalBurst: mergeFinalBurstImage,
+          landingDust: landingDustImage,
+        });
+        pixiRenderer = renderer;
+        usePixi = true;
+        canvas.dataset.renderer = 'pixi8';
+        log('PixiJS 8 WebGL 렌더러 활성화');
+        return true;
+      } catch (e) {
+        warn('PixiJS 8 초기화 실패 — Canvas 2D 폴백 전환:', e.message);
+      }
+    }
+
+    usePixi = false;
+    pixiRenderer = null;
+    ctx = canvas.getContext('2d');
+    if (!ctx) {
+      err('canvas 2d context 획득 실패');
+      return false;
+    }
+    canvas.dataset.renderer = 'canvas2d';
+    resizeCanvas();
+    return true;
+  }
+
   function resizeCanvas() {
     dpr = window.devicePixelRatio || 1;
-    canvas.width = FIELD_W * dpr;
-    canvas.height = FIELD_H * dpr;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.imageSmoothingEnabled = true;
-    ctx.imageSmoothingQuality = 'high';
-    fieldBgGradient = ctx.createLinearGradient(0, 0, 0, FIELD_H);
-    fieldBgGradient.addColorStop(0, '#FBF4E8');
-    fieldBgGradient.addColorStop(1, '#E3E8CE');
+    if (usePixi && pixiRenderer && pixiRenderer.ready) {
+      pixiRenderer.resize(Math.min(dpr, 2));
+    } else if (ctx) {
+      canvas.width = FIELD_W * dpr;
+      canvas.height = FIELD_H * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.imageSmoothingEnabled = true;
+      ctx.imageSmoothingQuality = 'high';
+      fieldBgGradient = ctx.createLinearGradient(0, 0, 0, FIELD_H);
+      fieldBgGradient.addColorStop(0, '#FBF4E8');
+      fieldBgGradient.addColorStop(1, '#E3E8CE');
+    }
 
     const ndpr = window.devicePixelRatio || 1;
     nextCanvas.width = 72 * ndpr;
     nextCanvas.height = 72 * ndpr;
     nextCtx.setTransform(ndpr, 0, 0, ndpr, 0, 0);
-    log(`resizeCanvas dpr=${dpr} buf=${canvas.width}x${canvas.height} css=${canvas.offsetWidth}x${canvas.offsetHeight}`);
+    log(`resizeCanvas dpr=${dpr} renderer=${usePixi ? 'pixi8' : 'canvas2d'}`);
   }
 
   // -------- 엔진 초기화 --------
@@ -678,6 +746,7 @@
     if (prefersReducedMotion()) return;
     const p = getCollisionPoint(pair);
     const tierScale = typeof tierIdx === 'number' ? tierIdx * 0.035 : 0;
+    const tierColor = (typeof tierIdx === 'number' && TIERS[tierIdx] && TIERS[tierIdx].fill) || '#FFE0A3';
     landingDustEffects.push({
       x: clamp(p.x, 8, FIELD_W - 8),
       y: clamp(p.y, 12, FIELD_H - 4),
@@ -685,11 +754,13 @@
       max: 16,
       scale: clamp(0.62 + intensity * 0.82 + tierScale, 0.72, 1.48),
       flip: Math.random() < 0.5 ? -1 : 1,
+      intensity: intensity || 0,
+      color: tierColor,
     });
     if (landingDustEffects.length > LANDING_DUST_MAX) landingDustEffects.shift();
   }
 
-  function createMergeEffect(x, y, r, color, isFinal) {
+  function createMergeEffect(x, y, r, color, isFinal, tierIdx = 0, combo = 1) {
     const count = isFinal ? 32 : 16;
     const radiusScale = clamp(r / 55, 0.62, isFinal ? 1.85 : 1.45);
     const particleMin = (isFinal ? 15 : 9) * radiusScale;
@@ -708,8 +779,12 @@
         delay: randomBetween(0, 0.16),
       });
     }
+    const accentColor = (TIERS[tierIdx] && TIERS[tierIdx].fill) || color;
     return {
       x, y, r, color,
+      accentColor,
+      tier: tierIdx,
+      combo: combo || 1,
       age: 0,
       max: isFinal ? 64 : 34,
       isFinal,
@@ -781,6 +856,7 @@
     confettiParticles.length = 0;
     screenShake = 0;
     fieldFlashAlpha = 0;
+    comboHeat = 0;
   }
 
   function mergePair(a, b, now) {
@@ -826,9 +902,10 @@
         ((sound === null || sound === void 0 ? void 0 : sound.playMerge(tier + 1)));
       }
 
-      mergeEffects.push(createMergeEffect(midX, midY, TIERS[tier + 1].radius, '#FFB84D', false));
+      mergeEffects.push(createMergeEffect(midX, midY, TIERS[tier + 1].radius, '#FFB84D', false, tier + 1, comboCount));
       triggerShake(Math.min(7, 1.4 + tier * 0.55 + Math.max(0, comboCount - 1) * 1.1));
       if (comboCount >= 2) {
+        comboHeat = Math.min(1, Math.max(comboHeat, 0.55 + (comboCount - 1) * 0.22));
         fieldFlashColor = '#FFE1A3';
         fieldFlashAlpha = Math.max(fieldFlashAlpha, 0.14);
       }
@@ -856,7 +933,8 @@
       // 최종 단계 끼리 붙음 → 소멸 + 보너스
       const scoreDelta = TIERS[tier].score * 2;
       score += scoreDelta;
-      mergeEffects.push(createMergeEffect(midX, midY, TIERS[tier].radius * 1.3, '#F2B43A', true));
+      mergeEffects.push(createMergeEffect(midX, midY, TIERS[tier].radius * 1.3, '#F2B43A', true, tier, comboCount));
+      comboHeat = 1;
       triggerShake(10);
       fieldFlashColor = '#FFD966';
       fieldFlashAlpha = 0.32;
@@ -1346,8 +1424,7 @@
     ctx.restore();
   }
 
-  function render(bodiesSnapshot = null, frameStep = 1) {
-    const reduced = prefersReducedMotion();
+  function stepVisualEffects(bodies, frameStep, reduced) {
     let shakeX = 0;
     let shakeY = 0;
     if (screenShake > 0.2 && !reduced) {
@@ -1358,13 +1435,134 @@
       screenShake = 0;
     }
 
+    let aimGuide = null;
+    if (currentCat && currentCat.isStatic && currentCat.cat) {
+      const dropX = currentCat.position.x;
+      const dropR = TIERS[currentCat.cat.tier].radius;
+      let landY = FIELD_H - dropR;
+      for (const b of bodies) {
+        if (b === currentCat || b.label !== 'cat' || b.isStatic || !b.cat) continue;
+        const otherR = TIERS[b.cat.tier].radius;
+        const dx = Math.abs(b.position.x - dropX);
+        const reach = dropR + otherR;
+        if (dx < reach) {
+          const hitY = b.position.y - Math.sqrt(Math.max(0, reach * reach - dx * dx));
+          if (hitY > currentCat.position.y && hitY < landY) landY = hitY;
+        }
+      }
+      aimGuide = { dropX, catY: currentCat.position.y, dropR, landY };
+    }
+
+    for (let i = releasePuffs.length - 1; i >= 0; i--) {
+      releasePuffs[i].age += frameStep;
+      if (releasePuffs[i].age >= releasePuffs[i].max) releasePuffs.splice(i, 1);
+    }
+    for (let i = landingDustEffects.length - 1; i >= 0; i--) {
+      landingDustEffects[i].age += frameStep;
+      if (landingDustEffects[i].age >= landingDustEffects[i].max) landingDustEffects.splice(i, 1);
+    }
+
+    const cats = [];
+    for (const b of bodies) {
+      if (b.label !== 'cat' || !b.cat) continue;
+      let sx = 1;
+      let sy = 1;
+      if (!reduced) {
+        b.cat.popVel = ((b.cat.popVel || 0) + (1 - (b.cat.popScale ?? 1)) * 0.24 * frameStep) * Math.pow(0.74, frameStep);
+        b.cat.popScale = clamp((b.cat.popScale ?? 1) + b.cat.popVel * frameStep, 0.45, 1.32);
+        b.cat.squashVel = ((b.cat.squashVel || 0) - (b.cat.squash || 0) * 0.22 * frameStep) * Math.pow(0.76, frameStep);
+        b.cat.squash = clamp((b.cat.squash || 0) + b.cat.squashVel * frameStep, -0.22, 0.22);
+        const scaleY = clamp(1 + b.cat.squash, 0.80, 1.22);
+        sx = b.cat.popScale / Math.sqrt(scaleY);
+        sy = b.cat.popScale * scaleY;
+      }
+      cats.push({
+        id: b.id,
+        tier: b.cat.tier,
+        x: b.position.x,
+        y: b.position.y,
+        vx: b.velocity ? b.velocity.x : 0,
+        vy: b.velocity ? b.velocity.y : 0,
+        isStatic: !!b.isStatic,
+        angle: b.angle,
+        sx,
+        sy,
+        aboveSince: b.cat.aboveSince,
+      });
+    }
+
+    for (let i = mergeEffects.length - 1; i >= 0; i--) {
+      mergeEffects[i].age += frameStep;
+      if (mergeEffects[i].age >= mergeEffects[i].max) mergeEffects.splice(i, 1);
+    }
+
+    for (let i = confettiParticles.length - 1; i >= 0; i--) {
+      const c = confettiParticles[i];
+      c.age += frameStep;
+      if (c.age >= c.max) { confettiParticles.splice(i, 1); continue; }
+      c.vx *= Math.pow(0.985, frameStep);
+      c.vy = (c.vy + 0.14 * frameStep) * Math.pow(0.985, frameStep);
+      c.x += c.vx * frameStep;
+      c.y += c.vy * frameStep;
+      c.rot += c.vr * frameStep;
+    }
+
+    for (let i = floatingTexts.length - 1; i >= 0; i--) {
+      floatingTexts[i].age += frameStep;
+      if (floatingTexts[i].age >= floatingTexts[i].max) floatingTexts.splice(i, 1);
+    }
+
+    const flashAlpha = (fieldFlashAlpha > 0.005 && !reduced) ? fieldFlashAlpha : 0;
+    if (flashAlpha > 0) fieldFlashAlpha = Math.max(0, fieldFlashAlpha - 0.018 * frameStep);
+    else fieldFlashAlpha = 0;
+
+    if (!reduced && comboHeat > 0) {
+      comboHeat = Math.max(0, comboHeat - 0.014 * frameStep);
+    } else if (reduced) {
+      comboHeat = 0;
+    }
+
+    return {
+      shakeX,
+      shakeY,
+      frameStep,
+      comboHeat,
+      dangerActive,
+      dangerPulse: dangerActive ? (0.65 + Math.sin(performance.now() * 0.012) * 0.35) : 0,
+      aimGuide,
+      releasePuffs,
+      landingDustEffects,
+      cats,
+      mergeEffects,
+      confettiParticles,
+      floatingTexts,
+      fieldFlashAlpha: flashAlpha,
+      fieldFlashColor,
+      simNowMs,
+      nowMs: performance.now(),
+      reduced,
+    };
+  }
+
+  function render(bodiesSnapshot = null, frameStep = 1) {
+    const reduced = prefersReducedMotion();
+    const bodies = bodiesSnapshot || Composite.allBodies(world);
+    const frameState = stepVisualEffects(bodies, frameStep, reduced);
+
+    if (usePixi && pixiRenderer && pixiRenderer.ready) {
+      pixiRenderer.render(frameState);
+      return;
+    }
+    if (!ctx) return;
+
+    const { shakeX, shakeY, dangerPulse, aimGuide, cats } = frameState;
+
     // 배경 — 은은한 베이지 + 경계선
     ctx.save();
     ctx.clearRect(0, 0, FIELD_W, FIELD_H);
     ctx.translate(shakeX, shakeY);
     ctx.fillStyle = fieldBgGradient || '#F5F0DF';
     ctx.fillRect(-12, -12, FIELD_W + 24, FIELD_H + 24);
-    // 필드 내부 부드러운 그라데이션 (AI 같지 않게 톤온톤 1.5단계)
     if (fieldBgImage && fieldBgImage.complete && fieldBgImage.naturalWidth > 0) {
       const iw = fieldBgImage.naturalWidth;
       const ih = fieldBgImage.naturalHeight;
@@ -1378,7 +1576,6 @@
     }
 
     // 위험선
-    const dangerPulse = dangerActive ? (0.65 + Math.sin(performance.now() * 0.012) * 0.35) : 0;
     if (dangerActive) {
       ctx.save();
       const dangerWash = ctx.createLinearGradient(0, 0, 0, DANGER_LINE + 36);
@@ -1406,24 +1603,10 @@
     ctx.lineWidth = 3;
     ctx.strokeRect(1.5, 1.5, FIELD_W - 3, FIELD_H - 3);
 
-    const bodies = bodiesSnapshot || Composite.allBodies(world);
-
     // 드롭 조준 가이드라인 & 예상 착지 링
-    if (currentCat && currentCat.isStatic && currentCat.cat) {
-      const dropX = currentCat.position.x;
-      const dropR = TIERS[currentCat.cat.tier].radius;
-      let landY = FIELD_H - dropR;
-      for (const b of bodies) {
-        if (b === currentCat || b.label !== 'cat' || b.isStatic || !b.cat) continue;
-        const otherR = TIERS[b.cat.tier].radius;
-        const dx = Math.abs(b.position.x - dropX);
-        const reach = dropR + otherR;
-        if (dx < reach) {
-          const hitY = b.position.y - Math.sqrt(Math.max(0, reach * reach - dx * dx));
-          if (hitY > currentCat.position.y && hitY < landY) landY = hitY;
-        }
-      }
-      const lineStart = currentCat.position.y + dropR * 0.72;
+    if (aimGuide) {
+      const { dropX, catY, dropR, landY } = aimGuide;
+      const lineStart = catY + dropR * 0.72;
       if (landY > lineStart + 6) {
         ctx.save();
         const guideGrad = ctx.createLinearGradient(0, lineStart, 0, landY);
@@ -1449,17 +1632,14 @@
         ctx.strokeStyle = `rgba(242, 180, 58, ${0.22 + haloPulse * 0.18})`;
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(dropX, currentCat.position.y, dropR + 4 + haloPulse * 2, 0, Math.PI * 2);
+        ctx.arc(dropX, catY, dropR + 4 + haloPulse * 2, 0, Math.PI * 2);
         ctx.stroke();
         ctx.restore();
       }
     }
 
     // 드롭 해제 에어 링
-    for (let i = releasePuffs.length - 1; i >= 0; i--) {
-      const p = releasePuffs[i];
-      p.age += frameStep;
-      if (p.age >= p.max) { releasePuffs.splice(i, 1); continue; }
+    for (const p of releasePuffs) {
       const t = p.age / p.max;
       ctx.save();
       ctx.globalAlpha = (1 - t) * 0.45;
@@ -1471,62 +1651,43 @@
       ctx.restore();
     }
 
-    for (let i = landingDustEffects.length - 1; i >= 0; i--) {
-      const e = landingDustEffects[i];
-      e.age += frameStep;
-      if (e.age >= e.max) { landingDustEffects.splice(i, 1); continue; }
+    for (const e of landingDustEffects) {
       drawLandingDustEffect(e);
     }
 
     // 고양이 (탄성 스쿼시/스트레치 + 팝 스케일 + 위험 고양이 경고 링)
-    for (const b of bodies) {
-      if (b.label !== 'cat' || !b.cat) continue;
-      const r = TIERS[b.cat.tier].radius;
-      let sx = 1;
-      let sy = 1;
-      if (!reduced) {
-        b.cat.popVel = ((b.cat.popVel || 0) + (1 - (b.cat.popScale ?? 1)) * 0.24 * frameStep) * Math.pow(0.74, frameStep);
-        b.cat.popScale = clamp((b.cat.popScale ?? 1) + b.cat.popVel * frameStep, 0.45, 1.32);
-        b.cat.squashVel = ((b.cat.squashVel || 0) - (b.cat.squash || 0) * 0.22 * frameStep) * Math.pow(0.76, frameStep);
-        b.cat.squash = clamp((b.cat.squash || 0) + b.cat.squashVel * frameStep, -0.22, 0.22);
-        const scaleY = clamp(1 + b.cat.squash, 0.80, 1.22);
-        sx = b.cat.popScale / Math.sqrt(scaleY);
-        sy = b.cat.popScale * scaleY;
-      }
+    for (const c of cats) {
+      const r = TIERS[c.tier].radius;
       ctx.save();
-      ctx.translate(b.position.x, b.position.y);
-      ctx.scale(sx, sy);
-      CatAssets.drawCat(ctx, b.cat.tier, 0, 0, b.angle, r);
+      ctx.translate(c.x, c.y);
+      ctx.scale(c.sx, c.sy);
+      CatAssets.drawCat(ctx, c.tier, 0, 0, c.angle, r);
       ctx.restore();
 
-      if (b.cat.aboveSince > 0) {
-        const ratio = clamp((simNowMs - b.cat.aboveSince) / GAME_OVER_GRACE_MS, 0, 1);
+      if (c.aboveSince > 0) {
+        const ratio = clamp((simNowMs - c.aboveSince) / GAME_OVER_GRACE_MS, 0, 1);
         const warnPulse = 0.55 + 0.45 * Math.sin(performance.now() * 0.018);
         ctx.save();
         ctx.strokeStyle = `rgba(232, 70, 62, ${0.42 + warnPulse * 0.42})`;
         ctx.lineWidth = 3;
         ctx.beginPath();
-        ctx.arc(b.position.x, b.position.y, r + 4, 0, Math.PI * 2);
+        ctx.arc(c.x, c.y, r + 4, 0, Math.PI * 2);
         ctx.stroke();
         ctx.strokeStyle = '#FF4D4D';
         ctx.lineWidth = 3.5;
         ctx.beginPath();
-        ctx.arc(b.position.x, b.position.y, r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
+        ctx.arc(c.x, c.y, r + 4, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * ratio);
         ctx.stroke();
         ctx.restore();
       }
     }
 
     // 합성 이펙트
-    for (let i = mergeEffects.length - 1; i >= 0; i--) {
-      const e = mergeEffects[i];
-      e.age += frameStep;
-      if (e.age >= e.max) { mergeEffects.splice(i, 1); continue; }
+    for (const e of mergeEffects) {
       const t = e.age / e.max;
       const ease = 1 - Math.pow(1 - t, 2);
       const alpha = 1 - t;
 
-      // 워밍 라디얼 블룸
       ctx.save();
       const bloomR = e.r * (1.1 + ease * (e.isFinal ? 1.8 : 1.25));
       const bloom = ctx.createRadialGradient(e.x, e.y, 0, e.x, e.y, bloomR);
@@ -1572,15 +1733,7 @@
     }
 
     // 사바나/콤보 축하 컨페티
-    for (let i = confettiParticles.length - 1; i >= 0; i--) {
-      const c = confettiParticles[i];
-      c.age += frameStep;
-      if (c.age >= c.max) { confettiParticles.splice(i, 1); continue; }
-      c.vx *= Math.pow(0.985, frameStep);
-      c.vy = (c.vy + 0.14 * frameStep) * Math.pow(0.985, frameStep);
-      c.x += c.vx * frameStep;
-      c.y += c.vy * frameStep;
-      c.rot += c.vr * frameStep;
+    for (const c of confettiParticles) {
       const alpha = Math.min(1, (c.max - c.age) / 18);
       ctx.save();
       ctx.translate(c.x, c.y);
@@ -1592,10 +1745,7 @@
     }
 
     // 플로팅 점수 & 콤보 팝업
-    for (let i = floatingTexts.length - 1; i >= 0; i--) {
-      const f = floatingTexts[i];
-      f.age += frameStep;
-      if (f.age >= f.max) { floatingTexts.splice(i, 1); continue; }
+    for (const f of floatingTexts) {
       const t = f.age / f.max;
       const pop = t < 0.18 ? (0.65 + (t / 0.18) * 0.50) : (t < 0.34 ? (1.15 - ((t - 0.18) / 0.16) * 0.15) : 1);
       const alpha = t < 0.65 ? 1 : Math.max(0, 1 - (t - 0.65) / 0.35);
@@ -1624,15 +1774,12 @@
     }
 
     // 필드 플래시
-    if (fieldFlashAlpha > 0.005 && !reduced) {
+    if (frameState.fieldFlashAlpha > 0.005) {
       ctx.save();
-      ctx.globalAlpha = fieldFlashAlpha;
-      ctx.fillStyle = fieldFlashColor;
+      ctx.globalAlpha = frameState.fieldFlashAlpha;
+      ctx.fillStyle = frameState.fieldFlashColor;
       ctx.fillRect(-12, -12, FIELD_W + 24, FIELD_H + 24);
       ctx.restore();
-      fieldFlashAlpha = Math.max(0, fieldFlashAlpha - 0.018 * frameStep);
-    } else {
-      fieldFlashAlpha = 0;
     }
 
     ctx.restore();
@@ -1734,6 +1881,7 @@
     saveDirty = false;
     lastAutoSaveAt = 0;
     clearTransientEffects();
+    if (pixiRenderer && pixiRenderer.ready) pixiRenderer.resetScene();
     bonkCooldown.clear();
     nextTier = null;
     _frameCount = 0;
@@ -1882,6 +2030,8 @@
     if (dropCooldownTimeoutId) { clearTimeout(dropCooldownTimeoutId); dropCooldownTimeoutId = null; }
     ((sound === null || sound === void 0 ? void 0 : sound.stopAll()));
     landingDustEffects.length = 0;
+    clearTransientEffects();
+    if (pixiRenderer && pixiRenderer.ready) pixiRenderer.resetScene();
     hide(modals.gameover);
     hide(screens.game);
     show(screens.menu);
@@ -2234,6 +2384,7 @@
         log('에셋 프리로드 시작');
         await CatAssets.preloadAll();
         log('에셋 프리로드 완료');
+        await initFieldRenderer();
         buildTierPreview();
         buildGameTierStrip();
         // 사운드 합성 그래프 선행 구축 — AudioContext는 suspended지만 노드/reverb IR 생성은 가능.

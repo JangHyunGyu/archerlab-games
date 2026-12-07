@@ -748,10 +748,50 @@
     ctx.restore();
   }
 
+  function getSpriteImage(tierIdx) {
+    const tier = CAT_TIERS[tierIdx];
+    if (!tier || !tier.sprite) return null;
+    const img = spriteCache.get(tier.sprite);
+    return (img instanceof Image && img.complete && img.naturalWidth > 0) ? img : null;
+  }
+
+  // 스프라이트 미로드 시 PixiJS 폴백용 오프스크린 캔버스 생성 (접지 그림자 제외)
+  function createFallbackCanvas(tierIdx, resolution = 2) {
+    const tier = CAT_TIERS[tierIdx];
+    if (!tier) return null;
+    const r = tier.radius;
+    const size = Math.max(32, Math.ceil(r * 2.8 * resolution));
+    const c = document.createElement('canvas');
+    c.width = size;
+    c.height = size;
+    const cctx = c.getContext('2d');
+    if (!cctx) return null;
+
+    cctx.save();
+    cctx.translate(size / 2, size / 2);
+    cctx.scale(resolution, resolution);
+    drawTail(cctx, tier, r);
+    drawLongHair(cctx, tier, r);
+    fillCore(cctx, tier, r);
+    drawSoftShading(cctx, tier, r);
+    drawFurTexture(cctx, tier, r);
+    drawCoatPattern(cctx, tier, r);
+    drawEdgeFur(cctx, tier, r);
+    drawEarDetails(cctx, tier, r);
+    drawPaws(cctx, tier, r);
+    drawRimAndGloss(cctx, tier, r);
+    drawOutlines(cctx, tier, r);
+    drawFace(cctx, tier, r);
+    cctx.restore();
+    return c;
+  }
+
   global.CatAssets = {
     TIERS: CAT_TIERS,
     preloadAll,
     drawCat,
     drawCatStatic: (ctx, i, x, y, r) => drawCat(ctx, i, x, y, 0, r),
+    getSpriteImage,
+    createFallbackCanvas,
   };
 })(window);
