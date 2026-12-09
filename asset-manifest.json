@@ -4,6 +4,11 @@
   "textNormalization": "svg-lf",
   "assets": [
     {
+      "path": "assets/images/games-pavilion-hero.webp",
+      "bytes": 135350,
+      "sha256": "594ce369a51f34d93ac8af43295380b542bfcb85ae97125256737cdfb6123686"
+    },
+    {
       "path": "assets/images/social/archerlab-games-representative.png",
       "bytes": 1126811,
       "sha256": "0b91c8dbb32cf6f8029d6dbedaea3c3a0d8a0d6f580dc48b9a4219b139eaab26"

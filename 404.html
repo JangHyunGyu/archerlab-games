@@ -11,24 +11,75 @@
   <script src="/assets/js/ga-engagement.js?v=20260618-engagement" defer></script>
   <meta charset="UTF-8">
   <meta http-equiv="origin-trial" content="Agn9opFYdjvT/UqEIvt4RnCkmN8Kt+8/lzvg731pKSz7MpNoJkLvra/pLOIFgR9GZb39JbBGeJ+CDO++Tus3FggAAABmeyJvcmlnaW4iOiJodHRwczovL2FyY2hlcmxhYi5kZXY6NDQzIiwiZmVhdHVyZSI6IkhUTUxJbkNhbnZhcyIsImV4cGlyeSI6MTc5MjQ1NDQwMCwiaXNTdWJkb21haW4iOnRydWV9">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>페이지를 찾을 수 없습니다 | Archerlab Games</title>
   <meta name="robots" content="noindex, follow, noarchive">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Manrope:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/vendor/pretendard/pretendard.css" media="print" onload="this.media='all'">
+  <noscript><link rel="stylesheet" href="assets/vendor/pretendard/pretendard.css"></noscript>
   <style>
     * { box-sizing: border-box; }
     body {
       min-height: 100vh;
+      min-height: 100dvh;
       margin: 0;
       display: grid;
       place-items: center;
-      background: #0a0a1a;
-      color: #e0e0e0;
-      font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+      background: radial-gradient(ellipse 70% 45% at 50% 10%, rgba(212, 166, 87, 0.08), transparent 65%), #110d0a;
+      color: #f3ead8;
+      font-family: "Pretendard Variable", Pretendard, Manrope, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      padding: max(24px, env(safe-area-inset-top, 0px)) max(20px, env(safe-area-inset-right, 0px)) max(24px, env(safe-area-inset-bottom, 0px)) max(20px, env(safe-area-inset-left, 0px));
     }
-    main { padding: 32px; text-align: center; }
-    h1 { margin: 0 0 8px; color: #b366ff; font-size: 4rem; }
-    p { margin: 0 0 24px; color: #aaa; }
-    a { color: #d6b3ff; }
+    main {
+      width: min(440px, 100%);
+      padding: 40px 32px;
+      text-align: center;
+      background: rgba(25, 19, 14, 0.9);
+      border: 1px solid rgba(212, 172, 102, 0.24);
+      border-radius: 10px;
+      box-shadow: 0 20px 48px rgba(0, 0, 0, 0.45);
+    }
+    h1 {
+      margin: 0 0 10px;
+      font-family: "Cinzel", Georgia, serif;
+      color: #f1d79c;
+      font-size: clamp(3rem, 8vw, 4.25rem);
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      line-height: 1.05;
+    }
+    p {
+      margin: 0 0 26px;
+      color: #c3b59e;
+      font-size: 0.98rem;
+      word-break: keep-all;
+    }
+    a {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 10px 22px;
+      border-radius: 6px;
+      border: 1px solid rgba(212, 172, 102, 0.44);
+      background: rgba(212, 172, 102, 0.1);
+      color: #f1d79c;
+      font-weight: 600;
+      font-size: 0.94rem;
+      text-decoration: none;
+      transition: background 180ms ease, border-color 180ms ease;
+    }
+    a:hover,
+    a:focus-visible {
+      background: rgba(212, 172, 102, 0.2);
+      border-color: #f1d79c;
+    }
+    a:focus-visible {
+      outline: 2px solid #f1d79c;
+      outline-offset: 3px;
+    }
   </style>
 </head>
 <body>
