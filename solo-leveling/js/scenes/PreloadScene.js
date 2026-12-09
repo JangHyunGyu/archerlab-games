@@ -1,5 +1,5 @@
 import { SpriteFactory } from '../utils/SpriteFactory.js?v=20261120-fastload-v2';
-import { SYSTEM, UI_FONT_MONO, fs, uv, drawSystemPanel, fitText, padText } from '../utils/Constants.js';
+import { SYSTEM, UI_FONT_MONO, fs, uv, drawSystemPanel, fitText, padText } from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
 import { getMenuCoreAssetList, RUNTIME_WEBP_VERSION } from '../utils/AssetManifest.js?v=20261120-fastload-v2';
 import { getStoredCharacterId } from '../utils/Characters.js';
 import { UIAssets } from '../ui/UIAssets.js?v=20261127-gothic-ui-v1';
@@ -218,21 +218,21 @@ export class PreloadScene extends Phaser.Scene {
         this.load.on('filecomplete', buildPreloadSkin);
 
         const systemTag = padText(this.add.text(cx, tagY, '[ SYSTEM · INITIALIZING ]', {
-            fontSize: fs(11), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+            fontSize: fs(12), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
             color: SYSTEM.TEXT_CYAN, letterSpacing: 0,
         }).setOrigin(0.5).setDepth(7), 4, 5, 3, 3);
         fitText(systemTag, panelW - uv(42), 0, 0.72);
 
         const baseLabel = 'SYSTEM LOADING';
         const loadText = padText(this.add.text(cx, loadLabelY, baseLabel, {
-            fontSize: fs(isPortrait ? 17 : 16), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+            fontSize: fs(isPortrait ? 18 : 17), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
             color: SYSTEM.TEXT_BRIGHT, letterSpacing: 0,
             stroke: '#02040a', strokeThickness: uv(2),
         }).setOrigin(0.5).setDepth(7), 5, 6, 4, 4);
         fitText(loadText, panelW - uv(48), uv(40), 0.72);
 
         const pctText = padText(this.add.text(cx, barY + barH / 2 + uv(24), '000 %', {
-            fontSize: fs(11), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+            fontSize: fs(12), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
             color: SYSTEM.TEXT_CYAN_DIM, letterSpacing: 0,
         }).setOrigin(0.5).setDepth(7), 3, 4, 3, 3);
 

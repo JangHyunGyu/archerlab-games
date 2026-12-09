@@ -1,15 +1,16 @@
 import { createRankingTable } from '../ui/RankingTable.js?v=20260913-immersive-v1';
 import { UIAssets } from '../ui/UIAssets.js?v=20261127-gothic-ui-v1';
-import { getShadowMenuLayout } from '../ui/MenuLayout.js?v=20260913-crafted-ui-v1';
+import { getShadowMenuLayout } from '../ui/MenuLayout.js?v=20260913-crafted-ui-v1&resp=20261210-v1';
 import {
     GAME_WIDTH, GAME_HEIGHT,
     SYSTEM, UI_FONT_MONO, UI_FONT_KR,
     fs, uv, drawSystemPanel, padText,
-} from '../utils/Constants.js';
+    getTextResolution, textStroke, getTopRightBadgeClearance,
+} from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
 import { SpriteFactory } from '../utils/SpriteFactory.js?v=20261120-fastload-v2';
 import { SoundManager } from '../managers/SoundManager.js?v=20261127-sfx-sync-v1';
-import { t, LANG, LANGUAGES, setLang, GAME_API_URL, GAME_ID_SHADOW } from '../utils/i18n.js';
-import { GameScene } from './GameScene.js?v=20260928-locale-exports-v1&ranking=20261006-client-exception-v1&levelup=20261009-audio-v3&orient=20261009-orient-v1&audit=20261009-v1&arise=20261010-v1&audiofix=20261018-cleanup-v1&fastload=20261120-v2&ui=20261127-gothic-ui-v2';
+import { t, LANG, LANGUAGES, setLang, GAME_API_URL, GAME_ID_SHADOW } from '../utils/i18n.js?v=20260928-locale-exports-v1&audit=20261009-v1&resp=20261210-v1';
+import { GameScene } from './GameScene.js?v=20260928-locale-exports-v1&ranking=20261006-client-exception-v1&levelup=20261009-audio-v3&orient=20261009-orient-v1&audit=20261009-v1&arise=20261010-v1&audiofix=20261018-cleanup-v1&fastload=20261120-v2&ui=20261127-gothic-ui-v2&elite=20261202-v1&resp=20261210-v1';
 import { CHARACTER_DEFS, getCharacter, getStoredCharacterId, setStoredCharacterId, getCharacterRankingGameId } from '../utils/Characters.js';
 import {
     getCharacterMenuPortraitAsset,
@@ -324,14 +325,15 @@ export class MenuScene extends Phaser.Scene {
         this._idleWarmupQueuedKeys = new Set();
         this._idleWarmupFallbacks.clear();
         this.selectedCharacterId = getStoredCharacterId();
-        this._createMenuBackdrop({ isPortrait: layout.portrait, isShortLandscape: layout.short });
+        const backdropTargetX = layout.portrait ? 0.54 : (layout.heroX / Math.max(1, cssW));
+        this._createMenuBackdrop({ isPortrait: layout.portrait, isShortLandscape: layout.short, backdropTargetX });
 
         const addText = (x, y, text, size, color, origin = 0, bold = false) => {
             const el = this.add.text(x * px, y * px, text, {
                 fontFamily: UI_FONT_KR, fontSize: `${size * px}px`,
                 fontStyle: bold ? 'bold' : 'normal', color, lineSpacing: 0,
                 align: origin === .5 ? 'center' : 'left',
-            }).setOrigin(origin, 0).setDepth(4).setResolution(2);
+            }).setOrigin(origin, 0).setDepth(4).setResolution(getTextResolution());
             return el;
         };
         const openCharacters = () => this._showCharacterSelectModal(id => startGame(false, id));
@@ -340,11 +342,11 @@ export class MenuScene extends Phaser.Scene {
         const titleText = LANG === 'ko' ? '그림자\n서바이벌' : LANG === 'ja' ? 'シャドウ\nサバイバル' : 'SHADOW\nSURVIVAL';
         const title = addText(cx, layout.top, titleText, layout.titleSize, '#f7f1ff', origin, true);
         title.setShadow(0, 4 * px, '#1a0f30', 6 * px, false, true);
-        title.setStroke('#120a24', Math.max(2, 4 * px));
+        title.setStroke('#120a24', textStroke(layout.titleSize * px, 0.08, 2, 6));
         this._fitText(title, layout.contentW * px, layout.titleSize * 2.2 * px);
 
         const titleRuleY = title.y + title.displayHeight + 5 * px;
-        const ruleW = Math.min(layout.contentW * 0.72, 270) * px;
+        const ruleW = Math.min(layout.contentW * 0.78, (layout.btnW || layout.contentW) * 0.88) * px;
         const ruleStartX = layout.portrait ? (cx * px - ruleW / 2) : (cx * px);
         const ruleG = this.add.graphics().setDepth(4);
         ruleG.lineStyle(Math.max(1, px), 0xe8c266, 0.78);
@@ -378,7 +380,7 @@ export class MenuScene extends Phaser.Scene {
             this.time.delayedCall(duration, () => this.scene.start('GameScene', { resume, characterId }));
         };
         this._createPremiumHero(layout, px, openCharacters);
-        const btnW = Math.min(layout.contentW, 360);
+        const btnW = layout.btnW || Math.min(layout.contentW, 360);
         const btnX = layout.portrait ? (cssW - btnW) / 2 : layout.x;
         let actionY = layout.actionsY;
         if (hasSave) {
@@ -391,6 +393,8 @@ export class MenuScene extends Phaser.Scene {
                 meta: `${characterText.name} · LV.${((summary === null || summary === void 0 ? void 0 : summary.level)) || 1} · ${minutes}:${seconds}`,
                 tone: 'gold',
                 iconKey: 'icon_resume',
+                titleFontSize: layout.btnTitleSize,
+                metaFontSize: layout.btnMetaSize,
                 onClick: () => startGame(true),
             });
             actionY += layout.buttonH + layout.gap;
@@ -400,12 +404,14 @@ export class MenuScene extends Phaser.Scene {
             primary: true,
             tone: 'primary',
             iconKey: 'icon_play',
+            fontSize: layout.btnFontSize,
             onClick: openCharacters,
         });
         this._makePremiumAction(btnX, actionY + layout.buttonH + layout.gap, btnW, layout.buttonH, px, {
             label: t('hallOfFame'),
             tone: 'secondary',
             iconKey: 'icon_ranking',
+            fontSize: layout.btnFontSize,
             onClick: () => this._showHallOfFame(layout.portrait),
         });
         this._createLanguageDropdown(layout.portrait);
@@ -443,7 +449,7 @@ export class MenuScene extends Phaser.Scene {
         this._scheduleIdleWarmup(180);
     }
 
-    _makePremiumAction(x, y, w, h, px, { label, meta = '', primary = false, tone = '', iconKey = '', onClick }) {
+    _makePremiumAction(x, y, w, h, px, { label, meta = '', primary = false, tone = '', iconKey = '', fontSize = 0, titleFontSize = 0, metaFontSize = 0, onClick }) {
         const bx = x * px;
         const by = y * px;
         const bw = w * px;
@@ -456,34 +462,41 @@ export class MenuScene extends Phaser.Scene {
             depth: 5,
         });
 
-        const iconSize = Math.min(22 * px, bh * 0.42);
-        const showIcon = iconKey && this.textures.exists(iconKey) && bw >= 165 * px;
+        const iconSize = Math.min(bh * 0.44, Math.max(20, h * 0.34) * px);
+        const showIcon = iconKey && this.textures.exists(iconKey) && bw >= 150 * px;
         const icon = showIcon
             ? this.add.image(bx + Math.max(26 * px, bh * 0.56), by + bh / 2, iconKey)
                 .setDisplaySize(iconSize, iconSize)
                 .setAlpha(primary ? 0.96 : 0.88)
                 .setDepth(6)
             : null;
-        const textPadX = showIcon ? 74 : 46;
+        const textPadX = showIcon ? Math.round(Math.max(66, h * 1.15)) : Math.round(Math.max(36, h * 0.6));
         const titleColor = primary ? '#ffffff' : (resolvedTone === 'gold' ? '#ffe8ad' : '#ebe4f8');
+        const titleCssSize = meta
+            ? (titleFontSize || Math.max(14, Math.round(h * 0.27)))
+            : (fontSize || Math.max(15, Math.round(h * 0.31)));
+        const titleFontPx = titleCssSize * px;
+        const textRes = getTextResolution();
         const title = this.add.text((x + w / 2) * px, (y + h * (meta ? .34 : .5)) * px, label, {
             fontFamily: UI_FONT_KR,
-            fontSize: `${(meta ? 14 : 18) * px}px`,
+            fontSize: `${titleFontPx}px`,
             fontStyle: 'bold',
             color: titleColor,
             stroke: '#06040e',
-            strokeThickness: Math.max(2, 3 * px),
-        }).setOrigin(.5).setDepth(6).setResolution(2);
-        const titleBaseScale = this._fitText(title, (w - textPadX) * px, h * (meta ? .42 : .66) * px);
+            strokeThickness: textStroke(titleFontPx, 0.14, 1, 5),
+        }).setOrigin(.5).setDepth(6).setResolution(textRes);
+        const titleBaseScale = this._fitText(title, (w - textPadX) * px, h * (meta ? .44 : .68) * px);
         let sub = null;
         if (meta) {
+            const metaCssSize = metaFontSize || Math.max(12, Math.round(h * 0.19));
+            const metaFontPx = metaCssSize * px;
             sub = this.add.text((x + w / 2) * px, (y + h * .67) * px, meta, {
                 fontFamily: UI_FONT_KR,
-                fontSize: `${11 * px}px`,
+                fontSize: `${metaFontPx}px`,
                 color: '#ffe5a3',
                 stroke: '#06040e',
-                strokeThickness: Math.max(1, 2 * px),
-            }).setOrigin(.5).setDepth(6).setResolution(2);
+                strokeThickness: textStroke(metaFontPx, 0.12, 1, 4),
+            }).setOrigin(.5).setDepth(6).setResolution(textRes);
             this._fitText(sub, (w - textPadX - 10) * px, h * .34 * px);
         }
 
@@ -571,21 +584,22 @@ export class MenuScene extends Phaser.Scene {
             rings.strokeCircle(x, y, size * .515);
         }
 
-        const plaqueW = Math.min(Math.max(size * 0.88, 176 * px), 248 * px);
-        const plaqueH = (layout.short ? 30 : 38) * px;
+        const plaqueW = Math.min(Math.max(size * 0.88, (layout.plaqueMinW || 176) * px), (layout.plaqueMaxW || 248) * px);
+        const plaqueH = (layout.plaqueH || (layout.short ? 30 : 38)) * px;
         const captionY = y + size * .55 + 8 * px;
         UIAssets.createPanel(this, x - plaqueW / 2, captionY, plaqueW, plaqueH, {
             variant: 'hud',
             depth: 3.4,
         });
+        const captionFontPx = (layout.captionFontSize || (layout.short ? 12 : 14)) * px;
         this._heroPreviewCaption = this.add.text(x, captionY + plaqueH / 2, characterText.name, {
             fontFamily: UI_FONT_KR,
-            fontSize: `${(layout.short ? 12 : 14) * px}px`,
+            fontSize: `${captionFontPx}px`,
             fontStyle: 'bold',
             color: '#f7efd8',
             stroke: '#06040e',
-            strokeThickness: Math.max(2, 3 * px),
-        }).setOrigin(.5).setDepth(4).setResolution(2);
+            strokeThickness: textStroke(captionFontPx, 0.14, 1, 5),
+        }).setOrigin(.5).setDepth(4).setResolution(getTextResolution());
         this._fitText(this._heroPreviewCaption, plaqueW - 22 * px, plaqueH - 8 * px);
         this._heroPreviewCaptionMeta = null;
     }
@@ -1485,10 +1499,11 @@ export class MenuScene extends Phaser.Scene {
         image.setTexture(key).setDisplaySize(diameter, diameter);
     }
 
-    _createMenuBackdrop({ isPortrait = false, isShortLandscape = false } = {}) {
+    _createMenuBackdrop({ isPortrait = false, isShortLandscape = false, backdropTargetX = null } = {}) {
         this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, SYSTEM.BG_DEEP)
             .setDepth(-40);
 
+        const resolvedTargetX = backdropTargetX !== null ? backdropTargetX : (isPortrait ? 0.54 : 0.72);
         const bgKey = this.textures.exists('shadow_gate_backdrop') ? 'shadow_gate_backdrop' : 'ai_dungeon_atmosphere';
         let backdropArt = null;
         if (this.textures.exists(bgKey)) {
@@ -1496,7 +1511,7 @@ export class MenuScene extends Phaser.Scene {
             backdropArt = this._coverImage(bgKey, GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, usesGateArt ? {
                 focusX: 0.72,
                 focusY: 0.52,
-                targetX: isPortrait ? 0.54 : 0.72,
+                targetX: resolvedTargetX,
                 targetY: isShortLandscape ? 0.47 : 0.52,
             } : undefined)
                 .setDepth(-39)
@@ -1522,7 +1537,7 @@ export class MenuScene extends Phaser.Scene {
         this.add.rectangle(GAME_WIDTH / 2, GAME_HEIGHT / 2, GAME_WIDTH, GAME_HEIGHT, 0x050510, 0.42)
             .setDepth(-34);
 
-        const portalX = GAME_WIDTH * (isPortrait ? 0.54 : 0.72);
+        const portalX = GAME_WIDTH * resolvedTargetX;
         const portalY = GAME_HEIGHT * (isShortLandscape ? 0.47 : 0.52);
         const portalGlow = this.add.graphics().setDepth(-32).setBlendMode(Phaser.BlendModes.ADD);
         portalGlow.fillStyle(0x6f62ff, isPortrait ? 0.025 : 0.04);
@@ -1622,7 +1637,7 @@ export class MenuScene extends Phaser.Scene {
         const source = (((__oc19 = (__oc18 = this.textures.get(key)) === null || __oc18 === void 0 ? void 0 : __oc18.getSourceImage) === null || __oc19 === void 0 ? void 0 : __oc19.call(__oc18)));
         const iw = Math.max(((source === null || source === void 0 ? void 0 : source.width)) || w, 1);
         const ih = Math.max(((source === null || source === void 0 ? void 0 : source.height)) || h, 1);
-        const scale = Math.max(w / iw, h / ih);
+        const scale = Math.max(w / iw, h / ih) * 1.03;
         const renderW = iw * scale;
         const renderH = ih * scale;
         const left = x - w / 2;
@@ -2043,17 +2058,34 @@ export class MenuScene extends Phaser.Scene {
 
     _createLanguageDropdown(isMobile) { var __oc29;
         const current = ((((__oc29 = LANGUAGES.find(l => l.code === LANG)) === null || __oc29 === void 0 ? void 0 : __oc29.code)) || 'ko').toUpperCase();
-        const viewportW = window.innerWidth || GAME_WIDTH;
-        const viewportH = window.innerHeight || GAME_HEIGHT;
+        const viewport = window.visualViewport;
+        const viewportW = (viewport && viewport.width) || window.innerWidth || GAME_WIDTH;
+        const viewportH = (viewport && viewport.height) || window.innerHeight || GAME_HEIGHT;
         const cssPerUnit = Math.max(0.01, Math.min(viewportW / GAME_WIDTH, viewportH / GAME_HEIGHT));
-        const minTouchHeight = Math.ceil(44 / cssPerUnit);
-        const btnW = Math.max(uv(isMobile ? 92 : 82), minTouchHeight * 1.8);
-        const btnH = Math.max(uv(30), minTouchHeight);
-        const btnX = GAME_WIDTH - btnW - uv(18);
+        const langFontCss = Math.round(Math.max(13, Math.min(18, Math.min(viewportW, viewportH) * 0.017 + 7)));
+        const btnHCss = Math.max(44, Math.round(langFontCss * 2.8));
+        const btnWCss = Math.max(88, Math.round(langFontCss * 5.8));
+        const btnW = btnWCss / cssPerUnit;
+        const btnH = btnHCss / cssPerUnit;
+        const badge = getTopRightBadgeClearance();
         const canvasRect = this.game && this.game.canvas ? this.game.canvas.getBoundingClientRect() : null;
-        const clearTopRightBadge = !canvasRect || (viewportW - canvasRect.right) < 180;
-        const btnY = Math.ceil((clearTopRightBadge ? 62 : 12) / cssPerUnit);
+        const canvasLeft = canvasRect ? canvasRect.left : 0;
+        const canvasTop = canvasRect ? canvasRect.top : 0;
+        let rightCss;
+        let topCss;
+        if (viewportW >= 480) {
+            topCss = Math.max(12, badge.top || 12);
+            rightCss = badge.active ? (badge.right + badge.width + 10) : 18;
+        } else {
+            rightCss = 14;
+            topCss = badge.active ? Math.max(60, badge.bottom + 6) : 10;
+        }
+        const btnXCss = Math.max(12, viewportW - rightCss - btnWCss);
+        const btnX = Math.max(uv(12), Math.min(GAME_WIDTH - btnW - uv(12), (btnXCss - canvasLeft) / cssPerUnit));
+        const btnY = Math.max(uv(8), (topCss - canvasTop) / cssPerUnit);
         const depth = 50;
+        const langFontPx = langFontCss / cssPerUnit;
+        const textRes = getTextResolution();
 
         const triggerG = UIAssets.createPanel(this, btnX, btnY, btnW, btnH, { depth, variant: 'button' });
         const drawTrigger = hover => triggerG.setUIState(hover ? 'hover' : 'normal');
@@ -2062,8 +2094,9 @@ export class MenuScene extends Phaser.Scene {
         const triggerHit = this.add.rectangle(btnX + btnW / 2, btnY + btnH / 2, btnW, btnH, 0x000000, 0)
             .setDepth(depth).setInteractive({ useHandCursor: true });
         const triggerText = this.add.text(btnX + btnW / 2, btnY + btnH / 2, `${current}  ▾`, {
-            fontSize: `${13 / cssPerUnit}px`, fontFamily: UI_FONT_MONO, color: '#eee2ff',
-        }).setOrigin(0.5).setDepth(depth).setResolution(2);
+            fontSize: `${langFontPx}px`, fontFamily: UI_FONT_MONO, fontStyle: 'bold', color: '#eee2ff',
+            stroke: '#05030d', strokeThickness: textStroke(langFontPx, 0.12, 1, 4),
+        }).setOrigin(0.5).setDepth(depth).setResolution(textRes);
 
         const items = [];
         let open = false;
@@ -2087,9 +2120,10 @@ export class MenuScene extends Phaser.Scene {
             const itemHit = this.add.rectangle(btnX + btnW / 2, itemY + btnH / 2, btnW, btnH, 0x000000, 0)
                 .setDepth(depth + 2).setInteractive({ useHandCursor: true }).setVisible(false);
             const itemText = this.add.text(btnX + btnW / 2, itemY + btnH / 2, `${code}`, {
-                fontSize: `${13 / cssPerUnit}px`, fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+                fontSize: `${langFontPx}px`, fontFamily: UI_FONT_MONO, fontStyle: 'bold',
                 color: active ? '#ffe8ad' : '#dcd2f2',
-            }).setOrigin(0.5).setDepth(depth + 2).setResolution(2).setVisible(false);
+                stroke: '#05030d', strokeThickness: textStroke(langFontPx, 0.12, 1, 4),
+            }).setOrigin(0.5).setDepth(depth + 2).setResolution(textRes).setVisible(false);
 
             itemHit.on('pointerover', () => { drawItem(true); itemText.setColor('#ffffff'); });
             itemHit.on('pointerout', () => { drawItem(false); itemText.setColor(active ? '#ffe8ad' : '#dcd2f2'); });
@@ -2131,8 +2165,10 @@ export class MenuScene extends Phaser.Scene {
         const isPortrait = GAME_HEIGHT > GAME_WIDTH;
         const cssW = (((__oc30 = document.getElementById('game-container')) === null || __oc30 === void 0 ? void 0 : __oc30.clientWidth)) || window.innerWidth;
         const cssH = (((__oc31 = document.getElementById('game-container')) === null || __oc31 === void 0 ? void 0 : __oc31.clientHeight)) || window.innerHeight;
-        const px = GAME_WIDTH / cssW;
-        const isShortLandscape = !isPortrait && cssH <= 500;
+        const px = GAME_WIDTH / Math.max(1, cssW);
+        const cssPerUnit = Math.max(0.01, Math.min(cssW / GAME_WIDTH, cssH / GAME_HEIGHT));
+        const minTouchUnits = Math.ceil(44 / cssPerUnit);
+        const isShortLandscape = !isPortrait && cssH <= 540;
         const depth = 140;
 
         const dim = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.82)
@@ -2142,10 +2178,10 @@ export class MenuScene extends Phaser.Scene {
 
         const boxW = isShortLandscape ? (cssW - 32) * px : isPortrait
             ? Math.min(GAME_WIDTH - uv(36), uv(560))
-            : Math.min(GAME_WIDTH - uv(70), uv(isShortLandscape ? 1060 : 1080));
-        const boxH = isShortLandscape ? (cssH - 32) * px : isPortrait
-            ? Math.min(GAME_HEIGHT - uv(84), uv(800))
-            : Math.min(GAME_HEIGHT - uv(70), uv(isShortLandscape ? 560 : 590));
+            : Math.min(GAME_WIDTH - uv(70), uv(1080));
+        const boxH = isShortLandscape ? (cssH - 28) * px : isPortrait
+            ? Math.min(GAME_HEIGHT - uv(84), uv(820))
+            : Math.min(GAME_HEIGHT - uv(70), uv(610));
         const bx = cx - boxW / 2;
         const by = cy - boxH / 2;
 
@@ -2159,14 +2195,16 @@ export class MenuScene extends Phaser.Scene {
             .setInteractive();
         elements.push(bodyShield);
 
-        const title = this.add.text(cx, by + (isShortLandscape ? 26 * px : uv(46)), 'HUNTER SELECT', {
-            fontSize: `${(isPortrait || isShortLandscape ? 18 : 22) * px}px`,
+        const modalTitleSize = fs(isShortLandscape ? 19 : 22);
+        const title = padText(this.add.text(cx, by + (isShortLandscape ? uv(28) : uv(46)), 'HUNTER SELECT', {
+            fontSize: modalTitleSize,
             fontFamily: UI_FONT_MONO,
             fontStyle: 'bold',
             color: '#ffe8ad',
             stroke: '#05030d',
-            strokeThickness: 4,
-        }).setOrigin(0.5).setDepth(depth + 5);
+            strokeThickness: textStroke(parseFloat(modalTitleSize), 0.16, 2, 5),
+        }).setOrigin(0.5).setDepth(depth + 5), 3, 3, 2, 2);
+        this._fitText(title, boxW - uv(60), uv(44));
         elements.push(title);
 
         const headerRule = this.add.graphics().setDepth(depth + 4);
@@ -2179,19 +2217,21 @@ export class MenuScene extends Phaser.Scene {
         const characters = Object.values(CHARACTER_DEFS);
         const columns = isShortLandscape ? 5 : (isPortrait ? 2 : 3);
         const rows = Math.ceil(characters.length / columns);
-        const gap = isShortLandscape ? 8 * px : uv(16);
-        const areaPadX = isShortLandscape ? 14 * px : uv(isPortrait ? 30 : 74);
-        const cardAreaTop = by + (isShortLandscape ? 68 * px : uv(isPortrait ? 114 : 122));
+        const gap = isShortLandscape ? uv(8) : uv(16);
+        const areaPadX = isShortLandscape ? uv(22) : uv(isPortrait ? 30 : 74);
+        const closeHeight = Math.max(minTouchUnits, uv(44));
+        const cardAreaTop = by + (isShortLandscape ? uv(62) : uv(isPortrait ? 108 : 116));
+        const cardAreaBottom = by + boxH - closeHeight - (isShortLandscape ? uv(24) : uv(44));
         const cardAreaW = boxW - areaPadX * 2;
-        const cardAreaH = by + boxH - cardAreaTop - (isShortLandscape ? 64 * px : uv(92));
-        const cardW = Math.floor(Math.min(
-            (isShortLandscape ? 200 * px : uv(isPortrait ? 220 : 292)),
+        const cardAreaH = Math.max(minTouchUnits, cardAreaBottom - cardAreaTop);
+        const cardW = Math.max(minTouchUnits, Math.floor(Math.min(
+            uv(isShortLandscape ? 210 : (isPortrait ? 230 : 292)),
             (cardAreaW - gap * (columns - 1)) / columns
-        ));
-        const cardH = Math.floor(Math.min(
-            (isShortLandscape ? 174 * px : uv(isPortrait ? 192 : 190)),
+        )));
+        const cardH = Math.max(minTouchUnits, Math.floor(Math.min(
+            uv(isShortLandscape ? 190 : (isPortrait ? 200 : 196)),
             (cardAreaH - gap * (rows - 1)) / rows
-        ));
+        )));
 
         const cardRefs = [];
         const redrawCard = (ref, hover = false) => {
@@ -2255,8 +2295,8 @@ export class MenuScene extends Phaser.Scene {
             const hit = this.add.rectangle(x + cardW / 2, y + cardH / 2, cardW, cardH, 0x000000, 0)
                 .setDepth(depth + 8)
                 .setInteractive({ useHandCursor: true });
-            const portraitSize = Math.min(isShortLandscape ? 42 * px : uv(72), cardH * 0.42);
-            const portraitY = y + cardH * 0.29;
+            const portraitSize = Math.min(isShortLandscape ? uv(44) : uv(72), cardH * 0.4);
+            const portraitY = y + cardH * 0.28;
             const desiredPortraitKey = `char_${character.assetKey}_menu_portrait`;
             const portraitReady = this.textures.exists(desiredPortraitKey);
             const portraitKey = portraitReady ? desiredPortraitKey : (this._getCharacterPortraitTexture(character) || 'icon_loading_core');
@@ -2285,34 +2325,38 @@ export class MenuScene extends Phaser.Scene {
                 this._fitImageDisplay(portrait, portraitKey, portraitSize, portraitSize);
                 this._applyHeroPreviewMask(portrait, x + cardW / 2, portraitY, portraitSize);
             }
-            const name = this.add.text(x + cardW / 2, y + cardH * 0.56, characterText.name, {
-                fontSize: `${14 * px}px`,
+            const textRes = getTextResolution();
+            const cardNameSize = fs(isShortLandscape ? 12.5 : (isPortrait ? 14 : 15));
+            const name = padText(this.add.text(x + cardW / 2, y + cardH * 0.56, characterText.name, {
+                fontSize: cardNameSize,
                 fontFamily: UI_FONT_KR,
                 fontStyle: 'bold',
                 color: '#f5efff',
                 stroke: '#02040a',
-                strokeThickness: 4,
-            }).setOrigin(0.5).setDepth(depth + 6).setResolution(2);
+                strokeThickness: textStroke(parseFloat(cardNameSize), 0.14, 1, 4),
+            }).setOrigin(0.5).setDepth(depth + 6).setResolution(textRes), 2, 2, 2, 2);
             this._fitText(name, cardW - uv(18), cardH * 0.17);
-            const role = this.add.text(x + cardW / 2, y + cardH * 0.69, characterText.archetype, {
-                fontSize: `${11 * px}px`,
+            const cardRoleSize = fs(isShortLandscape ? 10.5 : 12);
+            const role = padText(this.add.text(x + cardW / 2, y + cardH * 0.69, characterText.archetype, {
+                fontSize: cardRoleSize,
                 fontFamily: UI_FONT_KR,
                 color: character.accentText,
                 stroke: '#02040a',
-                strokeThickness: 3,
-            }).setOrigin(0.5).setDepth(depth + 6).setResolution(2);
+                strokeThickness: textStroke(parseFloat(cardRoleSize), 0.14, 1, 3),
+            }).setOrigin(0.5).setDepth(depth + 6).setResolution(textRes), 2, 2, 2, 2);
             this._fitText(role, cardW - uv(18), cardH * 0.13);
             const statLabel = isShortLandscape
                 ? `HP ${character.stats.hp}\nATK ${character.stats.attack}`
                 : `HP ${character.stats.hp}  ATK ${character.stats.attack}`;
-            const stat = this.add.text(x + cardW / 2, y + cardH * 0.82, statLabel, {
+            const cardStatSize = fs(isShortLandscape ? 10.5 : 11.5);
+            const stat = padText(this.add.text(x + cardW / 2, y + cardH * 0.82, statLabel, {
                 align: 'center',
-                fontSize: `${11 * px}px`,
+                fontSize: cardStatSize,
                 fontFamily: UI_FONT_MONO,
                 color: '#d2c2e8',
                 stroke: '#02040a',
-                strokeThickness: 3,
-            }).setOrigin(0.5).setDepth(depth + 6).setResolution(2);
+                strokeThickness: textStroke(parseFloat(cardStatSize), 0.14, 1, 3),
+            }).setOrigin(0.5).setDepth(depth + 6).setResolution(textRes), 2, 2, 2, 2);
             this._fitText(stat, cardW - uv(22), cardH * (isShortLandscape ? 0.22 : 0.14));
 
             const ref = { g, bg, accentG, hit, portrait, portraitRing, character, x, y, w: cardW, h: cardH };
@@ -2358,19 +2402,20 @@ export class MenuScene extends Phaser.Scene {
 ((__oc37 = this.input.keyboard) === null || __oc37 === void 0 ? void 0 : __oc37.off('keydown', onSelectKey))
 ); });
 
-        const closeBtn = this.add.text(cx, by + boxH - (isShortLandscape ? 30 * px : uv(46)), t('close'), {
-            fontSize: `${14 * px}px`,
+        const closeBtnSize = fs(13.5);
+        const closeBtnY = by + boxH - closeHeight / 2 - (isShortLandscape ? uv(12) : uv(22));
+        const closeBtn = padText(this.add.text(cx, closeBtnY, t('close'), {
+            fontSize: closeBtnSize,
             fontFamily: UI_FONT_MONO,
             fontStyle: 'bold',
             color: SYSTEM.TEXT_BRIGHT,
             stroke: '#02040a',
-            strokeThickness: 3,
-        }).setOrigin(0.5).setDepth(depth + 8).setInteractive({ useHandCursor: true });
+            strokeThickness: textStroke(parseFloat(closeBtnSize), 0.14, 1, 4),
+        }).setOrigin(0.5).setDepth(depth + 8).setResolution(getTextResolution()).setInteractive({ useHandCursor: true }), 2, 2, 2, 2);
         elements.push(closeBtn);
         closeBtn.on('pointerover', () => closeBtn.setColor(SYSTEM.TEXT_CYAN));
         closeBtn.on('pointerout', () => closeBtn.setColor(SYSTEM.TEXT_MUTED));
         closeBtn.on('pointerdown', closeAll);
-        const closeHeight = Math.ceil(44 * GAME_WIDTH / Math.max(1, this.game.canvas.getBoundingClientRect().width));
         const closeWidth = Math.max(closeHeight * 3.1, closeBtn.width + uv(36));
         const closeSkin = UIAssets.createPanel(this, cx - closeWidth / 2, closeBtn.y - closeHeight / 2,
             closeWidth, closeHeight, { depth: depth + 7, variant: 'button', tone: 'secondary' });
@@ -2391,12 +2436,18 @@ export class MenuScene extends Phaser.Scene {
         const cx = GAME_WIDTH / 2;
         const cy = GAME_HEIGHT / 2;
 
+        const viewport = window.visualViewport;
+        const viewportW = (viewport && viewport.width) || window.innerWidth || GAME_WIDTH;
+        const viewportH = (viewport && viewport.height) || window.innerHeight || GAME_HEIGHT;
+        const cssPerUnit = Math.max(0.01, Math.min(viewportW / GAME_WIDTH, viewportH / GAME_HEIGHT));
+        const minTouchUnits = Math.ceil(44 / cssPerUnit);
+
         const dim = this.add.rectangle(cx, cy, GAME_WIDTH, GAME_HEIGHT, 0x000000, 0.8)
             .setDepth(100).setInteractive();
         elements.push(dim);
 
-        const boxW = Math.min(GAME_WIDTH - uv(32), uv(380));
-        const boxH = Math.min(GAME_HEIGHT - uv(32), uv(268));
+        const boxW = Math.min(GAME_WIDTH - uv(32), uv(400));
+        const boxH = Math.max(uv(272), Math.min(GAME_HEIGHT - uv(32), uv(290)));
         const bx = cx - boxW / 2;
         const by = cy - boxH / 2;
         const boxFrame = UIAssets.createPanel(this, bx, by, boxW, boxH, {
@@ -2405,20 +2456,22 @@ export class MenuScene extends Phaser.Scene {
         });
         elements.push(boxFrame);
 
-        const title = this.add.text(cx, by + uv(34), `[ ${t('contactTitle')} ]`, {
-            fontSize: fs(14), fontFamily: UI_FONT_MONO, fontStyle: 'bold', color: '#ffe8ad',
+        const title = padText(this.add.text(cx, by + uv(34), `[ ${t('contactTitle')} ]`, {
+            fontSize: fs(15), fontFamily: UI_FONT_MONO, fontStyle: 'bold', color: '#ffe8ad',
             stroke: '#05030d', strokeThickness: 3,
-        }).setOrigin(0.5).setDepth(102);
+        }).setOrigin(0.5).setDepth(102), 2, 2, 2, 2);
+        this._fitText(title, boxW - uv(48), uv(28));
         elements.push(title);
 
-        const desc = this.add.text(cx, by + uv(60), t('contactDesc'), {
-            fontSize: fs(11), fontFamily: UI_FONT_KR, color: '#cfc4e6',
-        }).setOrigin(0.5).setDepth(102);
+        const desc = padText(this.add.text(cx, by + uv(60), t('contactDesc'), {
+            fontSize: fs(12), fontFamily: UI_FONT_KR, color: '#cfc4e6',
+        }).setOrigin(0.5).setDepth(102), 2, 2, 2, 2);
+        this._fitText(desc, boxW - uv(48), uv(24));
         elements.push(desc);
 
         const mk = (y, iconKey, label, onClick) => {
             const bw = boxW - uv(64);
-            const bh = uv(44);
+            const bh = Math.max(uv(44), minTouchUnits);
             const bxi = cx - bw / 2;
             const bg = UIAssets.createPanel(this, bxi, y, bw, bh, {
                 variant: 'button',
@@ -2428,10 +2481,10 @@ export class MenuScene extends Phaser.Scene {
             const hit = this.add.rectangle(cx, y + bh / 2, bw, bh, 0x000000, 0)
                 .setDepth(103).setInteractive({ useHandCursor: true });
             const icon = this._addMenuIcon(iconKey, bxi + uv(26), y + bh / 2, Math.min(uv(22), bh * 0.56), 102, 0.96);
-            const txt = this.add.text(bxi + uv(50), y + bh / 2, label, {
-                fontSize: fs(12), fontFamily: UI_FONT_MONO, fontStyle: 'bold', color: '#f3edff',
+            const txt = padText(this.add.text(bxi + uv(50), y + bh / 2, label, {
+                fontSize: fs(13), fontFamily: UI_FONT_MONO, fontStyle: 'bold', color: '#f3edff',
                 stroke: '#05030d', strokeThickness: 2,
-            }).setOrigin(0, 0.5).setDepth(102);
+            }).setOrigin(0, 0.5).setDepth(102), 2, 2, 2, 2);
             this._fitText(txt, bw - uv(68), bh - uv(10));
             hit.on('pointerover', () => { bg.setUIState('hover'); txt.setColor('#ffffff'); });
             hit.on('pointerout', () => { bg.setUIState('normal'); txt.setColor('#f3edff'); });
@@ -2439,21 +2492,22 @@ export class MenuScene extends Phaser.Scene {
             elements.push(...[bg, hit, icon, txt].filter(Boolean));
         };
 
-        mk(by + uv(86), 'icon_kakao', t('contactKakao'), () => window.open('https://open.kakao.com/o/pF6xil6h', '_blank'));
+        mk(by + uv(84), 'icon_kakao', t('contactKakao'), () => window.open('https://open.kakao.com/o/pF6xil6h', '_blank'));
         mk(by + uv(140), 'icon_mail', t('contactEmail'), () => window.open('mailto:archerlab@archerlab.dev'));
 
-        const closeW = uv(128);
-        const closeH = uv(36);
+        const closeW = Math.max(uv(136), minTouchUnits * 2.5);
+        const closeH = Math.max(uv(40), minTouchUnits);
         const closeY = by + boxH - uv(34);
         const closeSkin = UIAssets.createPanel(this, cx - closeW / 2, closeY - closeH / 2, closeW, closeH, {
             variant: 'button',
             tone: 'secondary',
             depth: 101.5,
         });
-        const closeBtn = this.add.text(cx, closeY, t('close'), {
-            fontSize: fs(12), fontFamily: UI_FONT_KR, fontStyle: 'bold', color: '#dcd2f2',
+        const closeBtn = padText(this.add.text(cx, closeY, t('close'), {
+            fontSize: fs(13), fontFamily: UI_FONT_KR, fontStyle: 'bold', color: '#dcd2f2',
             stroke: '#05030d', strokeThickness: 2,
-        }).setOrigin(0.5).setDepth(102);
+        }).setOrigin(0.5).setDepth(102), 2, 2, 2, 2);
+        this._fitText(closeBtn, closeW - uv(20), closeH - uv(8));
         const closeHit = this.add.rectangle(cx, closeY, closeW, closeH, 0x000000, 0)
             .setDepth(103).setInteractive({ useHandCursor: true });
         elements.push(closeSkin, closeBtn, closeHit);
@@ -2482,8 +2536,9 @@ closed || ((((__oc38 = this.scene) === null || __oc38 === void 0 ? void 0 : __oc
         const cy = GAME_HEIGHT / 2;
         const isPortrait = GAME_HEIGHT > GAME_WIDTH;
         const depth = 200;
-        const viewportW = window.innerWidth || GAME_WIDTH;
-        const viewportH = window.innerHeight || GAME_HEIGHT;
+        const viewport = window.visualViewport;
+        const viewportW = (viewport && viewport.width) || window.innerWidth || GAME_WIDTH;
+        const viewportH = (viewport && viewport.height) || window.innerHeight || GAME_HEIGHT;
         const cssPerUnit = Math.max(0.01, Math.min(viewportW / GAME_WIDTH, viewportH / GAME_HEIGHT));
         const minModalTouchH = Math.ceil(44 / cssPerUnit);
 
@@ -2500,8 +2555,8 @@ closed || ((((__oc38 = this.scene) === null || __oc38 === void 0 ? void 0 : __oc
             elements.push(portal);
         }
 
-        const isShortLandscape = !isPortrait && GAME_HEIGHT <= 820 && GAME_WIDTH > 1180;
-        const isCrampedLandscape = isShortLandscape && window.innerHeight <= 500;
+        const isShortLandscape = !isPortrait && viewportH <= 540;
+        const isCrampedLandscape = isShortLandscape && viewportH <= 500;
         const boxW = isPortrait
             ? Math.min(GAME_WIDTH - uv(72), uv(560))
             : Math.min(uv(isShortLandscape ? 960 : 1040), GAME_WIDTH - uv(120));
@@ -2513,7 +2568,7 @@ closed || ((((__oc38 = this.scene) === null || __oc38 === void 0 ? void 0 : __oc
         const isCrampedPortrait = isPortrait && (
             GAME_HEIGHT / Math.max(1, GAME_WIDTH) < 1.52
             || boxH < uv(760)
-            || (window.innerHeight || GAME_HEIGHT) <= 720
+            || viewportH <= 720
         );
         const bx = cx - boxW / 2;
         const by = cy - boxH / 2;
@@ -2663,14 +2718,15 @@ closed || ((((__oc38 = this.scene) === null || __oc38 === void 0 ? void 0 : __oc
             const hit = this.add.rectangle(x + tabW / 2, y + tabH / 2, tabW, tabH, 0x000000, 0)
                 .setDepth(depth + 5)
                 .setInteractive({ useHandCursor: true });
-            const txt = this.add.text(x + tabW / 2, y + tabH / 2, characterText.name, {
-                fontSize: `${11 / cssPerUnit}px`,
+            const tabFontSize = fs(isShortLandscape ? 11 : 12.5);
+            const txt = padText(this.add.text(x + tabW / 2, y + tabH / 2, characterText.name, {
+                fontSize: tabFontSize,
                 fontFamily: UI_FONT_KR,
                 fontStyle: 'bold',
                 color: SYSTEM.TEXT_BRIGHT,
                 stroke: '#02040a',
-                strokeThickness: 3,
-            }).setOrigin(0.5).setDepth(depth + 5);
+                strokeThickness: textStroke(parseFloat(tabFontSize), 0.14, 1, 4),
+            }).setOrigin(0.5).setDepth(depth + 5), 2, 2, 2, 2);
             this._fitText(txt, tabW - uv(10), tabH - uv(8));
 
             const ref = { g, hit, txt, character, x, y, w: tabW, h: tabH };

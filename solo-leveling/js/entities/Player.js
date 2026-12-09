@@ -1,4 +1,4 @@
-import { PLAYER_BASE_STATS, RANKS, RANK_ORDER, getXpToNext, COLORS, WORLD_SIZE, PASSIVES, MAX_COOLDOWN_REDUCTION } from '../utils/Constants.js';
+import { PLAYER_BASE_STATS, RANKS, RANK_ORDER, getXpToNext, COLORS, WORLD_SIZE, PASSIVES, MAX_COOLDOWN_REDUCTION } from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
 import { getCharacter } from '../utils/Characters.js';
 
 export class Player extends Phaser.Physics.Arcade.Sprite {

@@ -1,6 +1,6 @@
-import { GAME_WIDTH, GAME_HEIGHT, UI_FONT_MONO, UI_FONT_KR, fs, uv, fitText, padText } from '../utils/Constants.js';
+import { GAME_WIDTH, GAME_HEIGHT, UI_FONT_MONO, UI_FONT_KR, fs, uv, fitText, padText } from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
 import { UIAssets } from './UIAssets.js?v=20261127-gothic-ui-v1';
-import { t } from '../utils/i18n.js';
+import { t } from '../utils/i18n.js?v=20260928-locale-exports-v1&audit=20261009-v1&resp=20261210-v1';
 
 /**
  * 그림자 서바이벌의 시스템 창 UI입니다.
@@ -105,10 +105,10 @@ export class SystemMessage {
         const safeX = Math.max(14, Math.min(uv(20), GAME_WIDTH * 0.045));
         const safeTop = Math.max(14, Math.min(uv(24), GAME_HEIGHT * 0.04));
         const safeBottom = Math.max(14, Math.min(uv(20), GAME_HEIGHT * 0.04));
-        const boxW = Math.max(1, Math.min(uv(304), GAME_WIDTH - safeX * 2));
+        const boxW = Math.max(1, Math.min(uv(340), GAME_WIDTH - safeX * 2));
         const maxBoxH = Math.max(1, GAME_HEIGHT - safeTop - safeBottom);
-        let lineH = uv(16);
-        const headerH = uv(20);
+        let lineH = uv(18);
+        const headerH = uv(22);
         const padBottom = uv(9);
         if (headerH + lineCount * lineH + padBottom > maxBoxH) {
             lineH = Math.max(13, Math.floor((maxBoxH - headerH - padBottom) / lineCount));
@@ -148,21 +148,21 @@ export class SystemMessage {
         // Compact header tag
         const textX = boxLeft + uv(20);
         const titleText = padText(this.scene.add.text(textX, boxTop + uv(8), msg.title, {
-            fontSize: fs(10),
+            fontSize: fs(11),
             fontFamily: UI_FONT_MONO,
             fontStyle: 'bold',
             color: colors.titleColor,
             stroke: '#02040a',
             strokeThickness: 2,
         }).setOrigin(0, 0).setDepth(203).setScrollFactor(0).setAlpha(0), 2, 2);
-        fitText(titleText, boxW - uv(36), uv(16), 0.72);
+        fitText(titleText, boxW - uv(36), uv(18), 0.72);
         elements.push(titleText);
 
         // Concise message lines
         msg.lines.forEach((line, i) => {
             const bodyY = boxTop + headerH + i * lineH;
             const body = padText(this.scene.add.text(textX, bodyY, line, {
-                fontSize: fs(i === 0 ? 12 : 11),
+                fontSize: fs(i === 0 ? 13 : 12),
                 fontFamily: UI_FONT_KR,
                 fontStyle: i === 0 ? 'bold' : 'normal',
                 color: i === 0 ? colors.primaryTextColor : colors.textColor,

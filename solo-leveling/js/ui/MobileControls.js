@@ -2,8 +2,8 @@ import {
     GAME_WIDTH, GAME_HEIGHT,
     SYSTEM, UI_FONT_MONO,
     fs, uv, fitText, padText,
-} from '../utils/Constants.js';
-import { t } from '../utils/i18n.js';
+} from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
+import { t } from '../utils/i18n.js?v=20260928-locale-exports-v1&audit=20261009-v1&resp=20261210-v1';
 import { UIAssets } from './UIAssets.js?v=20261127-gothic-ui-v1';
 
 function cssPerGameUnit(scene) { var __oc0, __oc1;

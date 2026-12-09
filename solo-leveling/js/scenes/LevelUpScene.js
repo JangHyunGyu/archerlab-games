@@ -3,8 +3,8 @@ import {
     WEAPONS, PASSIVES,
     SYSTEM, UI_FONT_MONO, UI_FONT_KR,
     fs, uv, fitText, padText,
-} from '../utils/Constants.js';
-import { t } from '../utils/i18n.js';
+} from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
+import { t } from '../utils/i18n.js?v=20260928-locale-exports-v1&audit=20261009-v1&resp=20261210-v1';
 import { UIAssets } from '../ui/UIAssets.js?v=20261127-gothic-ui-v1';
 import { getCharacterWeaponKeys, getStarterWeaponKey } from '../utils/Characters.js';
 
@@ -103,7 +103,7 @@ export class LevelUpScene extends Phaser.Scene {
         let titleY = layout.titleY;
         const tagY = layout.safeTop;
         const tag = padText(this.add.text(GAME_WIDTH / 2, tagY, '[ SYSTEM · LEVEL UP ]', {
-            fontSize: fs(12), fontFamily: UI_FONT_MONO, color: SYSTEM.TEXT_GOLD,
+            fontSize: fs(13), fontFamily: UI_FONT_MONO, color: SYSTEM.TEXT_GOLD,
         }).setOrigin(0.5, 0).setDepth(1), 2, 2);
         fitText(tag, GAME_WIDTH - layout.sidePad * 2, 0, 0.75);
 
@@ -158,14 +158,14 @@ export class LevelUpScene extends Phaser.Scene {
         });
         const levelText = padText(this.add.text(GAME_WIDTH / 2, levelBadgeY + levelBadgeH / 2,
             `◈  LV. ${String(this.player.level).padStart(2, '0')}`, {
-                fontSize: fs(layout.stack ? 14 : 13.5), fontFamily: UI_FONT_MONO,
+                fontSize: fs(layout.stack ? 15 : 14.5), fontFamily: UI_FONT_MONO,
                 fontStyle: 'bold', color: '#ffe8ad', stroke: '#05030d', strokeThickness: 3, letterSpacing: 0,
             }).setOrigin(0.5).setDepth(2), 2, 2);
         fitText(levelText, levelBadgeW - uv(52), levelBadgeH - uv(12), 0.7);
 
         const promptY = levelBadgeY + levelBadgeH + uv(9);
         const prompt = padText(this.add.text(GAME_WIDTH / 2, promptY, t('newSkill'), {
-            fontSize: fs(layout.stack ? 13 : 12), fontFamily: UI_FONT_KR,
+            fontSize: fs(layout.stack ? 14 : 13.5), fontFamily: UI_FONT_KR,
             color: SYSTEM.TEXT_CYAN_DIM,
         }).setOrigin(0.5, 0).setDepth(1), 3, 3);
         fitText(prompt, GAME_WIDTH - layout.sidePad * 2, uv(32), 0.68);
@@ -195,7 +195,7 @@ export class LevelUpScene extends Phaser.Scene {
         const viewport = window.visualViewport;
         const cssW = (viewport && viewport.width) || window.innerWidth || GAME_WIDTH;
         const cssH = (viewport && viewport.height) || window.innerHeight || GAME_HEIGHT;
-        const isShort = cssH <= 500 || GAME_HEIGHT <= 820;
+        const isShort = !isPortrait && cssH <= 540;
         const touch = this._detectTouch();
         const stack = isPortrait;
         const sidePad = Math.max(16, uv(stack ? 24 : 34));
@@ -297,10 +297,10 @@ export class LevelUpScene extends Phaser.Scene {
             });
         } else {
             const spacing = uv(GAME_WIDTH < 1200 ? 18 : 30);
-            const cardW = Math.max(minTarget, Math.min(uv(260),
+            const cardW = Math.max(minTarget, Math.min(uv(layout.isShort ? 260 : 300),
                 Math.floor((GAME_WIDTH - layout.sidePad * 2 - (choices.length - 1) * spacing) / Math.max(choices.length, 1))
             ));
-            const cardH = Math.max(minTarget, Math.min(uv(layout.isShort ? 282 : 308), availableH));
+            const cardH = Math.max(minTarget, Math.min(uv(layout.isShort ? 282 : 350), availableH));
             const totalW = choices.length * cardW + (choices.length - 1) * spacing;
             const startX = (GAME_WIDTH - totalW) / 2;
             const cardY = cardsTop + Math.max(0, (availableH - cardH) / 2);
@@ -340,28 +340,30 @@ export class LevelUpScene extends Phaser.Scene {
         const hitH = Math.max(minTarget, h);
         const hit = UIAssets.createHitArea(this, x, y - (hitH - h) / 2, Math.max(minTarget, w), hitH, 5);
 
+        const compactCard = h < uv(250);
+
         // NEW tag (top-left, inset clear of ornate corners)
         if (choice.isNew) {
-            const badge = padText(this.add.text(x + uv(28), y + uv(24), ' NEW ', {
-                fontSize: fs(10), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+            const badge = padText(this.add.text(x + uv(compactCard ? 16 : 26), y + uv(compactCard ? 14 : 22), ' NEW ', {
+                fontSize: fs(compactCard ? 9.5 : 11), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
                 color: '#ffe8ad', backgroundColor: '#1a1106',
-                padding: { left: 6, right: 6, top: 2, bottom: 2 },
-            }).setDepth(3), 2, 2, 6, 6);
+                padding: { left: 5, right: 5, top: 2, bottom: 2 },
+            }).setDepth(3), 2, 2, 5, 5);
             visuals.push(badge);
         }
         // Level badge (top-right, inset clear of ornate corners)
         if (choice.level > 0) {
-            const badge = padText(this.add.text(x + w - uv(28), y + uv(24), ` LV.${choice.level} `, {
-                fontSize: fs(10), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+            const badge = padText(this.add.text(x + w - uv(compactCard ? 16 : 26), y + uv(compactCard ? 14 : 22), ` LV.${choice.level} `, {
+                fontSize: fs(compactCard ? 9.5 : 11), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
                 color: theme.typeColor, backgroundColor: '#0c081a',
-                padding: { left: 6, right: 6, top: 2, bottom: 2 },
-            }).setOrigin(1, 0).setDepth(3), 2, 2, 6, 6);
+                padding: { left: 5, right: 5, top: 2, bottom: 2 },
+            }).setOrigin(1, 0).setDepth(3), 2, 2, 5, 5);
             visuals.push(badge);
         }
 
         // Icon fitted strictly inside ornate slot socket regardless of source texture size (e.g. 128x128)
-        const iconY = y + h * 0.28;
-        const slotSize = Math.max(36, Math.min(w * 0.36, h * 0.25, uv(76)));
+        const iconY = y + h * (compactCard ? 0.23 : 0.28);
+        const slotSize = Math.max(32, Math.min(w * 0.34, h * (compactCard ? 0.22 : 0.25), uv(76)));
         const iconSlot = UIAssets.createPanel(this, x + w / 2 - slotSize / 2, iconY - slotSize / 2, slotSize, slotSize, {
             variant: 'slot',
             depth: 2,
@@ -374,29 +376,31 @@ export class LevelUpScene extends Phaser.Scene {
 
         // Type label
         const typeLabel = choice.type === 'weapon' ? t('skillLabel') : t('passiveLabel');
-        const typeText = padText(this.add.text(x + w / 2, y + h * 0.48, `[ ${typeLabel} ]`, {
-            fontSize: fs(11), fontFamily: UI_FONT_KR, fontStyle: 'bold', color: theme.typeColor,
+        const typeY = Math.max(y + h * 0.48, iconY + slotSize * 0.5 + uv(compactCard ? 15 : 18));
+        const typeText = padText(this.add.text(x + w / 2, typeY, `[ ${typeLabel} ]`, {
+            fontSize: fs(compactCard ? 10.5 : 12), fontFamily: UI_FONT_KR, fontStyle: 'bold', color: theme.typeColor,
             letterSpacing: 0,
         }).setOrigin(0.5).setDepth(3), 4, 4, 4, 4);
         fitText(typeText, w - uv(44), 0, 0.72);
         visuals.push(typeText);
 
         // Name
-        const nameText = padText(this.add.text(x + w / 2, y + h * 0.59, choice.name, {
-            fontSize: fs(18), fontFamily: UI_FONT_KR, fontStyle: 'bold',
+        const nameY = Math.max(y + h * 0.60, typeY + uv(compactCard ? 22 : 26));
+        const nameText = padText(this.add.text(x + w / 2, nameY, choice.name, {
+            fontSize: fs(compactCard ? 16 : 19), fontFamily: UI_FONT_KR, fontStyle: 'bold',
             color: '#f5efff',
             stroke: '#04030a', strokeThickness: 3,
         }).setOrigin(0.5).setDepth(3), 3, 3);
-        fitText(nameText, w - uv(44), uv(40), 0.62);
+        fitText(nameText, w - uv(44), uv(42), 0.62);
         visuals.push(nameText);
 
         // Description
-        const descY = y + h * 0.705;
+        const descY = Math.max(y + h * 0.71, nameY + uv(compactCard ? 20 : 26));
         const descText = padText(this.add.text(x + w / 2, descY, choice.description, {
-            fontSize: fs(12), fontFamily: UI_FONT_KR, color: '#d8ccee',
+            fontSize: fs(compactCard ? 11.5 : 13.5), fontFamily: UI_FONT_KR, color: '#d8ccee',
             wordWrap: { width: w - uv(46), useAdvancedWrap: true }, align: 'center', lineSpacing: 5,
         }).setOrigin(0.5, 0).setDepth(3), 3, 4);
-        fitText(descText, w - uv(46), Math.max(1, y + h - uv(28) - descY), 0.64);
+        fitText(descText, w - uv(46), Math.max(1, y + h - uv(compactCard ? 18 : 28) - descY), 0.64);
         visuals.push(descText);
 
         this._registerCard({ choice, panel, icon, iconScale, hit, visuals, selectionGlow });
@@ -434,7 +438,7 @@ export class LevelUpScene extends Phaser.Scene {
 
         if (choice.isNew) {
             const badge = padText(this.add.text(x + w - uv(22), y + uv(14), ' NEW ', {
-                fontSize: fs(10), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+                fontSize: fs(11), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
                 color: '#ffe8ad', backgroundColor: '#1a1106',
                 padding: { left: 6, right: 6, top: 2, bottom: 2 },
             }).setOrigin(1, 0).setDepth(3), 2, 2, 6, 6);
@@ -442,7 +446,7 @@ export class LevelUpScene extends Phaser.Scene {
         }
         if (choice.level > 0) {
             const badge = padText(this.add.text(x + w - uv(22), y + uv(14), ` LV.${choice.level} `, {
-                fontSize: fs(10), fontFamily: UI_FONT_MONO, fontStyle: 'bold', color: theme.typeColor,
+                fontSize: fs(11), fontFamily: UI_FONT_MONO, fontStyle: 'bold', color: theme.typeColor,
                 backgroundColor: '#0c081a',
                 padding: { left: 6, right: 6, top: 2, bottom: 2 },
             }).setOrigin(1, 0).setDepth(3), 2, 2, 6, 6);
@@ -455,20 +459,20 @@ export class LevelUpScene extends Phaser.Scene {
         const typeLabel = choice.type === 'weapon' ? t('skillLabel') : t('passiveLabel');
 
         const typeText = padText(this.add.text(textX, y + h * (dense ? 0.1 : 0.15), `[ ${typeLabel} ]`, {
-            fontSize: fs(dense ? 10 : 12), fontFamily: UI_FONT_MONO,
+            fontSize: fs(dense ? 11 : 12.5), fontFamily: UI_FONT_MONO,
             fontStyle: 'bold', color: theme.typeColor, letterSpacing: 0,
         }).setOrigin(0, 0).setDepth(3), 2, 2);
         fitText(typeText, textW, 0, 0.68);
 
         const nameText = padText(this.add.text(textX, y + h * (dense ? 0.35 : 0.37), choice.name, {
-            fontSize: fs(dense ? 15 : 18), fontFamily: UI_FONT_KR, fontStyle: 'bold',
+            fontSize: fs(dense ? 16 : 19), fontFamily: UI_FONT_KR, fontStyle: 'bold',
             color: '#f5efff', stroke: '#04030a', strokeThickness: 2,
         }).setOrigin(0, 0).setDepth(3), 3, 3);
         fitText(nameText, textW, Math.max(1, h * 0.27), 0.6);
 
         const descY = y + h * (dense ? 0.65 : 0.63);
         const descText = padText(this.add.text(textX, descY, choice.description, {
-            fontSize: fs(dense ? 10 : 13), fontFamily: UI_FONT_KR, color: '#d8ccee',
+            fontSize: fs(dense ? 11.5 : 13.5), fontFamily: UI_FONT_KR, color: '#d8ccee',
             wordWrap: { width: textW, useAdvancedWrap: true }, lineSpacing: 4,
         }).setOrigin(0, 0).setDepth(3), 2, 4);
         fitText(descText, textW, Math.max(1, y + h - uv(12) - descY), 0.58);

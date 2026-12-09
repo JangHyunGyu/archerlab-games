@@ -3,7 +3,7 @@ import { ShadowDagger } from '../weapons/ShadowDagger.js';
 import { ShadowSlash } from '../weapons/ShadowSlash.js';
 import { RulersAuthority } from '../weapons/RulersAuthority.js';
 import { DragonFear } from '../weapons/DragonFear.js';
-import { WEAPONS } from '../utils/Constants.js';
+import { WEAPONS } from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
 
 const WEAPON_CLASSES = {
     basicDagger: BasicDagger,

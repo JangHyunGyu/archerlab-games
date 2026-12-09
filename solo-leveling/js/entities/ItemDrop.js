@@ -1,5 +1,5 @@
-import { t, tf } from '../utils/i18n.js?v=20260928-locale-exports-v1';
-import { COLORS } from '../utils/Constants.js';
+import { t, tf } from '../utils/i18n.js?v=20260928-locale-exports-v1&audit=20261009-v1&resp=20261210-v1';
+import { COLORS } from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
 
 /**
  * 아이템 드롭 시스템

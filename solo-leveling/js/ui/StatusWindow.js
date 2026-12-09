@@ -1,9 +1,9 @@
 import {
     GAME_WIDTH, GAME_HEIGHT, RANKS,
     SYSTEM, UI_FONT_MONO, UI_FONT_KR,
-    UI_SCALE, fs, uv, fitText, padText,
-} from '../utils/Constants.js';
-import { t } from '../utils/i18n.js';
+    UI_SCALE, fs, uv, fitText, padText, getTopRightBadgeClearance,
+} from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
+import { t } from '../utils/i18n.js?v=20260928-locale-exports-v1&audit=20261009-v1&resp=20261210-v1';
 import { UIAssets } from './UIAssets.js?v=20261127-gothic-ui-v1';
 
 function cssPerGameUnit(scene) { var __oc0, __oc1;
@@ -76,10 +76,19 @@ export class StatusWindow {
         const cx = GAME_WIDTH / 2;
         const cy = GAME_HEIGHT / 2;
         const touch = this._detectTouch();
+        const viewport = window.visualViewport;
+        const cssW = (viewport && viewport.width) || window.innerWidth || GAME_WIDTH;
+        const cssH = (viewport && viewport.height) || window.innerHeight || GAME_HEIGHT;
+        const isPortrait = GAME_HEIGHT > GAME_WIDTH;
+        const isShortLandscape = !isPortrait && cssH <= 480;
         const safeX = Math.max(12, Math.min(uv(20), GAME_WIDTH * 0.04));
         const safeY = Math.max(10, Math.min(uv(16), GAME_HEIGHT * 0.03));
-        const w = Math.max(1, Math.min(uv(424), GAME_WIDTH - safeX * 2));
-        const h = Math.max(1, Math.min(uv(596), GAME_HEIGHT - safeY * 2));
+        const w = isShortLandscape
+            ? Math.max(1, Math.min(uv(720), GAME_WIDTH - safeX * 2))
+            : Math.max(1, Math.min(uv(440), GAME_WIDTH - safeX * 2));
+        const h = isShortLandscape
+            ? Math.max(1, Math.min(uv(560), GAME_HEIGHT - safeY * 2))
+            : Math.max(1, Math.min(uv(620), GAME_HEIGHT - safeY * 2));
         const px = cx - w / 2;
         const py = cy - h / 2;
 
@@ -102,15 +111,28 @@ export class StatusWindow {
 
         // Header tag and explicit close action. The close hit area remains at least 44px.
         const tag = this._text(px + uv(28), py + uv(20), 'STATUS', {
-            fontSize: fs(10), fontFamily: UI_FONT_MONO, fontStyle: 'bold', color: '#e8c266',
+            fontSize: fs(11), fontFamily: UI_FONT_MONO, fontStyle: 'bold', color: '#e8c266',
         }).setDepth(303).setScrollFactor(0);
         this.elements.push(tag);
 
-        const minTouchUnits = Math.ceil(44 / cssPerGameUnit(this.scene));
+        const cpu = cssPerGameUnit(this.scene);
+        const minTouchUnits = Math.ceil(44 / cpu);
         const closeH = Math.max(minTouchUnits, Math.round(44 * (1 + (UI_SCALE - 1) * 0.7)));
-        const closeW = Math.max(minTouchUnits, Math.min(uv(92), w * 0.3));
-        const closeX = px + w - closeW - uv(20);
+        const closeW = Math.max(minTouchUnits, Math.min(uv(96), w * 0.3));
+        const badge = getTopRightBadgeClearance();
+        const canvas = this.scene && this.scene.game ? this.scene.game.canvas : null;
+        const canvasRect = canvas ? canvas.getBoundingClientRect() : null;
+        const canvasLeft = canvasRect ? canvasRect.left : 0;
+        const canvasTop = canvasRect ? canvasRect.top : 0;
+        let closeX = px + w - closeW - uv(20);
         const closeY = py + uv(16);
+        if (badge.active) {
+            const badgeBottomUnits = (badge.bottom - canvasTop) / cpu;
+            const badgeLeftUnits = (badge.left - canvasLeft) / cpu;
+            if (closeY < badgeBottomUnits + uv(6) && closeX + closeW > badgeLeftUnits - uv(8)) {
+                closeX = Math.max(px + uv(20), badgeLeftUnits - closeW - uv(12));
+            }
+        }
         const closePanel = UIAssets.createPanel(this.scene, closeX, closeY, closeW, closeH, {
             variant: 'button',
             tone: 'secondary',
@@ -118,7 +140,7 @@ export class StatusWindow {
             scrollFactor: 0,
         });
         const closeText = this._text(closeX + closeW / 2, closeY + closeH / 2, `×  ${t('close')}`, {
-            fontSize: fs(11), fontFamily: UI_FONT_KR, fontStyle: 'bold',
+            fontSize: fs(12), fontFamily: UI_FONT_KR, fontStyle: 'bold',
             color: '#ebe4f8', stroke: '#05040d', strokeThickness: 2,
         }).setOrigin(0.5).setDepth(305).setScrollFactor(0);
         fitText(closeText, closeW - uv(18), closeH - uv(8), 0.66);
@@ -163,84 +185,150 @@ export class StatusWindow {
             { label: t('statCDR'), value: (player.stats.cooldownReduction * 100).toFixed(1) + '%', color: SYSTEM.TEXT_CYAN },
         ];
         const soldiers = (((__oc3 = this.scene.shadowArmyManager) === null || __oc3 === void 0 ? void 0 : __oc3.getSoldiers())) || [];
-        const hintY = py + h - uv(20);
-        const footerH = Math.max(minTouchUnits, uv(38));
-        const footerY = touch ? (py + h - uv(34) - footerH) : (hintY - uv(12) - footerH);
+        const hintY = py + h - uv(28);
+        const footerH = Math.max(minTouchUnits, uv(40));
+        const footerY = touch ? (py + h - uv(isShortLandscape ? 16 : 30) - footerH) : (hintY - uv(12) - footerH);
         const contentBottom = footerY - uv(10);
         let yOff = headerLineY + uv(10);
         const contentH = Math.max(1, contentBottom - yOff);
         const tight = contentH < uv(270);
-        const compact = tight || GAME_HEIGHT <= 820 || contentH < uv(350) || w < uv(330);
-        const labelSize = tight ? 10 : (compact ? 11 : 12);
+        const compact = tight || cssH <= 560 || contentH < uv(350) || w < uv(330);
+        const labelSize = tight ? 11 : (compact ? 12 : 13);
         const textStep = Math.ceil(labelSize * UI_SCALE + 8);
-        const soldierTextStep = Math.ceil((tight ? 9 : 11) * UI_SCALE + 8);
+        const soldierTextStep = Math.ceil((tight ? 10 : 11.5) * UI_SCALE + 8);
         const profileStep = Math.max(textStep, uv(tight ? 18 : (compact ? 21 : 24)));
         const statStep = Math.max(textStep, uv(tight ? 17 : (compact ? 19 : 21)));
         const sectionStep = Math.max(textStep, uv(tight ? 17 : (compact ? 19 : 22)));
         const soldierStep = Math.max(soldierTextStep, uv(tight ? 15 : (compact ? 17 : 18)));
-        const leftX = px + uv(compact ? 30 : 34);
-        const rowLeftX = px + uv(compact ? 32 : 36);
-        const rightX = px + w - uv(compact ? 30 : 34);
-
-        // Profile block
-        this._addRow(leftX, rightX, yOff, t('statName'), t('playerName'), SYSTEM.TEXT_BRIGHT, labelSize);
-        yOff += profileStep;
-        this._addRow(leftX, rightX, yOff, t('statRank'), rank.name + ' - RANK', rankColor, labelSize);
-        yOff += profileStep;
-        this._addRow(leftX, rightX, yOff, t('statLevel'), String(player.level).padStart(2, '0'), SYSTEM.TEXT_BRIGHT, labelSize);
-        yOff += profileStep;
-
-        const div1 = this.scene.add.graphics().setDepth(302).setScrollFactor(0);
-        div1.lineStyle(1, SYSTEM.BORDER_DIM, 0.45);
-        div1.lineBetween(rowLeftX, yOff, px + w - uv(compact ? 25 : 30), yOff);
-        this.elements.push(div1);
-        yOff += uv(tight ? 6 : (compact ? 8 : 10));
-
-        // Stats section header
-        const statsHeader = this._text(leftX, yOff, '▸  ' + t('statSection'), {
-            fontSize: fs(labelSize), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
-            color: SYSTEM.TEXT_CYAN, letterSpacing: 0,
-        }).setDepth(303).setScrollFactor(0);
-        this.elements.push(statsHeader);
-        yOff += sectionStep;
-
-        stats.forEach(stat => {
-            this._addRow(rowLeftX, rightX, yOff, stat.label, stat.value, stat.color, labelSize);
-            yOff += statStep;
-        });
-
-        const div2 = this.scene.add.graphics().setDepth(302).setScrollFactor(0);
-        div2.lineStyle(1, SYSTEM.BORDER_DIM, 0.45);
-        div2.lineBetween(rowLeftX, yOff, px + w - uv(compact ? 25 : 30), yOff);
-        this.elements.push(div2);
-        yOff += uv(tight ? 8 : (compact ? 10 : 12));
-
-        // Shadow army section
-        const shadowHeader = this._text(leftX, yOff, '▸  ' + t('statShadow'), {
-            fontSize: fs(labelSize), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
-            color: SYSTEM.TEXT_CYAN, letterSpacing: 0,
-        }).setDepth(303).setScrollFactor(0);
-        this.elements.push(shadowHeader);
-
         const shadowCount = (((__oc4 = this.scene.shadowArmyManager) === null || __oc4 === void 0 ? void 0 : __oc4.getSoldierCount())) || 0;
-        const shadowCountText = this._text(rightX, yOff,
-            String(shadowCount).padStart(2, '0') + (t('statUnit') || ''), {
-            fontSize: fs(labelSize + 1), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
-            color: SYSTEM.TEXT_CYAN,
-        }).setOrigin(1, 0).setDepth(303).setScrollFactor(0);
-        this.elements.push(shadowCountText);
-        yOff += sectionStep;
 
-        const rowSlots = Math.max(0, Math.floor((contentBottom - yOff) / Math.max(1, soldierStep)));
-        const visibleCount = soldiers.length > rowSlots ? Math.max(0, rowSlots - 1) : soldiers.length;
-        soldiers.slice(0, visibleCount).forEach(s => {
-            this._addRow(px + uv(compact ? 30 : 40), rightX, yOff,
-                '└ ' + s.bossName, s.soldierType, SYSTEM.TEXT_CYAN_DIM, tight ? 9 : 11);
-            yOff += soldierStep;
-        });
-        if (soldiers.length > visibleCount && rowSlots > 0) {
-            this._addRow(px + uv(compact ? 30 : 40), rightX, yOff,
-                '└ …', `+${soldiers.length - visibleCount}`, SYSTEM.TEXT_CYAN, tight ? 9 : 11);
+        if (isShortLandscape) {
+            const leftColX = px + uv(26);
+            const colDivX = px + w * 0.48;
+            const leftColRight = colDivX - uv(16);
+            const rightColX = colDivX + uv(16);
+            const rightColRight = px + w - uv(26);
+
+            const colDiv = this.scene.add.graphics().setDepth(302).setScrollFactor(0);
+            colDiv.lineStyle(1, SYSTEM.BORDER_DIM, 0.45);
+            colDiv.lineBetween(colDivX, yOff, colDivX, contentBottom);
+            this.elements.push(colDiv);
+
+            let leftY = yOff;
+            this._addRow(leftColX, leftColRight, leftY, t('statName'), t('playerName'), SYSTEM.TEXT_BRIGHT, labelSize);
+            leftY += profileStep;
+            this._addRow(leftColX, leftColRight, leftY, t('statRank'), rank.name + ' - RANK', rankColor, labelSize);
+            leftY += profileStep;
+            this._addRow(leftColX, leftColRight, leftY, t('statLevel'), String(player.level).padStart(2, '0'), SYSTEM.TEXT_BRIGHT, labelSize);
+            leftY += profileStep;
+
+            const divLeft = this.scene.add.graphics().setDepth(302).setScrollFactor(0);
+            divLeft.lineStyle(1, SYSTEM.BORDER_DIM, 0.45);
+            divLeft.lineBetween(leftColX, leftY, leftColRight, leftY);
+            this.elements.push(divLeft);
+            leftY += uv(8);
+
+            const shadowHeader = this._text(leftColX, leftY, '▸  ' + t('statShadow'), {
+                fontSize: fs(labelSize), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+                color: SYSTEM.TEXT_CYAN, letterSpacing: 0,
+            }).setDepth(303).setScrollFactor(0);
+            this.elements.push(shadowHeader);
+            const shadowCountText = this._text(leftColRight, leftY,
+                String(shadowCount).padStart(2, '0') + (t('statUnit') || ''), {
+                fontSize: fs(labelSize + 1), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+                color: SYSTEM.TEXT_CYAN,
+            }).setOrigin(1, 0).setDepth(303).setScrollFactor(0);
+            this.elements.push(shadowCountText);
+            leftY += sectionStep;
+
+            const rowSlots = Math.max(0, Math.floor((contentBottom - leftY) / Math.max(1, soldierStep)));
+            const visibleCount = soldiers.length > rowSlots ? Math.max(0, rowSlots - 1) : soldiers.length;
+            soldiers.slice(0, visibleCount).forEach(s => {
+                this._addRow(leftColX + uv(6), leftColRight, leftY,
+                    '└ ' + s.bossName, s.soldierType, SYSTEM.TEXT_CYAN_DIM, 10.5);
+                leftY += soldierStep;
+            });
+            if (soldiers.length > visibleCount && rowSlots > 0) {
+                this._addRow(leftColX + uv(6), leftColRight, leftY,
+                    '└ …', `+${soldiers.length - visibleCount}`, SYSTEM.TEXT_CYAN, 10.5);
+            }
+
+            let rightY = yOff;
+            const statsHeader = this._text(rightColX, rightY, '▸  ' + t('statSection'), {
+                fontSize: fs(labelSize), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+                color: SYSTEM.TEXT_CYAN, letterSpacing: 0,
+            }).setDepth(303).setScrollFactor(0);
+            this.elements.push(statsHeader);
+            rightY += sectionStep;
+            const fitStatStep = Math.min(statStep, Math.max(12, Math.floor((contentBottom - rightY) / Math.max(1, stats.length))));
+            stats.forEach(stat => {
+                this._addRow(rightColX, rightColRight, rightY, stat.label, stat.value, stat.color, labelSize);
+                rightY += fitStatStep;
+            });
+        } else {
+            const leftX = px + uv(compact ? 30 : 34);
+            const rowLeftX = px + uv(compact ? 32 : 36);
+            const rightX = px + w - uv(compact ? 30 : 34);
+
+            // Profile block
+            this._addRow(leftX, rightX, yOff, t('statName'), t('playerName'), SYSTEM.TEXT_BRIGHT, labelSize);
+            yOff += profileStep;
+            this._addRow(leftX, rightX, yOff, t('statRank'), rank.name + ' - RANK', rankColor, labelSize);
+            yOff += profileStep;
+            this._addRow(leftX, rightX, yOff, t('statLevel'), String(player.level).padStart(2, '0'), SYSTEM.TEXT_BRIGHT, labelSize);
+            yOff += profileStep;
+
+            const div1 = this.scene.add.graphics().setDepth(302).setScrollFactor(0);
+            div1.lineStyle(1, SYSTEM.BORDER_DIM, 0.45);
+            div1.lineBetween(rowLeftX, yOff, px + w - uv(compact ? 25 : 30), yOff);
+            this.elements.push(div1);
+            yOff += uv(tight ? 6 : (compact ? 8 : 10));
+
+            // Stats section header
+            const statsHeader = this._text(leftX, yOff, '▸  ' + t('statSection'), {
+                fontSize: fs(labelSize), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+                color: SYSTEM.TEXT_CYAN, letterSpacing: 0,
+            }).setDepth(303).setScrollFactor(0);
+            this.elements.push(statsHeader);
+            yOff += sectionStep;
+
+            stats.forEach(stat => {
+                this._addRow(rowLeftX, rightX, yOff, stat.label, stat.value, stat.color, labelSize);
+                yOff += statStep;
+            });
+
+            const div2 = this.scene.add.graphics().setDepth(302).setScrollFactor(0);
+            div2.lineStyle(1, SYSTEM.BORDER_DIM, 0.45);
+            div2.lineBetween(rowLeftX, yOff, px + w - uv(compact ? 25 : 30), yOff);
+            this.elements.push(div2);
+            yOff += uv(tight ? 8 : (compact ? 10 : 12));
+
+            // Shadow army section
+            const shadowHeader = this._text(leftX, yOff, '▸  ' + t('statShadow'), {
+                fontSize: fs(labelSize), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+                color: SYSTEM.TEXT_CYAN, letterSpacing: 0,
+            }).setDepth(303).setScrollFactor(0);
+            this.elements.push(shadowHeader);
+
+            const shadowCountText = this._text(rightX, yOff,
+                String(shadowCount).padStart(2, '0') + (t('statUnit') || ''), {
+                fontSize: fs(labelSize + 1), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+                color: SYSTEM.TEXT_CYAN,
+            }).setOrigin(1, 0).setDepth(303).setScrollFactor(0);
+            this.elements.push(shadowCountText);
+            yOff += sectionStep;
+
+            const rowSlots = Math.max(0, Math.floor((contentBottom - yOff) / Math.max(1, soldierStep)));
+            const visibleCount = soldiers.length > rowSlots ? Math.max(0, rowSlots - 1) : soldiers.length;
+            soldiers.slice(0, visibleCount).forEach(s => {
+                this._addRow(px + uv(compact ? 30 : 40), rightX, yOff,
+                    '└ ' + s.bossName, s.soldierType, SYSTEM.TEXT_CYAN_DIM, tight ? 10 : 11.5);
+                yOff += soldierStep;
+            });
+            if (soldiers.length > visibleCount && rowSlots > 0) {
+                this._addRow(px + uv(compact ? 30 : 40), rightX, yOff,
+                    '└ …', `+${soldiers.length - visibleCount}`, SYSTEM.TEXT_CYAN, tight ? 10 : 11.5);
+            }
         }
 
         // Footer controls: Sound toggle & Exit to menu (keeps main HUD clean)
@@ -263,7 +351,7 @@ export class StatusWindow {
                 : t('sysSoundOn')
         );
         const soundText = this._text(soundBtnX + footerBtnW / 2, footerY + footerH / 2, soundLabel(), {
-            fontSize: fs(11), fontFamily: UI_FONT_KR, fontStyle: 'bold',
+            fontSize: fs(12), fontFamily: UI_FONT_KR, fontStyle: 'bold',
             color: isSoundEnabled ? '#ebe4f8' : SYSTEM.TEXT_MUTED,
             stroke: '#05040d', strokeThickness: 2,
         }).setOrigin(0.5).setDepth(305).setScrollFactor(0);
@@ -294,7 +382,7 @@ export class StatusWindow {
             scrollFactor: 0,
         });
         const exitText = this._text(exitBtnX + footerBtnW / 2, footerY + footerH / 2, t('toMenu'), {
-            fontSize: fs(11), fontFamily: UI_FONT_KR, fontStyle: 'bold',
+            fontSize: fs(12), fontFamily: UI_FONT_KR, fontStyle: 'bold',
             color: '#ffe8ad', stroke: '#05040d', strokeThickness: 2,
         }).setOrigin(0.5).setDepth(305).setScrollFactor(0);
         fitText(exitText, footerBtnW - uv(22), footerH - uv(8), 0.62);

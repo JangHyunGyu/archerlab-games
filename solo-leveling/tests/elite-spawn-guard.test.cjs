@@ -12,11 +12,11 @@ const enemySrc = fs.readFileSync(path.join(root, "js", "entities", "Enemy.js"), 
 const swSrc = fs.readFileSync(path.join(root, "sw.js"), "utf8");
 const gameSceneSrc = fs.readFileSync(path.join(root, "js", "scenes", "GameScene.js"), "utf8");
 
-assert.match(emSrc, /from '\.\.\/utils\/Constants\.js\?v=20261202-elite-v1';/);
-assert.match(enemySrc, /from '\.\.\/utils\/Constants\.js\?v=20261202-elite-v1';/);
+assert.match(emSrc, /from '\.\.\/utils\/Constants\.js\?v=20261202-elite-v1&resp=20261210-v1';/);
+assert.match(enemySrc, /from '\.\.\/utils\/Constants\.js\?v=20261202-elite-v1&resp=20261210-v1';/);
 assert.match(gameSceneSrc, /EnemyManager\.js\?v=20261009-orient-v1&fastload=20261120-v2&elite=20261202-v1/);
 assert.match(gameSceneSrc, /Enemy\.js\?v=20261120-fastload-v2&elite=20261202-v1/);
-assert.match(swSrc, /20261202-elite-guard-v1/);
+assert.match(swSrc, /20261210-responsive-v1/);
 
 // 1) Enemy.prototype.spawn(undefined typeData) 방어 검증
 const spawnMatch = enemySrc.match(/\r?\n    spawn\(typeKey, typeData, difficultyMult, x, y, statProfile = null\) \{\r?\n([\s\S]*?\r?\n        this\._typeSize = typeData\.size;)/);

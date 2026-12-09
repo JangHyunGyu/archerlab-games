@@ -1,4 +1,4 @@
-import { COLORS, BOSS_TYPES } from '../utils/Constants.js';
+import { COLORS, BOSS_TYPES, UI_FONT_KR, fs, uv, fitText, padText } from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
 import { SpriteFactory } from '../utils/SpriteFactory.js?v=20261120-fastload-v2';
 
 const DEFAULT_BOSS_SPECIAL_COOLDOWN = { phase1: 6400, phase2: 5000 };
@@ -349,11 +349,12 @@ export class Boss extends Phaser.Physics.Arcade.Sprite {
 
         // Warning text
         const cam = scene.cameras.main;
-        const warning = scene.add.text(
+        const warning = padText(scene.add.text(
             cam.width / 2, cam.height * 0.26,
             `⚔ BOSS: ${this.config.name} ⚔`,
-            { fontSize: '32px', fontFamily: 'Arial', fontStyle: 'bold', color: '#ff3333', stroke: '#000000', strokeThickness: 4 }
-        ).setOrigin(0.5).setDepth(100).setScrollFactor(0);
+            { fontSize: fs(30), fontFamily: UI_FONT_KR, fontStyle: 'bold', color: '#ff3333', stroke: '#000000', strokeThickness: 4 }
+        ).setOrigin(0.5).setDepth(100).setScrollFactor(0), 4, 4, 4, 4);
+        fitText(warning, cam.width - uv(48), 0, 0.65);
 
         scene.tweens.add({
             targets: warning, alpha: 0, scaleX: 1.5, scaleY: 1.5,

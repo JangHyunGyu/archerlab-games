@@ -3,19 +3,74 @@
 // via setGameDimensions(). ES6 live bindings propagate to all importers.
 export let GAME_WIDTH = 1024;
 export let GAME_HEIGHT = 768;
+export let VIEWPORT_WIDTH = 1024;
+export let VIEWPORT_HEIGHT = 768;
+export let CSS_PER_UNIT = 1.0;
 export const WORLD_SIZE = 3000;
 
-// Adaptive UI scale: auto-calculated so smallest text (11px) ≥ 13 CSS pixels
+// Adaptive UI scale: auto-calculated so smallest text stays legible in CSS pixels
 export let UI_SCALE = 1.0;
 
 export function setGameDimensions(w, h, viewportW = window.innerWidth, viewportH = window.innerHeight) {
     GAME_WIDTH = w;
     GAME_HEIGHT = h;
+    VIEWPORT_WIDTH = Math.max(1, Number(viewportW) || w);
+    VIEWPORT_HEIGHT = Math.max(1, Number(viewportH) || h);
 
     // Calculate how many CSS pixels = 1 game unit
-    const cssPerUnit = Math.min(viewportW / w, viewportH / h);
-    const rawScale = 13 / (11 * cssPerUnit);
-    UI_SCALE = Math.max(1.0, Math.min(rawScale, 3.0));
+    CSS_PER_UNIT = Math.max(0.01, Math.min(VIEWPORT_WIDTH / w, VIEWPORT_HEIGHT / h));
+    const rawScale = 13.5 / (11 * CSS_PER_UNIT);
+    UI_SCALE = Math.max(1.0, Math.min(rawScale, 3.6));
+}
+
+export function getTextResolution() {
+    const dpr = (typeof window !== 'undefined' && Number(window.devicePixelRatio)) || 1;
+    return Math.min(4, Math.max(2, Math.ceil(CSS_PER_UNIT * dpr)));
+}
+
+export function textStroke(fontSizePx, ratio = 0.14, min = 1, max = 6) {
+    const size = Math.max(1, Number(fontSizePx) || 12);
+    return Math.max(min, Math.min(max, Math.round(size * ratio)));
+}
+
+export function getTopRightBadgeClearance() {
+    const vw = Math.max(1, (typeof window !== 'undefined' && window.innerWidth) || VIEWPORT_WIDTH || GAME_WIDTH);
+    if (typeof document !== 'undefined') {
+        const badge = document.querySelector('archerlab-account-badge');
+        if (badge) {
+            const rect = badge.getBoundingClientRect();
+            if (rect.width > 0 && rect.height > 0) {
+                return {
+                    active: true,
+                    left: rect.left,
+                    right: Math.max(0, vw - rect.right),
+                    top: rect.top,
+                    bottom: rect.bottom,
+                    width: rect.width,
+                    height: rect.height,
+                };
+            }
+        }
+    }
+    const isProdHost = typeof location !== 'undefined'
+        && typeof location.hostname === 'string'
+        && (location.hostname === 'archerlab.dev' || location.hostname.endsWith('.archerlab.dev'));
+    if (isProdHost) {
+        const width = vw < 640 ? 150 : 195;
+        const height = 48;
+        const top = 12;
+        const right = 12;
+        return {
+            active: true,
+            left: vw - right - width,
+            right,
+            top,
+            bottom: top + height,
+            width,
+            height,
+        };
+    }
+    return { active: false, width: 0, height: 0, top: 0, right: 0, bottom: 0, left: vw };
 }
 
 // Helper: scaled font size string
@@ -36,7 +91,7 @@ export function padText(textObj, top = 4, bottom = 5, left = 2, right = 2) {
         textObj.setPadding(left, safeTop, right, safeBottom);
     }
     if (textObj && typeof textObj.setResolution === 'function') {
-        textObj.setResolution(Math.max(textObj.resolution || 1, 2));
+        textObj.setResolution(Math.max(textObj.resolution || 1, getTextResolution()));
     }
     return textObj;
 }
@@ -44,7 +99,7 @@ export function padText(textObj, top = 4, bottom = 5, left = 2, right = 2) {
 export function fitText(textObj, maxW, maxH = 0, minScale = 0.62) {
     if (!textObj) return 1;
     if (typeof textObj.setResolution === 'function') {
-        textObj.setResolution(Math.max(textObj.resolution || 1, 2));
+        textObj.setResolution(Math.max(textObj.resolution || 1, getTextResolution()));
     }
 
     const width = Math.max(textObj.width || 1, 1);

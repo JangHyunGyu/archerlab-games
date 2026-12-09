@@ -14,12 +14,12 @@
         inset 0 0 24px rgba(0, 0, 0, 0.65),
         inset 0 1px 0 rgba(232, 194, 102, 0.16);
     color: #efe7fa;
-    font: 13px/1.5 "Pretendard Variable", Pretendard, sans-serif;
+    font: clamp(13px, 1.35vmin, 20px)/1.5 "Pretendard Variable", Pretendard, sans-serif;
     box-sizing: border-box;
 }
 .shadow-ranking-table:focus-visible { outline: 2px solid #e8c266; outline-offset: 2px; }
 .shadow-ranking-table table { width: 100%; table-layout: fixed; border-collapse: collapse; }
-.shadow-ranking-table th, .shadow-ranking-table td { padding: 9px 12px; text-align: left; overflow-wrap: anywhere; }
+.shadow-ranking-table th, .shadow-ranking-table td { padding: clamp(8px, 0.9vmin, 14px) clamp(10px, 1.2vmin, 18px); text-align: left; overflow-wrap: anywhere; }
 .shadow-ranking-table th {
     position: sticky;
     top: 0;
@@ -27,12 +27,12 @@
     color: #ffe8ad;
     background: linear-gradient(180deg, #271b40, #160f26);
     border-bottom: 1px solid rgba(232, 194, 102, 0.36);
-    font-size: 12px;
+    font-size: clamp(12px, 1.2vmin, 18px);
     font-weight: 700;
     letter-spacing: 0.04em;
 }
-.shadow-ranking-table th:first-child { width: 46px; }
-.shadow-ranking-table th:last-child { width: 74px; }
+.shadow-ranking-table th:first-child { width: clamp(58px, 6vmin, 96px); white-space: nowrap; }
+.shadow-ranking-table th:last-child { width: clamp(88px, 9.5vmin, 148px); white-space: nowrap; }
 .shadow-ranking-table td:first-child, .shadow-ranking-table td:last-child { font-variant-numeric: tabular-nums; white-space: nowrap; }
 .shadow-ranking-table td:last-child, .shadow-ranking-table th:last-child { text-align: right; }
 .shadow-ranking-table tbody tr { transition: background 120ms ease; }

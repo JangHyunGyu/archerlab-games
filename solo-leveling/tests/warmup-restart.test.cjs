@@ -6,7 +6,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 
-const source = fs.readFileSync(path.join(__dirname, "..", "js", "scenes", "MenuScene.js"), "utf8");
+const source = fs.readFileSync(path.join(__dirname, "..", "js", "scenes", "MenuScene.js"), "utf8").replace(/\r\n/g, "\n");
 const match = source.match(/\n    _restartMenuScene\(\) \{\n([\s\S]*?)\n    \}\n/);
 assert.ok(match, "MenuScene must define _restartMenuScene()");
 const restartMenuScene = new Function(match[1]);

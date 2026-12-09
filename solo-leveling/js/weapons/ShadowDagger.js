@@ -1,5 +1,5 @@
 import { WeaponBase } from './WeaponBase.js';
-import { WEAPONS } from '../utils/Constants.js';
+import { WEAPONS } from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
 
 const TRAIL_INTERVAL_MS = 50;
 

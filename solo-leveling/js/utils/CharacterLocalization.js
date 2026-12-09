@@ -1,4 +1,4 @@
-import { LANG } from './i18n.js';
+import { LANG } from './i18n.js?v=20260928-locale-exports-v1&audit=20261009-v1&resp=20261210-v1';
 
 const CHARACTER_TEXTS = {
     ko: {

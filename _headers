@@ -34,6 +34,24 @@
 /solo-leveling/asset-preview-light-swordswoman*
   X-Robots-Tag: noindex, nofollow, noimageindex
 
+/solo-leveling
+  Cache-Control: public, max-age=0, must-revalidate
+
+/solo-leveling/
+  Cache-Control: public, max-age=0, must-revalidate
+
+/solo-leveling/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+
+/solo-leveling/js/*
+  Cache-Control: public, max-age=0, must-revalidate
+
+/solo-leveling/*.css
+  Cache-Control: public, max-age=0, must-revalidate
+
+/solo-leveling/sw.js
+  Cache-Control: public, max-age=0, must-revalidate
+
 /school-zombie-defense
   Cache-Control: public, max-age=0, must-revalidate
 

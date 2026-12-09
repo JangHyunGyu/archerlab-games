@@ -1,4 +1,4 @@
-import { COLORS, ENEMY_TYPES, BOSS_TYPES, PASSIVES, WEAPONS } from './Constants.js';
+import { COLORS, ENEMY_TYPES, BOSS_TYPES, PASSIVES, WEAPONS } from './Constants.js?v=20261202-elite-v1&resp=20261210-v1';
 import { getCharacter, getCharacterWeaponKeys, getStoredCharacterId } from './Characters.js';
 
 const ENEMY_ATLAS_BY_TYPE = {

@@ -2,10 +2,10 @@ import {
     GAME_WIDTH, GAME_HEIGHT, WORLD_SIZE,
     COLORS, RANKS,
     SYSTEM, UI_FONT_MONO, UI_FONT_KR,
-    fs, uv, fitText, padText,
-} from '../utils/Constants.js';
+    fs, uv, fitText, padText, getTopRightBadgeClearance,
+} from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
 import { UIAssets } from './UIAssets.js?v=20261127-gothic-ui-v1';
-import { questLine } from '../utils/i18n.js?v=20261009-audit-v1';
+import { questLine } from '../utils/i18n.js?v=20260928-locale-exports-v1&audit=20261009-v1&resp=20261210-v1';
 
 function cssPerGameUnit(scene) {
     const scale = scene && scene.game && scene.game.scale ? scene.game.scale.displayScale : null;
@@ -39,10 +39,12 @@ export class HUD {
         this._margin = uv(12);
         this._isPortrait = GAME_WIDTH < GAME_HEIGHT;
         this._isTouch = this._detectTouch();
-        this._isCompact = this._isPortrait || GAME_WIDTH < 1200 || GAME_HEIGHT < 820;
         const viewport = window.visualViewport;
         const cssW = (viewport && viewport.width) || window.innerWidth || GAME_WIDTH;
         const cssH = (viewport && viewport.height) || window.innerHeight || GAME_HEIGHT;
+        this._cssW = cssW;
+        this._cssH = cssH;
+        this._isCompact = this._isPortrait || cssW < 960 || cssH <= 540;
         this._isPhone = this._isTouch && Math.min(cssW, cssH) < 540;
     }
 
@@ -97,8 +99,12 @@ export class HUD {
         // Top-left HP bar framed by native-transparent metallic bezel
         const x = m;
         const topY = xpH + uv(9);
-        const barW = Math.min(uv(this._isPortrait ? 156 : 194), GAME_WIDTH * 0.4);
-        const hpH = uv(this._isPortrait ? 18 : 20);
+        const cssPerUnit = cssPerGameUnit(this.scene);
+        const barW = Math.min(
+            Math.max(uv(this._isPortrait ? 180 : 224), Math.ceil(132 / cssPerUnit)),
+            GAME_WIDTH * (this._isPortrait ? 0.35 : 0.34)
+        );
+        const hpH = Math.max(uv(this._isPortrait ? 22 : 24), Math.ceil(22 / cssPerUnit));
         this._hpW = barW;
         this._hpH = hpH;
 
@@ -116,7 +122,7 @@ export class HUD {
         });
 
         this.hpText = this._text(x + barW / 2, topY + hpH / 2, '', {
-            fontSize: fs(9), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+            fontSize: fs(10.5), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
             color: '#ffffff', stroke: '#05040d', strokeThickness: 2,
         }).setOrigin(0.5).setDepth(103).setScrollFactor(0);
         this.elements.push(this.hpBg, this.hpFill, hpBezel, this.hpText);
@@ -129,12 +135,12 @@ export class HUD {
         this._statY = statY;
 
         this.levelText = this._text(this._statX, this._statY, 'LV.1', {
-            fontSize: fs(11), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+            fontSize: fs(12), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
             color: '#f5f0ff', stroke: '#05040d', strokeThickness: 3,
         }).setOrigin(0, 0).setDepth(100).setScrollFactor(0);
 
         this.killText = this._text(this._statX, this._statY, 'KILL 0', {
-            fontSize: fs(11), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+            fontSize: fs(12), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
             color: '#ffd48a', stroke: '#05040d', strokeThickness: 3,
         }).setOrigin(0, 0).setDepth(100).setScrollFactor(0);
 
@@ -165,15 +171,15 @@ export class HUD {
     }
 
     _createTimer() {
-        const y = (this._xpH || uv(5)) + uv(this._isPortrait ? 18 : 20);
-        const maxW = Math.min(uv(this._isPortrait ? 104 : 124), GAME_WIDTH * 0.24);
+        const y = (this._xpH || uv(5)) + uv(this._isPortrait ? 18 : 22);
+        const maxW = Math.min(uv(this._isPortrait ? 114 : 138), GAME_WIDTH * 0.24);
         this.timerPlate = null;
         this.timerText = this._text(GAME_WIDTH / 2, y, '00:00', {
-            fontSize: fs(this._isPortrait ? 16 : 19), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+            fontSize: fs(this._isPortrait ? 17 : 20), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
             color: '#f7efd8', stroke: '#05040d', strokeThickness: 4,
             shadow: { offsetX: 0, offsetY: 2, color: '#05030d', blur: 6, fill: true },
         }).setOrigin(0.5).setDepth(100).setScrollFactor(0);
-        fitText(this.timerText, maxW, uv(28), 0.72);
+        fitText(this.timerText, maxW, uv(30), 0.72);
         this.elements.push(this.timerText);
         this._timerBottom = y + Math.max(uv(14), (this.timerText.displayHeight || uv(20)) * 0.5 + uv(4));
     }
@@ -181,7 +187,7 @@ export class HUD {
     _createDungeonBreakDisplay() {
         const y = (this._timerBottom || (this._xpH || uv(5)) + uv(36)) + uv(4);
         this.breakText = this._text(GAME_WIDTH / 2, y, '', {
-            fontSize: fs(10), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+            fontSize: fs(11.5), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
             color: SYSTEM.TEXT_RED, stroke: '#05040d', strokeThickness: 3,
         }).setOrigin(0.5, 0).setDepth(100).setScrollFactor(0);
         fitText(this.breakText, GAME_WIDTH - this._margin * 2, 0, 0.72);
@@ -193,9 +199,13 @@ export class HUD {
         this.weaponIcons = [];
         this.weaponTexts = [];
 
-        const slotSize = uv(this._isPhone ? 36 : (this._isTouch ? 40 : 38));
+        const cssPerUnit = cssPerGameUnit(this.scene);
+        const desiredSize = Math.max(uv(this._isPhone ? 38 : 42), Math.ceil(36 / cssPerUnit));
         const gap = uv(5);
         const cols = 6;
+        const minimapReserve = this._isPhone ? 0 : (this._isPortrait ? uv(72) : (this._isCompact ? uv(76) : uv(86))) + uv(16);
+        const maxSlotArea = Math.max(120, GAME_WIDTH - this._margin * 2 - minimapReserve - (cols - 1) * gap);
+        const slotSize = Math.min(desiredSize, Math.floor(maxSlotArea / cols));
         const totalW = cols * slotSize + (cols - 1) * gap;
         const startX = this._margin;
         const startY = GAME_HEIGHT - this._margin - slotSize;
@@ -220,7 +230,7 @@ export class HUD {
             icon._hudDisplaySize = Math.max(8, slotSize - uv(12));
 
             const lvText = this._text(x + slotSize - uv(3), y + slotSize - uv(2), '', {
-                fontSize: fs(9), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+                fontSize: fs(10.5), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
                 color: '#ffe08a', stroke: '#05040d', strokeThickness: 3,
             }).setOrigin(1, 1).setDepth(102).setScrollFactor(0);
 
@@ -237,7 +247,7 @@ export class HUD {
         );
         this.shadowPlate = null;
         this.shadowText = this._text(this._margin + uv(2), shadowY, '', {
-            fontSize: fs(10), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+            fontSize: fs(11.5), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
             color: '#d8beff', stroke: '#05040d', strokeThickness: 3,
         }).setOrigin(0, 0.5).setDepth(100).setScrollFactor(0);
         this.elements.push(this.shadowText);
@@ -359,9 +369,12 @@ export class HUD {
 
     _createHomeButton() {
         const m = this._margin;
-        const topY = (this._xpH || uv(5)) + uv(8);
+        const badge = getTopRightBadgeClearance();
+        const cssPerUnit = cssPerGameUnit(this.scene);
+        const minTopY = badge.active ? Math.ceil((badge.bottom + 8) / cssPerUnit) : 0;
+        const topY = Math.max((this._xpH || uv(5)) + uv(8), minTopY);
         const minTouch = this._minTouchUnits(44);
-        const size = Math.max(uv(38), minTouch);
+        const size = Math.max(uv(40), minTouch);
         const x = GAME_WIDTH - m - size;
         const panel = UIAssets.createPanel(this.scene, x, topY, size, size, {
             variant: 'button',
@@ -371,7 +384,7 @@ export class HUD {
         });
         const hit = UIAssets.createHitArea(this.scene, x, topY, size, size, 103).setScrollFactor(0);
         this.homeBtn = this._text(x + size / 2, topY + size / 2, '❚❚', {
-            fontSize: fs(12), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+            fontSize: fs(14), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
             color: '#ebe4f8', stroke: '#05040d', strokeThickness: 2,
         }).setOrigin(0.5).setDepth(100).setScrollFactor(0);
         fitText(this.homeBtn, size - uv(14), size - uv(12), 0.68);
@@ -416,7 +429,9 @@ export class HUD {
             this.hpFill._hudWidth = hpWidth;
             this.hpFill.width = hpWidth;
         }
-        this._setTextIfChanged(this.hpText, `${Math.floor(player.stats.hp)} / ${player.stats.maxHp}`);
+        if (this._setTextIfChanged(this.hpText, `${Math.floor(player.stats.hp)} / ${player.stats.maxHp}`)) {
+            fitText(this.hpText, Math.max(20, (this._hpTrackW || this._hpW) - uv(6)), Math.max(12, (this._hpH || uv(22)) - uv(4)), 0.65);
+        }
 
         let hpColor = COLORS.HP_RED;
         if (hpRatio < 0.3) hpColor = 0xff0000;
@@ -497,7 +512,7 @@ export class HUD {
                 : '';
             if (this.shadowPlate) this._setVisibleIfChanged(this.shadowPlate, count > 0);
             if (this._setTextIfChanged(this.shadowText, shadowText)) {
-                fitText(this.shadowText, Math.min(uv(108), GAME_WIDTH * 0.34), 0, 0.7);
+                fitText(this.shadowText, Math.min(uv(148), GAME_WIDTH * 0.38), 0, 0.7);
             }
         }
 
@@ -538,7 +553,9 @@ export class HUD {
             this.hpFill._hudWidth = hpWidth;
             this.hpFill.width = hpWidth;
         }
-        this._setTextIfChanged(this.hpText, `${Math.floor(player.stats.hp)} / ${player.stats.maxHp}`);
+        if (this._setTextIfChanged(this.hpText, `${Math.floor(player.stats.hp)} / ${player.stats.maxHp}`)) {
+            fitText(this.hpText, Math.max(20, (this._hpTrackW || this._hpW) - uv(6)), Math.max(12, (this._hpH || uv(22)) - uv(4)), 0.65);
+        }
 
         let hpColor = COLORS.HP_RED;
         if (hpRatio < 0.3) hpColor = 0xff0000;
@@ -604,7 +621,7 @@ export class HUD {
                     ? `SHADOW ${String(count).padStart(2, '0')}/${String(shadowArmyManager.maxSoldiers).padStart(2, '0')}`
                     : ''
             );
-            fitText(this.shadowText, Math.min(uv(108), GAME_WIDTH * 0.34), 0, 0.7);
+            fitText(this.shadowText, Math.min(uv(148), GAME_WIDTH * 0.38), 0, 0.7);
         }
 
         if (enemyManager && this.questText) {

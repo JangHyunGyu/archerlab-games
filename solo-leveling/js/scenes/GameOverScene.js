@@ -3,8 +3,8 @@ import {
     RANKS,
     SYSTEM, UI_FONT_MONO,
     fs, uv, drawSystemPanel, fitText, padText,
-} from '../utils/Constants.js';
-import { t, GAME_API_URL, GAME_ID_SHADOW } from '../utils/i18n.js';
+} from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
+import { t, GAME_API_URL, GAME_ID_SHADOW } from '../utils/i18n.js?v=20260928-locale-exports-v1&audit=20261009-v1&resp=20261210-v1';
 import { DEFAULT_CHARACTER_ID, getCharacter, getCharacterRankingGameId } from '../utils/Characters.js';
 import { UIAssets } from '../ui/UIAssets.js?v=20261127-gothic-ui-v1';
 
@@ -200,7 +200,7 @@ export class GameOverScene extends Phaser.Scene {
             layout.tagY,
             isVictory ? '[ SYSTEM · CLEAR ]' : '[ SYSTEM · FAILED ]',
             {
-                fontSize: fs(11), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+                fontSize: fs(12), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
                 color: isVictory ? SYSTEM.TEXT_GOLD : SYSTEM.TEXT_RED,
             },
         ).setOrigin(0.5).setDepth(depth), 4, 5, 3, 3);
@@ -224,7 +224,7 @@ export class GameOverScene extends Phaser.Scene {
             layout.scoreY,
             `◈ ${t('timeLabel')} ${min}:${sec}   ·   LV ${String(level).padStart(2, '0')}   ·   KILL ${kills}`,
             {
-                fontSize: fs(12), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+                fontSize: fs(13), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
                 color: SYSTEM.TEXT_CYAN,
             },
         ).setOrigin(0.5).setDepth(depth), 4, 5, 3, 3);
@@ -278,7 +278,7 @@ export class GameOverScene extends Phaser.Scene {
                 border: accent,
                 tone: isVictory ? 'gold' : 'primary',
                 primary: true,
-                labelSize: 13,
+                labelSize: 14.5,
                 labelFont: UI_FONT_DISPLAY,
                 depth,
                 onClick: () => doSubmit(),
@@ -294,7 +294,7 @@ export class GameOverScene extends Phaser.Scene {
                 labelColor: '#d9d0eb',
                 border: SYSTEM.BORDER_DIM,
                 tone: 'secondary',
-                labelSize: 13,
+                labelSize: 14.5,
                 labelFont: UI_FONT_DISPLAY,
                 depth,
                 onClick: () => doSkip(),
@@ -759,7 +759,7 @@ export class GameOverScene extends Phaser.Scene {
             layout.tagY,
             isVictory ? '[ SYSTEM · DUNGEON CLEAR ]' : '[ SYSTEM · HUNTER K.I.A. ]',
             {
-                fontSize: fs(11), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+                fontSize: fs(12), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
                 color: isVictory ? SYSTEM.TEXT_GOLD : SYSTEM.TEXT_RED,
             },
         ).setOrigin(0.5), 4, 5, 3, 3);
@@ -799,7 +799,7 @@ export class GameOverScene extends Phaser.Scene {
                 ? t('continuedRunUnranked')
                 : isVictory ? t('victorySub') : t('huntOver'),
             {
-                fontSize: fs(12), fontFamily: UI_FONT_DISPLAY, fontStyle: 'bold',
+                fontSize: fs(13), fontFamily: UI_FONT_DISPLAY, fontStyle: 'bold',
                 color: isVictory ? SYSTEM.TEXT_CYAN : SYSTEM.TEXT_MUTED,
                 letterSpacing: 0,
             },
@@ -811,8 +811,8 @@ export class GameOverScene extends Phaser.Scene {
             depth: 0,
         });
 
-        const cardLabel = padText(this.add.text(cx, layout.cardY + uv(22), 'RESULT', {
-            fontSize: fs(10), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
+        const cardLabel = padText(this.add.text(cx, layout.cardY + uv(28), 'RESULT', {
+            fontSize: fs(11.5), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
             color: isVictory ? '#ffe8ad' : '#d8beff',
             stroke: '#05030d', strokeThickness: 2,
         }).setOrigin(0.5).setDepth(2), 3, 4, 3, 3);
@@ -833,9 +833,9 @@ export class GameOverScene extends Phaser.Scene {
 
         const rows = Math.ceil(stats.length / layout.columns);
         const gridX = layout.cardX + uv(26);
-        const gridY = layout.cardY + uv(38);
+        const gridY = layout.cardY + uv(44);
         const gridW = layout.cardW - uv(52);
-        const gridH = layout.cardH - uv(56);
+        const gridH = layout.cardH - uv(62);
         const cellW = gridW / layout.columns;
         const cellH = gridH / rows;
         const statGrid = this.add.graphics();
@@ -865,7 +865,7 @@ export class GameOverScene extends Phaser.Scene {
             }
 
             const label = padText(this.add.text(textX, cellY + cellH * 0.25, '▸ ' + stat.label, {
-                fontSize: fs(layout.isShortLandscape ? 9 : 10),
+                fontSize: fs(layout.isShortLandscape ? 10 : 11.5),
                 fontFamily: UI_FONT_DISPLAY,
                 fontStyle: 'bold',
                 color: SYSTEM.TEXT_CYAN_DIM,
@@ -873,7 +873,7 @@ export class GameOverScene extends Phaser.Scene {
             fitText(label, maxTextW, cellH * 0.3, 0.58);
 
             const value = padText(this.add.text(textX, cellY + cellH * 0.64, stat.value, {
-                fontSize: fs(layout.isShortLandscape ? 16 : 17),
+                fontSize: fs(layout.isShortLandscape ? 17 : 18),
                 fontFamily: UI_FONT_MONO,
                 fontStyle: 'bold',
                 color: stat.color,

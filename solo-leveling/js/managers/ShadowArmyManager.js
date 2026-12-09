@@ -1,4 +1,4 @@
-import { COLORS, BOSS_TYPES } from '../utils/Constants.js';
+import { COLORS, BOSS_TYPES, UI_FONT_KR, UI_FONT_MONO, fs, uv, fitText, padText } from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
 import { ShadowSoldier } from '../entities/ShadowSoldier.js';
 import { SpriteFactory } from '../utils/SpriteFactory.js?v=20261120-fastload-v2';
 
@@ -334,11 +334,12 @@ export class ShadowArmyManager {
                                 if (!scene.scene.isActive()) { this._cleanupArise(); return; }
 
                                 const commandText = this._trackElement(
-                                    scene.add.text(0, 0, '"나의 병사가 되어라"', {
-                                        fontSize: '22px', fontFamily: 'Arial', fontStyle: 'bold italic',
+                                    padText(scene.add.text(0, 0, '"나의 병사가 되어라"', {
+                                        fontSize: fs(22), fontFamily: UI_FONT_KR, fontStyle: 'bold italic',
                                         color: '#d4aaff', stroke: '#0a0020', strokeThickness: 3,
-                                    }).setOrigin(0.5).setDepth(55).setScrollFactor(0).setAlpha(0)
+                                    }).setOrigin(0.5).setDepth(55).setScrollFactor(0).setAlpha(0), 4, 4, 4, 4)
                                 );
+                                fitText(commandText, scene.cameras.main.width - uv(48), 0, 0.65);
                                 commandText.setPosition(
                                     scene.cameras.main.width / 2,
                                     scene.cameras.main.height * 0.25
@@ -466,19 +467,19 @@ export class ShadowArmyManager {
 
                                         // "일어나라" text (epic entrance)
                                         const ariseText = this._trackElement(
-                                            scene.add.text(0, 0, '일어나라', {
-                                                fontSize: '80px', fontFamily: 'Arial', fontStyle: 'bold',
+                                            padText(scene.add.text(0, 0, '일어나라', {
+                                                fontSize: fs(74), fontFamily: UI_FONT_KR, fontStyle: 'bold',
                                                 color: '#b366ff', stroke: '#0a0020', strokeThickness: 8,
-                                            }).setOrigin(0.5).setDepth(56).setScrollFactor(0).setAlpha(0).setScale(0.3)
+                                            }).setOrigin(0.5).setDepth(56).setScrollFactor(0).setAlpha(0).setScale(0.3), 6, 6, 6, 6)
                                         );
                                         ariseText.setPosition(camW / 2, camH * 0.25);
                                         ariseText._screenOrient = { mode: 'anchor', ax: 0.5, ay: 0.25 };
 
                                         const ariseSubText = this._trackElement(
-                                            scene.add.text(0, 0, 'ARISE', {
-                                                fontSize: '32px', fontFamily: 'Arial', fontStyle: 'bold',
+                                            padText(scene.add.text(0, 0, 'ARISE', {
+                                                fontSize: fs(30), fontFamily: UI_FONT_MONO, fontStyle: 'bold',
                                                 color: '#7b2fff',
-                                            }).setOrigin(0.5).setDepth(55).setScrollFactor(0).setAlpha(0).setScale(1.5)
+                                            }).setOrigin(0.5).setDepth(55).setScrollFactor(0).setAlpha(0).setScale(1.5), 4, 4, 4, 4)
                                         );
                                         ariseSubText.setPosition(camW / 2, camH * 0.32);
                                         ariseSubText._screenOrient = { mode: 'anchor', ax: 0.5, ay: 0.32 };

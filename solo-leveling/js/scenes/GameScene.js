@@ -1,23 +1,23 @@
 import {
     GAME_WIDTH, GAME_HEIGHT, WORLD_SIZE,
     COLORS, PLAYER_BASE_STATS, RANKS, BOSS_SCHEDULE, BOSS_TYPES, getXpToNext,
-    SYSTEM, UI_FONT_MONO, UI_FONT_KR, fs, uv, drawSystemPanel,
-} from '../utils/Constants.js?v=20261202-elite-v1';
-import { t, GAME_API_URL, GAME_ID_SHADOW } from '../utils/i18n.js';
+    SYSTEM, UI_FONT_MONO, UI_FONT_KR, fs, uv, drawSystemPanel, fitText, padText,
+} from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
+import { t, GAME_API_URL, GAME_ID_SHADOW } from '../utils/i18n.js?v=20260928-locale-exports-v1&audit=20261009-v1&resp=20261210-v1';
 import { Player } from '../entities/Player.js?v=20261120-fastload-v2';
 import { ShadowSoldier } from '../entities/ShadowSoldier.js';
 import { EnemyManager } from '../managers/EnemyManager.js?v=20261009-orient-v1&fastload=20261120-v2&elite=20261202-v1';
 import { WeaponManager } from '../managers/WeaponManager.js?v=20261120-fastload-v2';
-import { ShadowArmyManager } from '../managers/ShadowArmyManager.js?v=20261010-arise-v1&fastload=20261120-v2';
+import { ShadowArmyManager } from '../managers/ShadowArmyManager.js?v=20261010-arise-v1&fastload=20261120-v2&resp=20261210-v1';
 import { SoundManager } from '../managers/SoundManager.js?v=20261127-sfx-sync-v1';
 import { XPOrbPool } from '../entities/XPOrb.js?v=20261009-levelup-v1';
 import { ItemDropManager } from '../entities/ItemDrop.js?v=20260928-locale-exports-v1';
-import { Boss } from '../entities/Boss.js?v=20261120-fastload-v2';
+import { Boss } from '../entities/Boss.js?v=20261120-fastload-v2&resp=20261210-v1';
 import { Enemy } from '../entities/Enemy.js?v=20261120-fastload-v2&elite=20261202-v1';
-import { HUD } from '../ui/HUD.js?v=20261009-orient-v1&audit=20261009-v1&ui=20261127-gothic-ui-v2';
-import { SystemMessage } from '../ui/SystemMessage.js?v=20261009-orient-v1&ui=20261127-gothic-ui-v2';
-import { StatusWindow } from '../ui/StatusWindow.js?v=20261009-orient-v1&audit=20261009-v1&ui=20261127-gothic-ui-v2';
-import { MobileControls } from '../ui/MobileControls.js?v=20261009-orient-v1&ui=20261127-gothic-ui-v2';
+import { HUD } from '../ui/HUD.js?v=20261009-orient-v1&audit=20261009-v1&ui=20261127-gothic-ui-v2&resp=20261210-v1';
+import { SystemMessage } from '../ui/SystemMessage.js?v=20261009-orient-v1&ui=20261127-gothic-ui-v2&resp=20261210-v1';
+import { StatusWindow } from '../ui/StatusWindow.js?v=20261009-orient-v1&audit=20261009-v1&ui=20261127-gothic-ui-v2&resp=20261210-v1';
+import { MobileControls } from '../ui/MobileControls.js?v=20261009-orient-v1&ui=20261127-gothic-ui-v2&resp=20261210-v1';
 import { UIAssets } from '../ui/UIAssets.js?v=20261127-gothic-ui-v1';
 import { DEFAULT_CHARACTER_ID, getCharacter, getCharacterRankingGameId, getCharacterWeaponKeys, getStarterWeaponKey } from '../utils/Characters.js';
 import { getGameplayDeferredBatches } from '../utils/AssetManifest.js?v=20261120-fastload-v2';
@@ -555,21 +555,23 @@ export class GameScene extends Phaser.Scene {
                 ease: 'Linear',
             });
         }
-        const title = this.add.text(cx, cy - uv(20), t('loading'), {
-            fontSize: fs(17),
+        const title = padText(this.add.text(cx, cy - uv(20), t('loading'), {
+            fontSize: fs(18),
             fontFamily: UI_FONT_KR,
             fontStyle: 'bold',
             color: '#f5efff',
             stroke: '#02040a',
             strokeThickness: 4,
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(302);
-        const label = this.add.text(cx, cy + uv(8), '[ GATE LINK · WORLD SYNC ]', {
-            fontSize: fs(9),
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(302), 3, 3, 2, 2);
+        fitText(title, w - uv(48), uv(34));
+        const label = padText(this.add.text(cx, cy + uv(8), '[ GATE LINK · WORLD SYNC ]', {
+            fontSize: fs(11.5),
             fontFamily: UI_FONT_MONO,
             color: '#d4c398',
             stroke: '#02040a',
             strokeThickness: 2,
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(302);
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(302), 2, 2, 2, 2);
+        fitText(label, w - uv(48), uv(24));
         const barW = Math.max(uv(160), w - uv(176));
         const barH = Math.max(uv(12), 12);
         const barY = cy + uv(39);
@@ -586,13 +588,14 @@ export class GameScene extends Phaser.Scene {
                 scrollFactor: 0,
             })
             : null;
-        const percent = this.add.text(cx, cy + uv(64), '000 %  ·  00 / 00', {
-            fontSize: fs(10),
+        const percent = padText(this.add.text(cx, cy + uv(64), '000 %  ·  00 / 00', {
+            fontSize: fs(11.5),
             fontFamily: UI_FONT_MONO,
             color: '#e8c266',
             stroke: '#02040a',
             strokeThickness: 2,
-        }).setOrigin(0.5).setScrollFactor(0).setDepth(302);
+        }).setOrigin(0.5).setScrollFactor(0).setDepth(302), 2, 2, 2, 2);
+        fitText(percent, w - uv(48), uv(24));
 
         this._startupOverlay = [bg, panel, innerShade, core, title, label, barBg, barFill, barFrame, percent].filter(Boolean);
         this._startupLabel = label;

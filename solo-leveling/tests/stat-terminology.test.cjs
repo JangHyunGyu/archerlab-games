@@ -9,7 +9,7 @@ const i18nSource = fs.readFileSync(path.join(root, 'js', 'utils', 'i18n.js'), 'u
 // Every consumer of the newer formatter export must bypass older module caches.
 for (const file of ['utils/inrun-locale-patches.js', 'entities/ItemDrop.js']) {
     const source = fs.readFileSync(path.join(root, 'js', file), 'utf8');
-    assert.match(source, /import \{[^}]*\btf\b[^}]*\} from '[^']*i18n\.js\?v=20260928-locale-exports-v1'/);
+    assert.match(source, /import \{[^}]*\btf\b[^}]*\} from '[^']*i18n\.js\?v=20260928-locale-exports-v1(?:&[^']*)?'/);
 }
 assert.match(i18nSource, /export function tf\(/);
 

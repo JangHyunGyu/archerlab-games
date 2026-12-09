@@ -262,28 +262,26 @@ function walkJs(dir, out = []) {
             byTarget.get(target).add(qs || '(none)');
         }
     }
-    for (const checked of [
-        path.join('scenes', 'GameScene.js'),
-        path.join('utils', 'AssetManifest.js'),
-        path.join('utils', 'SpriteFactory.js'),
-        path.join('managers', 'SoundManager.js'),
-        path.join('entities', 'Player.js'),
-        path.join('entities', 'Enemy.js'),
-        path.join('weapons', 'BasicDagger.js'),
-        path.join('managers', 'WeaponManager.js'),
-    ]) {
-        const versions = byTarget.get(checked);
+    for (const [checked, versions] of byTarget.entries()) {
         assert.ok(versions && versions.size === 1, `${checked} must not have duplicate module query-strings: ${JSON.stringify([...(versions || [])])}`);
     }
 
     // 5. No ES2020 optional chaining (?.) or nullish coalescing (??) in modified JS files
     for (const rel of [
         'js/main.js',
+        'js/utils/Constants.js',
         'js/utils/AssetManifest.js',
         'js/utils/SpriteFactory.js',
         'js/scenes/PreloadScene.js',
         'js/scenes/MenuScene.js',
         'js/scenes/GameScene.js',
+        'js/scenes/LevelUpScene.js',
+        'js/scenes/GameOverScene.js',
+        'js/ui/MenuLayout.js',
+        'js/ui/HUD.js',
+        'js/ui/StatusWindow.js',
+        'js/ui/SystemMessage.js',
+        'js/ui/MobileControls.js',
         'js/managers/EnemyManager.js',
         'js/managers/ShadowArmyManager.js',
         'js/managers/SoundManager.js',

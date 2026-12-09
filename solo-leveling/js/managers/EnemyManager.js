@@ -1,5 +1,5 @@
-import { ENEMY_TYPES, WAVE_CONFIG, GAME_WIDTH, GAME_HEIGHT, WORLD_SIZE } from '../utils/Constants.js?v=20261202-elite-v1';
-import { Enemy } from '../entities/Enemy.js?v=20261120-fastload-v2';
+import { ENEMY_TYPES, WAVE_CONFIG, GAME_WIDTH, GAME_HEIGHT, WORLD_SIZE } from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
+import { Enemy } from '../entities/Enemy.js?v=20261120-fastload-v2&elite=20261202-v1';
 import { SpriteFactory } from '../utils/SpriteFactory.js?v=20261120-fastload-v2';
 
 const MAX_RESTORED_ENEMIES = 500;

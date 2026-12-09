@@ -1,5 +1,5 @@
 import { WeaponBase } from './WeaponBase.js';
-import { WEAPONS, COLORS } from '../utils/Constants.js';
+import { WEAPONS, COLORS } from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
 
 export class ShadowSlash extends WeaponBase {
     constructor(scene, player, config = WEAPONS.shadowSlash) {

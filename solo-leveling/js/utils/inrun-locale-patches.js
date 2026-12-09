@@ -1,5 +1,5 @@
-import { LANG, t, tf, tNested } from '../utils/i18n.js?v=20260928-locale-exports-v1';
-import { SystemMessage } from '../ui/SystemMessage.js?v=20261009-orient-v1&ui=20261127-gothic-ui-v2';
+import { LANG, t, tf, tNested } from '../utils/i18n.js?v=20260928-locale-exports-v1&audit=20261009-v1&resp=20261210-v1';
+import { SystemMessage } from '../ui/SystemMessage.js?v=20261009-orient-v1&ui=20261127-gothic-ui-v2&resp=20261210-v1';
 
 function localizeToastTitle(title) {
     if (LANG === 'ko' || !title) return title;

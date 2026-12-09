@@ -1,5 +1,5 @@
-import { WEAPONS, PASSIVES } from '../utils/Constants.js';
-import { tSkill } from '../utils/i18n.js?v=20261009-audit-v1';
+import { WEAPONS, PASSIVES } from '../utils/Constants.js?v=20261202-elite-v1&resp=20261210-v1';
+import { tSkill } from '../utils/i18n.js?v=20260928-locale-exports-v1&audit=20261009-v1&resp=20261210-v1';
 import { getCharacterWeaponKeys, getStarterWeaponKey } from '../utils/Characters.js';
 
 /** Build localized level-up card choices for the current player/weapons. */
