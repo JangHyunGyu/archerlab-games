@@ -218,7 +218,7 @@
 self.__ARCHERLAB_GAME_ID__ = 'jewelria-service-worker';
 importScripts('../shared/service-worker-error-reporter.js?v=20260710-d1-v2');
 
-const CACHE_NAME = 'jewelria-20261128-audio-cache-v1-vfx-20261202';
+const CACHE_NAME = 'jewelria-20261128-audio-cache-v1-vfx-20261202-audiofix1';
 const CORE_ASSETS = [
   './',
   './index.html',
@@ -275,9 +275,11 @@ const CORE_ASSETS = [
   './assets/sounds/sfx/fail.mp3',
   './assets/sounds/sfx/button.mp3'
 ];
-const CACHE_ASSETS = [...new Set(CORE_ASSETS.map((asset) => (
-  asset.endsWith('.png') ? asset.replace(/\.png$/i, '.webp') : asset
-)))];
+const CACHE_ASSETS = [...new Set(CORE_ASSETS.map((asset) => {
+  if (asset.endsWith('.png')) return asset.replace(/\.png$/i, '.webp');
+  if (asset.startsWith('./assets/sounds/sfx/') && asset.endsWith('.mp3')) return `${asset}?v=20261127-trim-v1`;
+  return asset;
+}))];
 
 function cacheableCopy(response) {
   if (!((response === null || response === void 0 ? void 0 : response.redirected))) return response;

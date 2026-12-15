@@ -29,7 +29,7 @@ test('an ended unregistered run opened from Home or reload still shows results',
 
 test('a stuck board does not use the timeout sting', () => {
   const blocked = { status: 'ended', cleared: 3, endReason: 'blocked' as const };
-  assert.equal(endCue(blocked, true, false), null);
+  assert.equal(endCue(blocked, true, false), 'invalid');
   assert.equal(endCue({ status: 'ended', cleared: 3, endReason: 'timeout' }, true, false), 'timeout');
   assert.equal(endCue({ status: 'playing', cleared: 3 }, true, false), 'timeout');
   assert.equal(endCue({ status: 'cleared', cleared: 4 }, false, false), 'clear');

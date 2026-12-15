@@ -68,11 +68,35 @@
       this._meowAudioSrc = 'sound/stu9-cute-cat-352656.mp3?v=20261127-trim-v1';
 
       this._visibilityHandler = () => {
-        if (!document.hidden && this.enabled && this._initialized) {
+        if (document.hidden) {
+          this.stopAll();
+          try {
+            if (typeof Tone !== 'undefined' && Tone.getContext) {
+              const raw = Tone.getContext().rawContext;
+              if (raw && raw.state === 'running' && typeof raw.suspend === 'function') {
+                raw.suspend().catch(() => {});
+              }
+            }
+          } catch (_err) {}
+          return;
+        }
+        if (this.enabled && this._initialized) {
           this.ensureContext();
         }
       };
+      this._pagehideHandler = () => {
+        this.stopAll();
+        try {
+          if (typeof Tone !== 'undefined' && Tone.getContext) {
+            const raw = Tone.getContext().rawContext;
+            if (raw && raw.state === 'running' && typeof raw.suspend === 'function') {
+              raw.suspend().catch(() => {});
+            }
+          }
+        } catch (_err) {}
+      };
       document.addEventListener('visibilitychange', this._visibilityHandler);
+      window.addEventListener('pagehide', this._pagehideHandler);
     }
 
     // ── localStorage persistence ──────────────────────────────────
@@ -323,13 +347,13 @@
       if (this._meowAudio) {
         try { this._meowAudio.pause(); this._meowAudio.currentTime = 0; } catch (_err) {}
       }
-      if (!this._hasTone()) return;
+      if (!this._initialized || !this._membrane || typeof Tone === 'undefined') return;
       try {
         const now = this._now();
         // PolySynth: releaseAll, MonoSynth/Synth: triggerRelease
         const polys = [this._poly, this._bell, this._fm, this._am, this._sweep];
         for (const p of polys) { try { (((__oc0 = p === null || p === void 0 ? void 0 : p.releaseAll) === null || __oc0 === void 0 ? void 0 : __oc0.call(p, now))); } catch (_err) {} }
-        const monos = [this._membrane, this._bass, this._click];
+        const monos = [this._membrane, this._bass, this._click, this._metal, this._noise];
         for (const s of monos) { try { (((__oc1 = s === null || s === void 0 ? void 0 : s.triggerRelease) === null || __oc1 === void 0 ? void 0 : __oc1.call(s, now))); } catch (_err) {} }
       } catch (_err) {}
     }
@@ -1002,16 +1026,28 @@
       if (typeof Tone !== 'undefined') {
         Tone.Destination.mute = !this.enabled;
       }
-      if (!this.enabled && this._meowAudio) {
-        try { this._meowAudio.pause(); this._meowAudio.currentTime = 0; } catch (_err) {}
+      if (!this.enabled) {
+        this.stopAll();
+      } else {
+        this.ensureContext();
       }
       this._saveEnabled();
       return this.enabled;
     }
 
     destroy() { var __oc40, __oc41;
+      this.stopAll();
       if (this._visibilityHandler) {
         document.removeEventListener('visibilitychange', this._visibilityHandler);
+        this._visibilityHandler = null;
+      }
+      if (this._pagehideHandler) {
+        window.removeEventListener('pagehide', this._pagehideHandler);
+        this._pagehideHandler = null;
+      }
+      if (this._meowAudio) {
+        try { this._meowAudio.pause(); this._meowAudio.src = ''; } catch (_err) {}
+        this._meowAudio = null;
       }
       const synths = [this._membrane, this._bass, this._click, this._bell,
                       this._poly, this._fm, this._am, this._metal, this._sweep, this._noise];

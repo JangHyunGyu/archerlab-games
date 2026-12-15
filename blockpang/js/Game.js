@@ -201,6 +201,7 @@ class Game {
     // ── Return to title screen ──
     goToTitle() {
         this._clearPendingTimeouts();
+        if (this.sound) this.sound.stopAmbient();
         if (this.input) this.input.cancelDrag({ animate: false, restorePiece: true });
         if (this.board && typeof this.board.clearTransientOverlays === 'function') this.board.clearTransientOverlays();
         this.effects.clearTransient();

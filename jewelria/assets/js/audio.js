@@ -31,15 +31,15 @@ const DYNAMIC_SFX = new Set(['match', 'combo', 'special', 'cascade']);
 // width: 살짝 디튠된 좌우 복사본 게인(두께·공간감). sparkle: 반짝임 그레인 수.
 // crystal/sub: 해당 power, crystalMin/subMin: 발동 최소 강도 레벨.
 const SFX_RICH = {
-  swap:    { send: 0.16, width: 0.18 },
-  invalid: { send: 0.10, width: 0.10 },
-  match:   { send: 0.22, width: 0.30, sparkle: 6, sparkleAmt: 0.30, crystal: 0.55, crystalMin: 2, sub: 0.4, subMin: 3 },
+  swap:    { send: 0.16, width: 0 },
+  invalid: { send: 0.10, width: 0 },
+  match:   { send: 0.22, width: 0, sparkle: 6, sparkleAmt: 0.30, crystal: 0.55, crystalMin: 2, sub: 0.4, subMin: 3 },
   combo:   { send: 0.28, width: 0.34, sparkle: 9, sparkleAmt: 0.40, crystal: 0.7, crystalMin: 2, sub: 0.4, subMin: 4 },
   special: { send: 0.36, width: 0.42, sparkle: 16, sparkleAmt: 0.60, crystal: 0.9, crystalMin: 1, sub: 0.55, subMin: 1 },
-  cascade: { send: 0.18, width: 0.26, sparkle: 5, sparkleAmt: 0.26 },
+  cascade: { send: 0.18, width: 0, sparkle: 5, sparkleAmt: 0.26 },
   clear:   { send: 0.32, width: 0.30, sparkle: 14, sparkleAmt: 0.55, crystal: 0.7, crystalMin: 1 },
-  fail:    { send: 0.24, width: 0.18 },
-  button:  { send: 0.10, width: 0.14 }
+  fail:    { send: 0.24, width: 0 },
+  button:  { send: 0.10, width: 0 }
 };
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
@@ -211,8 +211,11 @@ export class AudioManager {
     const dyn = DYNAMIC_SFX.has(name);
     const lv = Math.max(1, Number(level) || 1);
     const gain = dyn ? Math.min(1.0, 0.72 + (lv - 1) * 0.05) : 0.9;
+    const rate = name === 'combo'
+      ? Math.pow(2, Math.min(lv - 1, 8) / 12)
+      : (name === 'match' && lv > 1 ? Math.pow(2, Math.min(lv - 1, 6) * 0.5 / 12) : 1);
     const pan = rnd(-0.28, 0.28);
-    this.playSample(name, now, { gain, send: cfg.send || 0.12, width: cfg.width || 0, pan: pan * 0.4 });
+    this.playSample(name, now, { gain, send: cfg.send || 0.12, width: cfg.width || 0, pan: pan * 0.4, rate });
     // --- 합성 sweetener 레이어(게인 낮게, 리미터가 클리핑 방지) ---
     if (cfg.sparkle) {
       const dens = Math.round(cfg.sparkle * (dyn ? (1 + (lv - 1) * 0.22) : 1));
@@ -724,10 +727,10 @@ export class AudioManager {
   }
 
   async playMusic(track) { var __oc1;
-    if (!this.ctx || !this.master || !this.enabled) return;
+    if (!this.ctx || !this.master || !this.enabled || this.ctx.state !== 'running') return;
     if ((((__oc1 = this.music) === null || __oc1 === void 0 ? void 0 : __oc1.track)) === track) return;
     const buffer = await this.loadBuffer(`music:${track}`, MUSIC_ASSETS[track]);
-    if (!buffer || !this.ctx || !this.master || !this.enabled || this.desiredMusic !== track) return;
+    if (!buffer || !this.ctx || !this.master || !this.enabled || this.ctx.state !== 'running' || this.desiredMusic !== track) return;
     const now = this.ctx.currentTime;
     this.fadeOutMusic(0.52);
     const source = this.ctx.createBufferSource();

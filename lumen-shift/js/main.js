@@ -1262,6 +1262,11 @@ class AudioDirector {
         this.wasZoneLoopPlaying = true;
         try { this.nativeZoneLoop.pause(); } catch (_err) {}
       }
+      if (this.zoneLoopPlayer && this.zoneLoopPlayer.state === "started") {
+        this.wasZoneLoopPlaying = true;
+        try { this.zoneLoopPlayer.stop(); } catch (_err) {}
+        this.rampStem("zoneSample", 0);
+      }
     } else if (allowResumeBacking) {
       this.resume(true);
       if (this.nativeBacking && this.nativeBacking.paused) {
@@ -1317,6 +1322,22 @@ class AudioDirector {
 
   startZoneLoop() { var __oc22, __oc23;
     if (this.muted) return;
+    if (this.ready && window.Tone && this.zoneLoopPlayer && this.isPlayerLoaded(this.zoneLoopPlayer)) {
+      if (this.nativeZoneLoop) {
+        try {
+          this.nativeZoneLoop.pause();
+          this.nativeZoneLoop.currentTime = 0;
+          this.nativeZoneLoop.volume = 0;
+        } catch (_err) {}
+      }
+      try {
+        if (this.zoneLoopPlayer.state !== "started") this.zoneLoopPlayer.start(window.Tone.now() + 0.01);
+        this.rampStem("zoneSample", 0.34);
+      } catch (_err) {
+        // Zone loop is decorative.
+      }
+      return;
+    }
     if (this.nativeZoneLoop) {
       try {
         this.nativeZoneLoop.loop = true;
@@ -1326,13 +1347,6 @@ class AudioDirector {
       } catch (_err) {
         // Native zone loop is decorative.
       }
-    }
-    if (!this.ready || !window.Tone || !this.zoneLoopPlayer || !this.isPlayerLoaded(this.zoneLoopPlayer)) return;
-    try {
-      if (this.zoneLoopPlayer.state !== "started") this.zoneLoopPlayer.start(window.Tone.now() + 0.01);
-      this.rampStem("zoneSample", 0.34);
-    } catch (_err) {
-      // Zone loop is decorative.
     }
   }
 
@@ -1478,18 +1492,19 @@ class AudioDirector {
 
   nextToneTime(subdivision = "16n", offset = 0.012) { var __oc45, __oc46, __oc47, __oc48;
     if (!window.Tone) return undefined;
+    let now = undefined;
     try {
-      const scheduled = (((__oc46 = (__oc45 = window.Tone.Transport) === null || __oc45 === void 0 ? void 0 : __oc45.nextSubdivision) === null || __oc46 === void 0 ? void 0 : __oc46.call(__oc45, subdivision)));
-      if (Number.isFinite(scheduled)) return scheduled;
+      now = (((__oc48 = (__oc47 = window.Tone).now) === null || __oc48 === void 0 ? void 0 : __oc48.call(__oc47)));
+    } catch (_err) {}
+    try {
+      if (this.transportClockActive && window.Tone.Transport && window.Tone.Transport.state === "started") {
+        const scheduled = (((__oc46 = (__oc45 = window.Tone.Transport) === null || __oc45 === void 0 ? void 0 : __oc45.nextSubdivision) === null || __oc46 === void 0 ? void 0 : __oc46.call(__oc45, subdivision)));
+        if (Number.isFinite(scheduled) && (!Number.isFinite(now) || scheduled > now)) return scheduled;
+      }
     } catch (_err) {
       // Fall back to a near-future absolute time when Transport is not ready.
     }
-    try {
-      const now = (((__oc48 = (__oc47 = window.Tone).now) === null || __oc48 === void 0 ? void 0 : __oc48.call(__oc47)));
-      if (Number.isFinite(now)) return now + offset;
-    } catch (_err) {
-      // Tone may exist before its clock is fully available on mobile.
-    }
+    if (Number.isFinite(now)) return now + offset;
     return undefined;
   }
 
@@ -7173,8 +7188,15 @@ class LumenShiftApp {
     this.hideAllScreens();
     this.rankOnly = false;
     this.elements.result.classList.remove("is-hidden");
-    this.audio.ui("gameOver");
-    this.audio.playStinger("gameOver", -4);
+    this.audio.stopZoneLoop();
+    const isVictory = title === "Sprint Clear" || title === "Journey Complete";
+    if (isVictory) {
+      this.audio.playSfx("chargeFull", -2);
+      this.audio.playStinger("zoneEndSuccess", -2);
+    } else {
+      this.audio.ui("gameOver");
+      this.audio.playStinger("gameOver", -4);
+    }
     this.elements.nickname.parentElement.classList.toggle("is-hidden", !(((__oc204 = MODES[snapshot.modeKey]) === null || __oc204 === void 0 ? void 0 : __oc204.ranked)) || snapshot.score <= 0);
     if (this.elements.submit) this.elements.submit.disabled = !!this.runSubmitted;
     this.elements.resultTitle.textContent = title;

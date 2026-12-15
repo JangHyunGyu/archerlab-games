@@ -21,8 +21,8 @@ export function guardToneOscillatorCleanup(tone) { var __oc0;
 
 const SFX_ASSET_VERSION = '20261127-trim-v1';
 const PRIORITY_COMBAT_SFX = [
-    'hit', 'critHit', 'kill', 'burnHit', 'playerHit',
-    'xp', 'dagger', 'daggerThrow', 'slash', 'select',
+    'hit', 'critHit', 'kill', 'playerHit',
+    'xp', 'select',
 ];
 
 const CHARACTER_SFX_CONFIG = {

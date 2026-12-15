@@ -32,6 +32,7 @@ export class SystemMessage {
             lines: Array.isArray(lines) ? lines : [lines],
             duration: options.duration || 3000,
             type: options.type || 'info', // info, warning, quest, levelup, arise
+            sound: options.sound !== false,
         };
         this.queue.push(msg);
         if (!this.isShowing) this._showNext();
@@ -208,7 +209,7 @@ export class SystemMessage {
             ease: 'Linear',
         });
 
-        if (this.scene.soundManager) {
+        if (msg.sound && this.scene.soundManager) {
             if (msg.type === 'levelup') this.scene.soundManager.play('levelup');
             else if (msg.type === 'arise') this.scene.soundManager.play('arise');
             else if (msg.type === 'warning') this.scene.soundManager.play('warning');

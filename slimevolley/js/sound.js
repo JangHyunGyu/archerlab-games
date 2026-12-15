@@ -2,7 +2,11 @@
 class SoundManager {
     constructor() {
         this.initialized = false;
-        this.muted = false;
+        try {
+            this.muted = localStorage.getItem('sv_muted') === '1';
+        } catch (_) {
+            this.muted = false;
+        }
         this.volume = 1.0;
         this.cooldowns = {};
         // MP3 풀: 동시 재생을 위해 여러 Audio 인스턴스 관리 + Web Audio AudioBuffer 캐시
@@ -129,9 +133,12 @@ class SoundManager {
                 const gain = raw.createGain();
                 source.buffer = buffer;
                 gain.gain.value = gainLevel;
-                const dest = (this.limiter && this.limiter.input) || raw.destination;
                 source.connect(gain);
-                gain.connect(dest);
+                if (typeof Tone !== 'undefined' && typeof Tone.connect === 'function' && this.limiter) {
+                    Tone.connect(gain, this.limiter);
+                } else {
+                    gain.connect(raw.destination);
+                }
                 source.onended = () => {
                     try { source.disconnect(); } catch (_) {}
                     try { gain.disconnect(); } catch (_) {}
@@ -217,13 +224,17 @@ class SoundManager {
     }
 
     updateVolume() {
-        const db = this.muted ? -Infinity : Tone.gainToDb(this.volume);
-        Tone.getDestination().volume.value = db;
+        if (this.initialized && typeof Tone !== 'undefined' && typeof Tone.getDestination === 'function') {
+            try {
+                const db = this.muted ? -Infinity : Tone.gainToDb(this.volume);
+                Tone.getDestination().volume.value = db;
+            } catch (_) {}
+        }
         // MP3 풀 볼륨도 업데이트
         for (const name in this.mp3Pools) {
             const pool = this.mp3Pools[name];
             for (const audio of pool) {
-                if (typeof audio._index === 'undefined') {
+                if (audio) {
                     audio.volume = this.muted ? 0 : this.volume;
                 }
             }
@@ -231,8 +242,32 @@ class SoundManager {
     }
 
     setMuted(muted) {
-        this.muted = muted;
+        this.muted = !!muted;
+        try {
+            localStorage.setItem('sv_muted', this.muted ? '1' : '0');
+        } catch (_) {}
         this.updateVolume();
+    }
+
+    handleVisibilityChange(hidden) {
+        const raw = this._getRawContext();
+        if (hidden) {
+            for (const name in this.mp3Pools) {
+                const pool = this.mp3Pools[name];
+                for (const audio of pool) {
+                    if (audio && typeof audio.pause === 'function') {
+                        try { audio.pause(); audio.currentTime = 0; } catch (_) {}
+                    }
+                }
+            }
+            if (raw && raw.state === 'running' && typeof raw.suspend === 'function') {
+                raw.suspend().catch(() => {});
+            }
+            return;
+        }
+        if (!this.muted && this.initialized && raw && raw.state === 'suspended' && typeof raw.resume === 'function') {
+            raw.resume().catch(() => {});
+        }
     }
 
     setVolume(vol) {
@@ -254,9 +289,9 @@ class SoundManager {
             // 젤리 뽱: 낮은음→높은음 슬라이드 + 하모닉
             const now = this._now();
             this.jumpSynth.volume.value = -20;
-            this.jumpSynth.frequency.setValueAtTime(200, now);
+            this.jumpSynth.frequency.cancelScheduledValues(now);
+            this.jumpSynth.triggerAttackRelease(200, 0.1, now);
             this.jumpSynth.frequency.exponentialRampToValueAtTime(600, now + 0.08);
-            this.jumpSynth.triggerAttackRelease('C4', 0.1, now);
             // 경쾌한 상승음
             this.jumpSweep.volume.value = -26;
             this.jumpSweep.triggerAttackRelease('E6', 0.05, now + 0.02);
@@ -380,7 +415,7 @@ class SoundManager {
             for (const name in this.mp3Pools) {
                 const pool = this.mp3Pools[name];
                 for (const audio of pool) {
-                    if (typeof audio._index === 'undefined') {
+                    if (audio) {
                         audio.pause();
                         audio.src = '';
                         audio.load();
@@ -388,6 +423,8 @@ class SoundManager {
                 }
             }
             this.mp3Pools = {};
+            if (this.sfxBuffers) this.sfxBuffers.clear();
+            if (this.sfxPending) this.sfxPending.clear();
         } catch (e) {}
         this.initialized = false;
     }

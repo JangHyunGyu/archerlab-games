@@ -1078,7 +1078,7 @@ export class GameScene extends Phaser.Scene {
         this.systemMessage.show(t('sysSystem'), [
             `${t('levelUpMsg')} Lv.${this.player.level}`,
             t('newSkill'),
-        ], { duration: 2000, type: 'levelup' });
+        ], { duration: 2000, type: 'levelup', sound: false });
 
         // Stop the live battle render before the choice screen opens.
         this._addLevelUpBlur();

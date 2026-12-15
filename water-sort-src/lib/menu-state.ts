@@ -16,13 +16,15 @@ export function stayOnBoard(showGame: boolean, run: { status: string; registered
   return showGame || !!run && run.status === 'ended' && !run.registered;
 }
 
-// A stuck board is not a timeout. The deadline sting stays for a real expiry and a late clear.
+// A stuck board is not a timeout. The deadline sting stays for a real expiry and a late clear,
+// while a blocked dead-end plays the softer invalid cue instead of staying silent.
 export function endCue(
   run: { status: string; cleared: number; endReason?: string | null } | null,
   ended: boolean,
   animating: boolean,
-): 'timeout' | 'clear' | null {
+): 'timeout' | 'invalid' | 'clear' | null {
   if (!run) return null;
+  if (ended && run.cleared < 100 && run.endReason === 'blocked') return 'invalid';
   if (ended && run.cleared < 100 && run.endReason !== 'blocked') return 'timeout';
   if (run.status === 'cleared' && !animating) return 'clear';
   return null;

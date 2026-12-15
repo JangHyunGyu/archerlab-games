@@ -2781,6 +2781,7 @@
       this.audioCtx = null;
       this.audioUnavailable = false;
       this.audioResumePromise = null;
+      this.soundEnabled = !(window.ArcherGames && window.ArcherGames.audio) || window.ArcherGames.audio.isEnabled(true);
       this.masterGain = null;
       this.sfxBuffers = new Map();
       this.sfxLoadPromises = new Map();
@@ -3866,12 +3867,18 @@
       window.addEventListener("keydown", this.boundHandleKeyDown, { passive: false });
 
       this.boundHandleVisibilityChange = () => {
-        if (document.hidden && this.mode === "playing") {
-          this.togglePause();
+        if (document.hidden) {
+          this.pauseAllAudio();
+          if (this.mode === "playing") {
+            this.togglePause();
+          }
+          return;
         }
+        this.resumeVisibleAudio();
       };
       document.addEventListener("visibilitychange", this.boundHandleVisibilityChange);
       this.boundHandlePageHide = () => {
+        this.pauseAllAudio();
         if (this.disposed || !["playing", "paused", "skill"].includes(this.mode)) return;
         // bankRun enqueues the final snapshot synchronously before any network
         // wait, so refresh/navigation keeps rewards even when disconnected.
@@ -4316,13 +4323,13 @@
           if (allowOffline && this.profileAuth && this.profileCredentialsSaved && ![400, 401, 403, 404].includes(error.status)) {
             this.profileReady = true;
             if (!quiet) {
-              this.playSfx("core", 0.5);
+              this.playSfx("denied", 0.5);
               this.showToast(SchoolI18n.t("toast.offlineRewards"), COLORS.gold);
             }
             return this.meta;
           }
           if (!quiet) {
-            this.playSfx("core", 0.65);
+            this.playSfx("denied", 0.65);
             this.showToast(SchoolI18n.t(error.storageUnavailable ? "toast.profileSaveFail" : "toast.profileFail"), COLORS.red);
           }
           throw error;
@@ -4460,7 +4467,7 @@
     }
 
     unlockAudio() {
-      if (this.audioUnavailable) {
+      if (!this.soundEnabled || this.audioUnavailable) {
         return null;
       }
       const AudioContext = window.AudioContext || window.webkitAudioContext;
@@ -4518,15 +4525,12 @@
           return Promise.resolve();
         }
         this.audioResumePromise = resumePromise
-          .catch(() => {
-            this.disableCustomAudio();
-          })
+          .catch(() => {})
           .finally(() => {
             this.audioResumePromise = null;
           });
         return this.audioResumePromise;
       } catch (error) {
-        this.disableCustomAudio();
         return Promise.resolve();
       }
     }
@@ -4636,6 +4640,12 @@
     }
 
     startBgm(name) { var __oc43;
+      if (!this.soundEnabled || (typeof document !== "undefined" && document.hidden)) {
+        return;
+      }
+      if (name === "game" && this.mode === "paused") {
+        return;
+      }
       this.ensureBgmTracks();
       const next = (((__oc43 = this.bgmTracks) === null || __oc43 === void 0 ? void 0 : __oc43[name]));
       if (!next) {
@@ -4664,6 +4674,9 @@
     }
 
     startZombieAmbient() { var __oc44;
+      if (!this.soundEnabled || (typeof document !== "undefined" && document.hidden) || this.mode === "paused") {
+        return;
+      }
       this.ensureAmbientTracks();
       const track = (((__oc44 = this.ambientTracks) === null || __oc44 === void 0 ? void 0 : __oc44.zombie));
       if (!track) {
@@ -4690,6 +4703,70 @@
       } catch (error) {
         // Some browsers can reject seeking while metadata is still loading.
       }
+    }
+
+    pauseAllAudio() {
+      if (this.bgmTracks) {
+        Object.values(this.bgmTracks).forEach((track) => {
+          try { if (track && typeof track.pause === "function") track.pause(); } catch (_err) {}
+        });
+      }
+      if (this.ambientTracks) {
+        Object.values(this.ambientTracks).forEach((track) => {
+          try { if (track && typeof track.pause === "function") track.pause(); } catch (_err) {}
+        });
+      }
+      if (this.audioCtx && this.audioCtx.state === "running" && typeof this.audioCtx.suspend === "function") {
+        this.audioCtx.suspend().catch(() => {});
+      }
+    }
+
+    resumeVisibleAudio() {
+      if (!this.soundEnabled || (typeof document !== "undefined" && document.hidden)) {
+        return;
+      }
+      if (this.audioCtx && this.audioCtx.state === "suspended" && typeof this.audioCtx.resume === "function") {
+        this.audioCtx.resume().catch(() => {});
+      }
+      if (this.mode === "playing" || this.mode === "skill") {
+        this.startBgm("game");
+      } else if (this.mode === "menu" || this.mode === "shop" || this.mode === "gameover") {
+        this.startBgm("menu");
+      }
+    }
+
+    toggleSound() {
+      this.soundEnabled = !this.soundEnabled;
+      if (window.ArcherGames && window.ArcherGames.audio && typeof window.ArcherGames.audio.setEnabled === "function") {
+        window.ArcherGames.audio.setEnabled(this.soundEnabled);
+      }
+      if (this.masterGain && this.audioCtx) {
+        try {
+          this.masterGain.gain.value = this.soundEnabled ? SFX_MASTER_VOLUME : 0;
+        } catch (_err) {}
+      }
+      if (!this.soundEnabled) {
+        this.pauseAllAudio();
+        if (this.activeSampleSfx) {
+          this.activeSampleSfx.forEach((src) => {
+            try { src.stop(); } catch (_err) {}
+          });
+        }
+        if (this.activeFallbackSfx) {
+          this.activeFallbackSfx.forEach((track) => {
+            try { track.pause(); track.currentTime = 0; } catch (_err) {}
+          });
+        }
+      } else {
+        this.unlockAudio();
+        if (this.mode === "paused") {
+          // Stay paused without starting combat BGM until resume
+        } else {
+          this.resumeVisibleAudio();
+        }
+        this.playSfx("button", 0.75);
+      }
+      return this.soundEnabled;
     }
 
     playSampleSfx(name, intensity = 1) {
@@ -4858,6 +4935,9 @@
     }
 
     playSfx(name, intensity = 1) {
+      if (!this.soundEnabled) {
+        return;
+      }
       const ctx = this.unlockAudio();
       const minGap = {
         hit: 0.045,
@@ -4872,6 +4952,7 @@
         shop_open: 0.2,
         upgrade_maxed: 0.2,
         core: 0.16,
+        denied: 0.16,
         pistol: 0.065,
         rifle: 0.032,
         sniper: 0.08,
@@ -4905,7 +4986,7 @@
     }
 
     playSfxForDuration(name, duration, intensity = 1) {
-      if (duration <= 0) {
+      if (!this.soundEnabled || duration <= 0) {
         return;
       }
       const ctx = this.unlockAudio();
@@ -6262,6 +6343,18 @@
       subtitle.setShadow(0, 3, "#000000", 7, true, true);
       items.push(subtitle);
 
+      const soundToggleButton = this.addTacticalMenuButton(270, 654, 156, 36, SchoolI18n.t(this.soundEnabled ? "menu.soundOn" : "menu.soundOff"), 530, () => {
+        const on = this.toggleSound();
+        if (soundToggleButton && soundToggleButton.label) {
+          soundToggleButton.label.setText(SchoolI18n.t(on ? "menu.soundOn" : "menu.soundOff"));
+        }
+      }, this.soundEnabled ? COLORS.green : COLORS.red, {
+        compact: true,
+        fontSize: 13,
+        hitHeight: 54,
+        surfaceAlpha: 0.92,
+        shadowAlpha: 0.32
+      });
       const creditPanel = this.addCommandPanel(270, 706, 210, 38, 526, COLORS.gold, {
         surface: "header",
         surfaceAlpha: 0.94,
@@ -6312,6 +6405,7 @@
       if (offlineBadgeItems.length) this.animateOverlayEntrance(offlineBadgeItems, 90, 10, 320);
       this.animateOverlayEntrance([title], 120, 18, 400);
       this.animateOverlayEntrance([subtitle], 180, 14, 360);
+      this.animateOverlayEntrance(Object.values(soundToggleButton), 220, 14, 340);
       this.animateOverlayEntrance([...creditPanel.objects, creditLabel, creditValue], 250, 18, 360);
       this.animateOverlayEntrance(Object.values(startButton), 310, 22, 400);
       this.animateOverlayEntrance(Object.values(rankingButton), 380, 18, 360);
@@ -6468,7 +6562,7 @@
       }
       const cost = getShopUpgradeCost(level);
       if (this.meta.coins < cost) {
-        this.playSfx("core", 0.65);
+        this.playSfx("denied", 0.65);
         this.showToast(SchoolI18n.t("toast.noCoins"), COLORS.red);
         return;
       }
@@ -6483,7 +6577,7 @@
       } catch (error) {
         if (this.disposed || this.shopUI !== shopUI || this.mode !== "shop") return;
         this.clearShopActionLoading();
-        this.playSfx("core", 0.65);
+        this.playSfx("denied", 0.65);
         this.showToast(SchoolI18n.t("toast.buyFail"), COLORS.red);
         this.ensureServerProfile({ force: true, quiet: true }).then(() => {
           if (!this.disposed && this.shopUI === shopUI && this.mode === "shop") {
@@ -6525,7 +6619,7 @@
       this.clearShopActionLoading();
       const refund = this.getShopResetRefund();
       if (refund <= 0) {
-        this.playSfx("core", 0.65);
+        this.playSfx("denied", 0.65);
         this.showShopResetNoticeLayer();
         return;
       }
@@ -6544,7 +6638,7 @@
       } catch (error) {
         if (this.disposed || this.shopUI !== shopUI || this.mode !== "shop") return;
         this.clearShopActionLoading();
-        this.playSfx("core", 0.65);
+        this.playSfx("denied", 0.65);
         this.showToast(SchoolI18n.t("toast.resetFail"), COLORS.red);
         this.ensureServerProfile({ force: true, quiet: true }).then(() => {
           if (!this.disposed && this.shopUI === shopUI && this.mode === "shop") {
@@ -6702,7 +6796,7 @@
           return Math.max(0, Math.floor(Number((((__oc86 = result.run_coins) !== null && __oc86 !== void 0 ? __oc86 : result.earned_coins))) || 0));
         } catch (error) {
           if (!this.disposed) {
-            this.playSfx("core", 0.65);
+            this.playSfx("denied", 0.65);
             this.showToast(SchoolI18n.t("toast.rewardFail"), COLORS.red);
           }
           return 0;
@@ -6881,6 +6975,7 @@
     togglePause() {
       if (this.mode === "playing") {
         this.mode = "paused";
+        this.pauseAllAudio();
         announceGameStatus(SchoolI18n.t("run.a11yPause", { stage: this.stage, wave: this.level, hp: Math.round(this.coreHp) }));
         if (this.ui.pauseText) {
           this.ui.pauseText.setText("▶");
@@ -6893,6 +6988,7 @@
         }
         this.clearOverlay();
         this.mode = "playing";
+        this.resumeVisibleAudio();
         announceGameStatus(SchoolI18n.t("run.a11yResume"));
         if (this.ui.pauseText) {
           this.ui.pauseText.setText("Ⅱ");
@@ -6973,17 +7069,17 @@
         .setDepth(527);
       items.push(coreTitle, coreValue, coreTrack, coreFill);
 
-      const speedPanel = this.addCommandPanel(270, 540, 400, 54, 525, COLORS.blue, {
+      const speedPanel = this.addCommandPanel(167, 540, 194, 54, 525, COLORS.blue, {
         alpha: 0.94,
         surface: "button"
       });
-      const speedLabel = this.add.text(92, 540, SchoolI18n.t("pause.speed"), {
+      const speedLabel = this.add.text(84, 540, SchoolI18n.t("pause.speed"), {
         resolution: 2, fontFamily: "Pretendard Variable, Arial, sans-serif",
         fontSize: 13,
         fontStyle: "800",
         color: "#c6c4b5"
       }).setOrigin(0, 0.5).setDepth(526);
-      this.ui.pauseSpeedValue = this.add.text(448, 540, formatGameSpeedLabel(this.speedMultiplier), {
+      this.ui.pauseSpeedValue = this.add.text(250, 540, formatGameSpeedLabel(this.speedMultiplier), {
         resolution: 2, fontFamily: "Arial, sans-serif",
         fontSize: 18,
         fontStyle: "800",
@@ -6991,7 +7087,7 @@
         stroke: "#030607",
         strokeThickness: 1
       }).setOrigin(1, 0.5).setDepth(526);
-      const speedHit = this.add.rectangle(270, 540, 400, 58, 0xeee6d2, 0)
+      const speedHit = this.add.rectangle(167, 540, 194, 58, 0xeee6d2, 0)
         .setDepth(527)
         .setInteractive({ useHandCursor: true });
       speedHit.on("pointerdown", () => { var __oc87;
@@ -6999,6 +7095,36 @@
         (((__oc87 = this.ui.pauseSpeedValue) === null || __oc87 === void 0 ? void 0 : __oc87.setText(formatGameSpeedLabel(this.speedMultiplier))));
       });
       items.push(speedLabel, this.ui.pauseSpeedValue, speedHit);
+
+      const soundPanel = this.addCommandPanel(373, 540, 194, 54, 525, this.soundEnabled ? COLORS.green : COLORS.red, {
+        alpha: 0.94,
+        surface: "button"
+      });
+      const soundLabel = this.add.text(290, 540, SchoolI18n.t("pause.sound"), {
+        resolution: 2, fontFamily: "Pretendard Variable, Arial, sans-serif",
+        fontSize: 13,
+        fontStyle: "800",
+        color: "#c6c4b5"
+      }).setOrigin(0, 0.5).setDepth(526);
+      this.ui.pauseSoundValue = this.add.text(456, 540, this.soundEnabled ? "ON" : "OFF", {
+        resolution: 2, fontFamily: "Arial, sans-serif",
+        fontSize: 17,
+        fontStyle: "800",
+        color: this.soundEnabled ? "#8ee6a8" : "#ff9b94",
+        stroke: "#030607",
+        strokeThickness: 1
+      }).setOrigin(1, 0.5).setDepth(526);
+      const soundHit = this.add.rectangle(373, 540, 194, 58, 0xeee6d2, 0)
+        .setDepth(527)
+        .setInteractive({ useHandCursor: true });
+      soundHit.on("pointerdown", () => {
+        const on = this.toggleSound();
+        if (this.ui.pauseSoundValue) {
+          this.ui.pauseSoundValue.setText(on ? "ON" : "OFF");
+          this.ui.pauseSoundValue.setColor(on ? "#8ee6a8" : "#ff9b94");
+        }
+      });
+      items.push(soundLabel, this.ui.pauseSoundValue, soundHit);
 
       const resume = this.addTacticalMenuButton(270, 636, 382, 72, SchoolI18n.t("pause.resume"), 530, () => this.togglePause(), COLORS.gold, {
         primary: true,
@@ -7017,6 +7143,9 @@
         ...speedPanel.objects,
         speedLabel,
         this.ui.pauseSpeedValue,
+        ...soundPanel.objects,
+        soundLabel,
+        this.ui.pauseSoundValue,
         ...Object.values(resume),
         ...Object.values(exit)
       ], 40, 18, 360);
@@ -10942,7 +11071,7 @@ turret && !(((__oc90 = turret.container) === null || __oc90 === void 0 ? void 0 
       }
       const cost = this.getSkillRerollCost();
       if (this.coins < cost) {
-        this.playSfx("core", 0.65);
+        this.playSfx("denied", 0.65);
         this.showToast(SchoolI18n.t("toast.noCoins"), COLORS.red);
         return;
       }

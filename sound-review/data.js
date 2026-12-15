@@ -1,12 +1,18 @@
 window.SOUND_REVIEW_DATA = {
-  "generatedAt": "2026-12-15 13:00 KST",
+  "generatedAt": "2026-12-15 17:27 KST",
+  "version": "20261215-vol-v2",
   "summary": {
     "totalGames": 11,
     "totalItems": 90,
     "bgmCount": 10,
     "sfxCount": 80,
     "modifyCount": 70,
-    "addCount": 20
+    "addCount": 20,
+    "loudnessMatched": true,
+    "sfxBeforeMedianDb": -15.6,
+    "sfxAfterMedianDb": -15.9,
+    "bgmAfterMedianDb": -13.5,
+    "codeBugsFixedCount": 11
   },
   "games": [
     {
@@ -89,8 +95,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeSynthId": "bp_ambient",
       "beforeNote": "Tone.js AM신스 C3 단음 (-32dB, 4초 간격)",
       "afterNote": "30초 스타일리시 네온 퍼즐 BGM 루프",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035446_0b41bde3-b377-40ff-bad6-3d3c9bbf81c3.mp3",
-      "afterBytes": 480697
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/13483cb2-e2bf-45d7-9dc1-1a6a47b9ec44.mp3",
+      "afterDb": -13.3,
+      "gainDb": -1.1,
+      "afterBytes": 722276
     },
     {
       "id": "BP-02",
@@ -104,9 +112,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../blockpang/sounds/pickup.wav",
       "beforeNote": "기존 pickup.wav (gen_sounds.js 수학 합성)",
       "afterNote": "깔끔한 아크릴 블럭 집기 톡 소리",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035449_3fddb346-6427-43df-982d-c8e0cd1aa586.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/9f513c74-5284-4360-8d9e-8cc16e778c54.mp3",
+      "beforeDb": -13.7,
+      "afterDb": -19.0,
+      "gainDb": 46.9,
       "beforeBytes": 19448,
-      "afterBytes": 29782
+      "afterBytes": 25747
     },
     {
       "id": "BP-03",
@@ -120,9 +131,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../blockpang/sounds/place.wav",
       "beforeNote": "기존 place.wav (수학 합성)",
       "afterNote": "자석처럼 착 붙는 로우펀치+클릭감",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035449_cd07bdf3-a4e8-4aeb-ab16-985aa0ab63e8.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/fa9d580d-769c-4774-9272-4c0ad491e01b.mp3",
+      "beforeDb": -12.3,
+      "afterDb": -13.2,
+      "gainDb": 38.2,
       "beforeBytes": 22094,
-      "afterBytes": 28371
+      "afterBytes": 25747
     },
     {
       "id": "BP-04",
@@ -136,9 +150,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../blockpang/sounds/clear_single.wav",
       "beforeNote": "기존 clear_single.wav (수학 합성)",
       "afterNote": "크리스탈 파쇄 + 상승 차임 버스트",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035449_dc8d164f-56ef-476d-88cf-b4a8d93fb9e0.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/d18542aa-9708-4da0-8bb0-63fa40201503.mp3",
+      "beforeDb": -15.3,
+      "afterDb": -15.5,
+      "gainDb": 50.0,
       "beforeBytes": 44144,
-      "afterBytes": 37601
+      "afterBytes": 37659
     },
     {
       "id": "BP-05",
@@ -152,9 +169,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../blockpang/sounds/clear_quad.wav",
       "beforeNote": "기존 clear_quad.wav (수학 합성)",
       "afterNote": "풍부한 다중 라인 크리스탈 연쇄 폭발음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035449_875c5c4c-7e00-47e1-bfa7-905227ffa897.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/e391f450-00d7-457c-9a2e-309b69ea4020.mp3",
+      "beforeDb": -8.5,
+      "afterDb": -11.5,
+      "gainDb": 42.7,
       "beforeBytes": 88244,
-      "afterBytes": 53576
+      "afterBytes": 53959
     },
     {
       "id": "BP-06",
@@ -168,9 +188,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../blockpang/sounds/combo_hit.wav",
       "beforeNote": "기존 combo_hit.wav (수학 합성)",
       "afterNote": "고조되는 크리스탈 퍼커션 콤보 타격",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035449_445f34d6-25fa-47c7-9b6e-817b4a14d008.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/514ee37d-a2a3-4c44-a1dc-1547dafbec8e.mp3",
+      "beforeDb": -12.1,
+      "afterDb": -12.3,
+      "gainDb": 3.9,
       "beforeBytes": 35324,
-      "afterBytes": 36296
+      "afterBytes": 35778
     },
     {
       "id": "BP-07",
@@ -183,8 +206,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 음원 없음 (무음)",
       "afterNote": "가볍게 3연속 스르륵 깔리는 카드/블럭 리필음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035532_65a97db2-dd85-43e5-b7c8-aa36da681212.mp3",
-      "afterBytes": 35462
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/d8b5ed44-99fa-4017-8083-d18e51211355.mp3",
+      "afterDb": -12.7,
+      "gainDb": 21.3,
+      "afterBytes": 30763
     },
     {
       "id": "BP-08",
@@ -197,8 +222,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 음원 없음 (게임오버음만 재생)",
       "afterNote": "화려한 아케이드 신기록 축하 징글",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035532_5132a846-870f-4b98-a3ff-7064e1c439b6.mp3",
-      "afterBytes": 55542
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/0062158f-11d0-40cf-b813-a78f37235520.mp3",
+      "afterDb": -12.3,
+      "gainDb": 30.7,
+      "afterBytes": 59602
     },
     {
       "id": "CT-01",
@@ -211,8 +238,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 BGM 없음 (무음)",
       "afterNote": "어쿠스틱 기타·실로폰 기반의 포근한 30초 BGM 루프",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035446_d169d8ea-1f40-49d5-bd45-4b340bd874cc.mp3",
-      "afterBytes": 480697
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/7c81b277-bc2f-435f-92bc-4cd54ccd3c71.mp3",
+      "afterDb": -13.5,
+      "gainDb": 2.7,
+      "afterBytes": 722276
     },
     {
       "id": "CT-02",
@@ -226,9 +255,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../cat-tower/sound/stu9-cute-cat-352656.mp3",
       "beforeNote": "기존 Pixabay 고양이 소리 (코드 버그로 실제 재생 안됨)",
       "afterNote": "선명하고 사랑스러운 아기 고양이 짧은 야옹",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035449_1aef7a46-e469-4ab5-a84c-2343a57320dc.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/b83b2417-4eaa-4815-acdc-d457f83f2c6c.mp3",
+      "beforeDb": -18.0,
+      "afterDb": -17.4,
+      "gainDb": 39.7,
       "beforeBytes": 14253,
-      "afterBytes": 37028
+      "afterBytes": 37659
     },
     {
       "id": "CT-03",
@@ -241,8 +273,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 인게임 고양이 울음소리 없음",
       "afterNote": "성묘 야옹 + 기분 좋은 그르렁(Purr) 트릴",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035449_fe687ed9-20bf-4670-a389-9e482e269360.mp3",
-      "afterBytes": 43025
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/f0a4a59e-ab8f-4e25-8bb8-eaed6966354d.mp3",
+      "afterDb": -15.5,
+      "gainDb": 26.9,
+      "afterBytes": 8820
     },
     {
       "id": "CT-04",
@@ -256,8 +290,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeSynthId": "ct_drop",
       "beforeNote": "Tone.js MembraneSynth + 노이즈 합성",
       "afterNote": "폭신하고 말랑한 쿠션 착지 뽕 소리",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035532_f38aafe7-0d29-448f-acbc-671ed3938129.mp3",
-      "afterBytes": 28110
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/65d42790-432d-4053-9b26-e63b85943d1b.mp3",
+      "afterDb": -15.5,
+      "gainDb": 17.9,
+      "afterBytes": 20105
     },
     {
       "id": "CT-05",
@@ -271,8 +307,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeSynthId": "ct_merge",
       "beforeNote": "Tone.js Bell/PolySynth 합성",
       "afterNote": "말랑한 머지 팝 + 귀여운 목방울 딸랑",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035449_3713589a-73b2-4c5b-85a4-4fda653e255a.mp3",
-      "afterBytes": 36689
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/f84a4a35-85da-4dd1-a835-aa26d0f3d239.mp3",
+      "afterDb": -16.7,
+      "gainDb": 49.9,
+      "afterBytes": 37659
     },
     {
       "id": "CT-06",
@@ -285,8 +323,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 음원 없음 (playDanger 미호출)",
       "afterNote": "경쾌하면서도 긴장감 있는 마림바 2음 경고 펄스",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035532_8e6affc8-f9ee-4a78-b72b-e78ba5491057.mp3",
-      "afterBytes": 43125
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/b585cc04-6b94-4a27-9b71-21c0ad153b07.mp3",
+      "afterDb": -16.2,
+      "gainDb": 35.6,
+      "afterBytes": 49571
     },
     {
       "id": "CT-07",
@@ -300,8 +340,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeSynthId": "ct_gameover",
       "beforeNote": "Tone.js 저음 공포/SF 드론 합성 (blockpang 복제)",
       "afterNote": "귀여운 하강 피치카토 + 아쉬운 아기 고양이 한숨",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035532_cba7c68b-5128-4692-96a5-9c1f52a5ac32.mp3",
-      "afterBytes": 51885
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/722b5fe5-3206-4238-a0ff-8ee0a5e17f81.mp3",
+      "afterDb": -15.5,
+      "gainDb": 24.2,
+      "afterBytes": 42674
     },
     {
       "id": "JP-01",
@@ -314,8 +356,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 BGM 없음 (무음)",
       "afterNote": "발랄한 칼림바·신스벨 30초 캔디 퍼즐 BGM 루프",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035446_5f07e675-3322-48fa-83b6-03fd1775a960.mp3",
-      "afterBytes": 480697
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/d19dfa2d-2d4d-44b0-86e2-09349ce85638.mp3",
+      "afterDb": -13.3,
+      "gainDb": -3.5,
+      "afterBytes": 722276
     },
     {
       "id": "JP-02",
@@ -329,9 +373,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../jelly-pang-2048/assets/sounds/jelly-slide.mp3",
       "beforeNote": "기존 jelly-slide.mp3 (주얼리아 swap.mp3 복제)",
       "afterNote": "촉촉하고 탱글하게 미끄러지는 젤리 글라이드",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035532_0327688c-33d5-42ae-8bbc-3a9fb3ae43d4.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/7451907f-8ea7-4073-8aa9-2d28677a2635.mp3",
+      "beforeDb": -14.3,
+      "afterDb": -15.2,
+      "gainDb": 42.9,
       "beforeBytes": 6312,
-      "afterBytes": 31190
+      "afterBytes": 25747
     },
     {
       "id": "JP-03",
@@ -345,9 +392,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../jelly-pang-2048/assets/sounds/jelly-bump.mp3",
       "beforeNote": "기존 jelly-bump.mp3 (주얼리아 invalid.mp3 복제)",
       "afterNote": "고무 젤리가 벽에 통 부딪히는 탄성 튕김음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035532_1d61c6b1-92cb-4daf-8604-34b482c63a93.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/383bde52-78a7-4357-8066-5dda1c3b9f83.mp3",
+      "beforeDb": -17.8,
+      "afterDb": -16.8,
+      "gainDb": 9.6,
       "beforeBytes": 8820,
-      "afterBytes": 29833
+      "afterBytes": 22612
     },
     {
       "id": "JP-04",
@@ -361,9 +411,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../jelly-pang-2048/assets/sounds/jelly-start.mp3",
       "beforeNote": "기존 jelly-start.mp3 (주얼리아 button.mp3 복제)",
       "afterNote": "말랑하게 톡 터지는 젤리 UI 버튼 클릭음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035555_ff6d7223-a217-46c3-b9d8-66892cdcd033.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/fa90ed6b-f596-4c8d-9c25-b820ccf48285.mp3",
+      "beforeDb": -16.6,
+      "afterDb": -20.2,
+      "gainDb": 45.7,
       "beforeBytes": 4640,
-      "afterBytes": 28475
+      "afterBytes": 25747
     },
     {
       "id": "JP-05",
@@ -376,8 +429,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 음원 없음 (무음)",
       "afterNote": "작고 귀여운 물방울 젤리 스폰 블룹음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035555_31ee6b20-ee41-47e1-9132-bdbf7270c16b.mp3",
-      "afterBytes": 35427
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/a5075e7b-8953-47f0-a5d1-0484df13393c.mp3",
+      "afterDb": -15.6,
+      "gainDb": 32.1,
+      "afterBytes": 20105
     },
     {
       "id": "JP-06",
@@ -391,9 +446,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../jelly-pang-2048/assets/sounds/jelly-win.mp3",
       "beforeNote": "기존 jelly-win.mp3 (주얼리아 special.mp3 복제)",
       "afterNote": "달콤한 버블 팡파레 + 상승 차임 승리음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035555_756974be-5775-4220-83e0-3e0a3b784c76.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/df421003-6d62-49a7-8980-f80f739230ef.mp3",
+      "beforeDb": -10.7,
+      "afterDb": -15.0,
+      "gainDb": 53.9,
       "beforeBytes": 26374,
-      "afterBytes": 53143
+      "afterBytes": 61483
     },
     {
       "id": "JP-07",
@@ -407,9 +465,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../jelly-pang-2048/assets/sounds/jelly-gameover.mp3",
       "beforeNote": "기존 jelly-gameover.mp3 (주얼리아 fail.mp3 복제)",
       "afterNote": "말랑하게 김 빠지며 주저앉는 귀여운 실패음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035555_b2172603-0620-4ab0-87f4-38ad3fb947cb.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/0c9a8991-ae7f-4eb4-a880-31f8b56f2196.mp3",
+      "beforeDb": -12.0,
+      "afterDb": -12.0,
+      "gainDb": 0.5,
       "beforeBytes": 18851,
-      "afterBytes": 45630
+      "afterBytes": 47690
     },
     {
       "id": "JP-08",
@@ -423,9 +484,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../jelly-pang-2048/assets/sounds/jelly-rank-open.mp3",
       "beforeNote": "기존 jelly-rank-open.mp3 (주얼리아 clear.mp3 복제)",
       "afterNote": "가볍고 산뜻한 캔디 UI 모달 2음 알림",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035555_8f524e5f-1d4f-47cd-b35a-c2205e5c1fad.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/0d87ccd9-2b56-4d8a-b7c6-768d8600fd48.mp3",
+      "beforeDb": -15.4,
+      "afterDb": -15.9,
+      "gainDb": 24.8,
       "beforeBytes": 39331,
-      "afterBytes": 35750
+      "afterBytes": 8820
     },
     {
       "id": "JW-01",
@@ -439,9 +503,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../jewelria/assets/sounds/sfx/match.mp3",
       "beforeNote": "기존 match.mp3 (24kHz 저대역)",
       "afterNote": "선명한 44.1kHz 다이아몬드 차임 매치음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035555_ac054ea3-bbe0-4cb3-a5db-82643279da63.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/ba771158-901d-4001-82dc-f07c6a8ee2e3.mp3",
+      "beforeDb": -22.8,
+      "afterDb": -17.0,
+      "gainDb": 27.7,
       "beforeBytes": 8876,
-      "afterBytes": 37288
+      "afterBytes": 35778
     },
     {
       "id": "JW-02",
@@ -455,9 +522,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../jewelria/assets/sounds/sfx/clear.mp3",
       "beforeNote": "기존 clear.mp3 (타 게임 5곳과 동일)",
       "afterNote": "우아한 판타지 하프 글리산도 + 크리스탈 종결 화음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035555_0a566d74-dd27-4951-9696-352a7c6c23f4.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/ee61a1af-47ec-41e1-9af0-810e2ef8ee01.mp3",
+      "beforeDb": -15.4,
+      "afterDb": -15.4,
+      "gainDb": 13.7,
       "beforeBytes": 39331,
-      "afterBytes": 57936
+      "afterBytes": 72141
     },
     {
       "id": "JW-03",
@@ -470,8 +540,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 음원 없음 (무음)",
       "afterNote": "섬세한 다면체 보석 터치 유리 딸깍음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035555_bb83cf5e-8fc1-4d91-8773-3f68cd3a7e4e.mp3",
-      "afterBytes": 28762
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/ba2de737-bfe5-4e9d-b0c5-65ed02cbae5a.mp3",
+      "afterDb": -16.9,
+      "gainDb": 44.5,
+      "afterBytes": 25747
     },
     {
       "id": "JW-04",
@@ -484,8 +556,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 음원 없음 (발동 시만 재생)",
       "afterNote": "신비롭게 반짝이며 마법 보석이 탄생하는 상승음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035614_080178cb-5b54-4b78-aa25-5f7bdc7af5f7.mp3",
-      "afterBytes": 58257
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/29664978-c0d2-4ad7-a271-22e50f6a338d.mp3",
+      "afterDb": -15.5,
+      "gainDb": 17.2,
+      "afterBytes": 29509
     },
     {
       "id": "JW-05",
@@ -498,8 +572,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 음원 없음 (무음)",
       "afterNote": "보석들이 보드 위에서 회오리치며 섞이는 차임음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035614_88e89533-bf4a-4791-bb0f-e9b66cd44a18.mp3",
-      "afterBytes": 60221
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/e36e6e28-0cd2-4e8d-bc8c-179fe8e53e3c.mp3",
+      "afterDb": -16.5,
+      "gainDb": 35.7,
+      "afterBytes": 25120
     },
     {
       "id": "JW-06",
@@ -512,8 +588,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 음원 없음 (무음)",
       "afterNote": "명료한 크리스탈 시계 메트로놈 틱",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035457_a567d43e-34e0-4a38-af58-0b69ad5bd4fb.mp3",
-      "afterBytes": 29388
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/6a859451-67d7-4ebb-9c61-cf380158c88e.mp3",
+      "afterDb": -19.2,
+      "gainDb": 37.7,
+      "afterBytes": 25747
     },
     {
       "id": "LS-01",
@@ -527,9 +605,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../lumen-shift/assets/audio/sfx/line-clear-1.mp3",
       "beforeNote": "기존 line-clear-1.mp3 (블럭팡 clear_single 복제)",
       "afterNote": "테트리스 이펙트 감성의 영롱한 신스 글래스 코드",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035455_04fb6cef-11df-4995-b3ee-84389a57c8a8.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/4a241e37-ab76-4d4f-8268-8cb04c53dad9.mp3",
+      "beforeDb": -15.5,
+      "afterDb": -15.5,
+      "gainDb": 7.2,
       "beforeBytes": 13836,
-      "afterBytes": 43962
+      "afterBytes": 48317
     },
     {
       "id": "LS-02",
@@ -543,9 +624,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../lumen-shift/assets/audio/sfx/line-clear-4.mp3",
       "beforeNote": "기존 line-clear-4.mp3 (블럭팡 clear_quad 복제)",
       "afterNote": "웅장한 서브 드롭 + 오로라 크리스탈 하모닉 버스트",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035614_58164df2-885d-4ed1-b43c-0e1f7c7836b0.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/a74b4ac9-1cf8-4cd7-aacd-8a7c679799a9.mp3",
+      "beforeDb": -8.8,
+      "afterDb": -11.2,
+      "gainDb": 25.3,
       "beforeBytes": 25748,
-      "afterBytes": 54660
+      "afterBytes": 60229
     },
     {
       "id": "LS-03",
@@ -559,9 +643,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../lumen-shift/assets/audio/sfx/piece-hard-drop.mp3",
       "beforeNote": "기존 piece-hard-drop.mp3 (블럭팡 복제)",
       "afterNote": "단단한 네온 서브 펀치 + 정밀 글래스 스냅",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035619_26034a37-8db3-405e-a17f-e23cd0752dba.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/f9610ca3-6f1b-4ff1-936f-c602170d3db0.mp3",
+      "beforeDb": -8.1,
+      "afterDb": -13.4,
+      "gainDb": 34.0,
       "beforeBytes": 12582,
-      "afterBytes": 29467
+      "afterBytes": 25747
     },
     {
       "id": "LS-04",
@@ -575,9 +662,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../lumen-shift/assets/audio/sfx/lumen-zone-start.mp3",
       "beforeNote": "기존 lumen-zone-start.mp3 (단순 신스 스윕)",
       "afterNote": "시간이 느려지는 듯한 몽환적 리버스 스웰 공명",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035615_12b6b5cf-62c1-4670-8cc2-ffd19dcf7685.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/c9cdd57f-443e-4b3c-a758-2cbe17e9fa24.mp3",
+      "beforeDb": -14.2,
+      "afterDb": -14.4,
+      "gainDb": 10.3,
       "beforeBytes": 33898,
-      "afterBytes": 50218
+      "afterBytes": 60229
     },
     {
       "id": "LS-05",
@@ -591,9 +681,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../lumen-shift/assets/audio/sfx/lumen-zone-burst.mp3",
       "beforeNote": "기존 lumen-zone-burst.mp3 (단순 신스 합성)",
       "afterNote": "빛 에너지가 터져 나오는 화려한 크리스탈 블룸",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035614_3330cd28-35ea-4047-a6bd-1c99413ecdd4.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/12c2e963-9778-403a-9cf7-d08106a71e5a.mp3",
+      "beforeDb": -13.4,
+      "afterDb": -13.4,
+      "gainDb": 9.4,
       "beforeBytes": 41422,
-      "afterBytes": 47409
+      "afterBytes": 60229
     },
     {
       "id": "LS-06",
@@ -606,8 +699,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 전용 승리음 없음 (game-over.mp3 오재생)",
       "afterNote": "찬란한 오로라 코드로 마무리되는 미래적 승리 팡파레",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035456_2169aa5a-afdf-49b8-a378-7061bf70724f.mp3",
-      "afterBytes": 62476
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/e7d218bc-e0d3-48cc-85ec-17f2039ab2fe.mp3",
+      "afterDb": -13.4,
+      "gainDb": 10.2,
+      "afterBytes": 71514
     },
     {
       "id": "LS-07",
@@ -620,8 +715,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 음원 없음 (무음)",
       "afterNote": "전기 스파크와 함께 각지게 꽂히는 정밀 크리스탈 징",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035456_40d54430-3b9f-4e8d-a5e4-4712dc54faf6.mp3",
-      "afterBytes": 35957
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/7e864f66-4f19-4f9c-b63a-9e9c87858e63.mp3",
+      "afterDb": -13.4,
+      "gainDb": 36.9,
+      "afterBytes": 28882
     },
     {
       "id": "PE-01",
@@ -634,8 +731,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 BGM 없음 (무음)",
       "afterNote": "세련된 로파이 시티팝·로즈 피아노 30초 그루브 BGM",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035446_d96c6f68-19ed-437a-908a-e3c793cfcbbf.mp3",
-      "afterBytes": 480697
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/1c3d921b-e94c-4817-bc80-0d3478beb8e5.mp3",
+      "afterDb": -13.3,
+      "gainDb": -2.2,
+      "afterBytes": 722276
     },
     {
       "id": "PE-02",
@@ -649,9 +748,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../parking-escape/assets/sounds/parking-start.mp3",
       "beforeNote": "기존 parking-start.mp3 (3.08초 미편집 시동음)",
       "afterNote": "짧고 경쾌한 시동 + D단 기어 변속 딸깍",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035455_518e9af7-171a-4ff6-a749-b0c596a01f0a.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/91292417-ad7f-40b8-9616-399c47aaa1f2.mp3",
+      "beforeDb": -16.8,
+      "afterDb": -16.5,
+      "gainDb": 18.6,
       "beforeBytes": 49362,
-      "afterBytes": 36090
+      "afterBytes": 33897
     },
     {
       "id": "PE-03",
@@ -665,9 +767,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../parking-escape/assets/sounds/parking-target-move.mp3",
       "beforeNote": "기존 parking-target-move.mp3 (3.45초 도로 통과음)",
       "afterNote": "1초 내외의 짧은 스포츠카 저속 슬라이드+타이어 그립",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035614_09a83803-c33e-459a-b93c-b9a8c75a6f5d.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/45e2bceb-72d6-4d52-9dd7-e0b801c9195d.mp3",
+      "beforeDb": -10.7,
+      "afterDb": -10.7,
+      "gainDb": 29.1,
       "beforeBytes": 55213,
-      "afterBytes": 36192
+      "afterBytes": 35778
     },
     {
       "id": "PE-04",
@@ -681,9 +786,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../parking-escape/assets/sounds/parking-blocked.mp3",
       "beforeNote": "기존 parking-blocked.mp3 (주얼리아 보석음 복제)",
       "afterNote": "묵직한 범퍼 쿵 + 짧은 클락션 빵빵!",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035456_7aee61a2-9edb-4460-9a47-ab84fbb23e2f.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/9b430d36-8406-4418-a9b8-b4a4245811b7.mp3",
+      "beforeDb": -17.8,
+      "afterDb": -16.5,
+      "gainDb": 12.5,
       "beforeBytes": 8820,
-      "afterBytes": 35672
+      "afterBytes": 12581
     },
     {
       "id": "PE-05",
@@ -697,9 +805,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../parking-escape/assets/sounds/parking-clear.mp3",
       "beforeNote": "기존 parking-clear.mp3 (주얼리아 보석음 복제)",
       "afterNote": "시원한 차량 출차 가속 + 밝은 클리어 차임",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035614_21a2c70c-ec60-4b8a-b770-6bc5d5c1ca84.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/c8254048-1df5-4ae8-ad55-160c0ef77c97.mp3",
+      "beforeDb": -10.7,
+      "afterDb": -10.8,
+      "gainDb": 20.1,
       "beforeBytes": 26374,
-      "afterBytes": 42710
+      "afterBytes": 48317
     },
     {
       "id": "PE-06",
@@ -713,9 +824,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../parking-escape/assets/sounds/parking-timeout.mp3",
       "beforeNote": "기존 parking-timeout.mp3 (주얼리아 실패음 복제)",
       "afterNote": "엔진이 푸식 꺼지며 울리는 주차 미터기 종료 비프",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035637_f9f48451-9d25-46ea-8a1f-0599105fc3cc.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/d2fda7b4-5c24-4046-9a23-6ecb7fcf4221.mp3",
+      "beforeDb": -12.0,
+      "afterDb": -12.7,
+      "gainDb": 29.9,
       "beforeBytes": 18851,
-      "afterBytes": 42869
+      "afterBytes": 47690
     },
     {
       "id": "PE-07",
@@ -729,9 +843,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../parking-escape/assets/sounds/parking-button.mp3",
       "beforeNote": "기존 parking-button.mp3 (주얼리아 버튼 복제)",
       "afterNote": "차량 대시보드 물리 토글 스위치 딸깍감",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035637_a2a10e1d-f178-4bd4-9354-a70e060d3e7a.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/a53adf24-3c74-4339-b8d6-3ca474b03cdc.mp3",
+      "beforeDb": -16.6,
+      "afterDb": -16.6,
+      "gainDb": 20.5,
       "beforeBytes": 4640,
-      "afterBytes": 29418
+      "afterBytes": 23866
     },
     {
       "id": "PE-08",
@@ -745,9 +862,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../parking-escape/assets/sounds/parking-rank-open.mp3",
       "beforeNote": "기존 parking-rank-open.mp3 (주얼리아 팡파레 복제)",
       "afterNote": "모던 차량 디지털 인포테인먼트 2음 알림음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035638_637df29c-9770-41f8-bc76-ee024943444f.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/cd58ba11-1917-4c68-8240-1d577f0f4b49.mp3",
+      "beforeDb": -15.4,
+      "afterDb": -15.4,
+      "gainDb": 27.4,
       "beforeBytes": 39331,
-      "afterBytes": 36295
+      "afterBytes": 36405
     },
     {
       "id": "SZ-01",
@@ -761,9 +881,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../school-zombie-defense/assets/sounds/bgm/game_loop.mp3",
       "beforeNote": "기존 game_loop.mp3 (menu_loop.mp3와 100% 동일 파일)",
       "afterNote": "긴박하고 타격감 있는 30초 좀비 생존 전투 BGM",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035446_a46b77ba-a2af-4052-a578-8819d521f6a2.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/47de2db4-f750-4f98-ac79-b39bd120baf3.mp3",
+      "beforeDb": -12.6,
+      "afterDb": -13.8,
+      "gainDb": 1.2,
       "beforeBytes": 3585253,
-      "afterBytes": 480697
+      "afterBytes": 722276
     },
     {
       "id": "SZ-02",
@@ -777,9 +900,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../school-zombie-defense/assets/sounds/sfx/pistol.mp3",
       "beforeNote": "기존 pistol.mp3",
       "afterNote": "실사풍 9mm 권총 단발 사격 + 메탈 슬라이드 스냅",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_014511_ff0acb9c-c4a0-4713-935a-9b43fb2ab2f2.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/5f195b73-2677-4fe1-9f43-8e4c05f2e85f.mp3",
+      "beforeDb": -10.7,
+      "afterDb": -10.9,
+      "gainDb": 20.9,
       "beforeBytes": 14254,
-      "afterBytes": 43779
+      "afterBytes": 6939
     },
     {
       "id": "SZ-03",
@@ -793,9 +919,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../school-zombie-defense/assets/sounds/sfx/rifle.mp3",
       "beforeNote": "기존 rifle.mp3",
       "afterNote": "초음속 탄두 파열음이 살아있는 5.56mm 소총 단발",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035637_8efe5a8a-3546-4460-ab84-a25adb91b627.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/b1383063-09b5-4ca4-96be-5a3ff3eac788.mp3",
+      "beforeDb": -15.2,
+      "afterDb": -15.2,
+      "gainDb": 8.2,
       "beforeBytes": 10911,
-      "afterBytes": 36872
+      "afterBytes": 19478
     },
     {
       "id": "SZ-04",
@@ -809,9 +938,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../school-zombie-defense/assets/sounds/sfx/firebomb_fire.mp3",
       "beforeNote": "기존 firebomb_fire.mp3 (합성음)",
       "afterNote": "화염병 불 붙는 소리 + 날카로운 유리병 투척",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035637_fe98c78e-e4a8-4841-955d-cd1ecc6b303c.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/c98900a0-65e4-4287-b6eb-ceaddbe9f9c7.mp3",
+      "beforeDb": -16.9,
+      "afterDb": -16.5,
+      "gainDb": 3.4,
       "beforeBytes": 23866,
-      "afterBytes": 36299
+      "afterBytes": 35778
     },
     {
       "id": "SZ-05",
@@ -825,9 +957,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../school-zombie-defense/assets/sounds/sfx/explosion.wav",
       "beforeNote": "기존 explosion.wav (나혼렙 ground_slam 복제)",
       "afterNote": "실제 전술 수류탄 굉음 + 콘크리트 파편 비산",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035637_d4be3055-ec44-41d1-bae2-0ed85ccc8ff9.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/e4701646-c61b-4a22-b5fd-9d3ec6a9c2d7.mp3",
+      "beforeDb": -10.7,
+      "afterDb": -11.2,
+      "gainDb": 0.3,
       "beforeBytes": 63548,
-      "afterBytes": 45165
+      "afterBytes": 47690
     },
     {
       "id": "SZ-06",
@@ -841,9 +976,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../school-zombie-defense/assets/sounds/sfx/core.wav",
       "beforeNote": "기존 core.wav (나혼렙 warning.wav 복제)",
       "afterNote": "나무 책상 쪼개짐 + 철제 의자 덜컹거리는 타격음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035638_f8983217-f7df-4b73-a3ae-677d21d5b08d.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/23864353-736a-4d86-8300-51760aad7899.mp3",
+      "beforeDb": -19.0,
+      "afterDb": -16.5,
+      "gainDb": 15.7,
       "beforeBytes": 26504,
-      "afterBytes": 36818
+      "afterBytes": 35778
     },
     {
       "id": "SZ-07",
@@ -857,9 +995,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../school-zombie-defense/assets/sounds/sfx/wave_clear.mp3",
       "beforeNote": "기존 wave_clear.mp3 (주얼리아 보석 팡파레 복제)",
       "afterNote": "군용 무전기 스퀠치 + 안도감 있는 생존 클리어 코드",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035637_9fbc86a2-117e-45ab-abdc-e02f4452d9fe.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/a8bfe145-c6f7-434d-a8f5-f670fb9d4d0b.mp3",
+      "beforeDb": -15.4,
+      "afterDb": -15.4,
+      "gainDb": 25.3,
       "beforeBytes": 39331,
-      "afterBytes": 47825
+      "afterBytes": 60229
     },
     {
       "id": "SZ-08",
@@ -873,9 +1014,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../school-zombie-defense/assets/sounds/sfx/recruit.mp3",
       "beforeNote": "기존 recruit.mp3 (주얼리아 특수음 복제)",
       "afterNote": "철컥 노리쇠 장전 + 전술 무전 배치 완료 첩음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035659_5ab1781a-d645-4adc-881f-9885b5824e6c.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/1ce687ee-3a40-47d1-b5a3-a58936e2b8cd.mp3",
+      "beforeDb": -10.7,
+      "afterDb": -11.2,
+      "gainDb": 15.0,
       "beforeBytes": 26374,
-      "afterBytes": 43021
+      "afterBytes": 6939
     },
     {
       "id": "SZ-09",
@@ -889,9 +1033,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../school-zombie-defense/assets/sounds/sfx/game_over.mp3",
       "beforeNote": "기존 game_over.mp3 (주얼리아 실패음 복제)",
       "afterNote": "바리케이드 붕괴와 함께 가라앉는 다크 호러 종결음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035700_80ce9d7c-a53d-4106-b11e-22e615821690.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/b2ac8c66-f728-41a0-97e2-30995915c657.mp3",
+      "beforeDb": -12.0,
+      "afterDb": -12.0,
+      "gainDb": 10.1,
       "beforeBytes": 18851,
-      "afterBytes": 58195
+      "afterBytes": 72141
     },
     {
       "id": "SZ-10",
@@ -905,9 +1052,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../school-zombie-defense/assets/sounds/sfx/denied.mp3",
       "beforeNote": "기존 denied.mp3 (미호출 + 주얼리아 복제)",
       "afterNote": "찰칵 빈 방아쇠 클릭 + 묵직한 거절 버저",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035659_5fddbbb0-b9ed-45d2-a4ef-877f87450d2b.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/52df82e9-a571-4c5b-b847-3f9baca414d7.mp3",
+      "beforeDb": -17.8,
+      "afterDb": -17.3,
+      "gainDb": 12.7,
       "beforeBytes": 8820,
-      "afterBytes": 29338
+      "afterBytes": 16343
     },
     {
       "id": "SZ-11",
@@ -920,8 +1070,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 전용 보스 등장음 없음 (death_elite 오재생)",
       "afterNote": "학교 비상벨 경보 뒤를 잇는 거대 변이 좀비 포효",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035700_4174998a-ce7e-4bbb-b1e3-2ed5516e8ef1.mp3",
-      "afterBytes": 59547
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/e283f15e-fa11-456b-bd5c-04e9b6636105.mp3",
+      "afterDb": -15.2,
+      "gainDb": 5.3,
+      "afterBytes": 71514
     },
     {
       "id": "SZ-12",
@@ -934,8 +1086,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 음원 없음 (무음)",
       "afterNote": "콘크리트 바닥에 튕겨 구르는 황동 탄피 폴리",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_014512_a2186e7d-c246-4316-a3a5-3bb139fd524c.mp3",
-      "afterBytes": 45214
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/813e30ea-ba60-4fd5-8105-b00ab66a4df0.mp3",
+      "afterDb": -15.5,
+      "gainDb": 28.1,
+      "afterBytes": 46436
     },
     {
       "id": "SV-01",
@@ -948,8 +1102,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 BGM 없음 (무음)",
       "afterNote": "스틸팬·슬랩베이스가 돋보이는 밝은 해변 아케이드 BGM",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035532_80917768-c7e5-4fec-b13a-639e3bcd8f3d.mp3",
-      "afterBytes": 480697
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/c8108a9b-fb62-442c-a5b3-7547f58e5224.mp3",
+      "afterDb": -13.3,
+      "gainDb": -3.0,
+      "afterBytes": 722276
     },
     {
       "id": "SV-02",
@@ -963,9 +1119,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../slimevolley/sounds/hit.wav",
       "beforeNote": "기존 hit.wav (0.15초 단순 주파수 스윕)",
       "afterNote": "탱글한 슬라임 반발력 + 선명한 배구공 타구음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035659_ed945976-276f-422b-9a45-7e1b1dab120b.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/a7c76768-0e18-4033-b5ab-d4d48df59ecc.mp3",
+      "beforeDb": -15.0,
+      "afterDb": -15.0,
+      "gainDb": 19.4,
       "beforeBytes": 13274,
-      "afterBytes": 28710
+      "afterBytes": 6939
     },
     {
       "id": "SV-03",
@@ -978,8 +1137,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 강타 전용음 없음 (일반 hit.wav 공유)",
       "afterNote": "공기를 가르는 윕 크랙 + 폭발적인 스파이크 강타음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035659_9216832c-5e8e-47ea-8c37-49a7b7511300.mp3",
-      "afterBytes": 36768
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/77a2822c-a658-4e4d-b4b4-190d5f0b6aa4.mp3",
+      "afterDb": -15.5,
+      "gainDb": 8.8,
+      "afterBytes": 36405
     },
     {
       "id": "SV-04",
@@ -993,9 +1154,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../slimevolley/sounds/net.wav",
       "beforeNote": "기존 net.wav (단순 800Hz 사인파)",
       "afterNote": "실제 배구 네트 줄이 튕기는 팽팽한 틍~ 로프음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035659_6a941421-2d4f-4931-8f78-e172428c0e8d.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/caca464f-7830-48f7-911d-7a5665f2e1e4.mp3",
+      "beforeDb": -18.0,
+      "afterDb": -16.5,
+      "gainDb": 8.3,
       "beforeBytes": 10628,
-      "afterBytes": 29362
+      "afterBytes": 23866
     },
     {
       "id": "SV-05",
@@ -1009,9 +1173,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../slimevolley/sounds/floor.wav",
       "beforeNote": "기존 floor.wav (단순 하강 톤)",
       "afterNote": "가죽 배구공이 해변 코트에 묵직하게 떨어지는 소리",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035659_2aa82fcf-3ecd-429d-bd19-5d1020ed6c36.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/b9bf018e-3c86-4685-98e1-501393002e8c.mp3",
+      "beforeDb": -15.6,
+      "afterDb": -16.0,
+      "gainDb": 18.4,
       "beforeBytes": 17684,
-      "afterBytes": 28946
+      "afterBytes": 23866
     },
     {
       "id": "SV-06",
@@ -1025,8 +1192,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeSynthId": "sv_jump",
       "beforeNote": "Tone.js 사인/삼각파 점프 (주파수 버그 상태)",
       "afterNote": "경쾌하게 뽀잉~ 튀어 오르는 젤리 슬라임 점프음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035720_d3d50a59-5506-4c79-9dcf-0d447dc99744.mp3",
-      "afterBytes": 31191
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/64d93f6e-02a7-4bbf-9cc1-af72302ba5fd.mp3",
+      "afterDb": -15.5,
+      "gainDb": 16.7,
+      "afterBytes": 23866
     },
     {
       "id": "SV-07",
@@ -1040,8 +1209,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeSynthId": "sv_score",
       "beforeNote": "Tone.js Triangle 2-코드 아르페지오",
       "afterNote": "심판 휘슬 삑! + 득점 차임 + 짧은 해변 환호성",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035722_7faa090d-95d5-40e5-bba1-252c16e93263.mp3",
-      "afterBytes": 43856
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/87e8f1ef-0d8f-4c9c-b52c-b5514f1a8394.mp3",
+      "afterDb": -15.5,
+      "gainDb": 26.3,
+      "afterBytes": 47690
     },
     {
       "id": "SL-01",
@@ -1055,8 +1226,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeSynthId": "sl_battle",
       "beforeNote": "Tone.js 100BPM 아르페지오+삼각파 신스 루프",
       "afterNote": "웅장한 현악 오스티나토·전쟁 드럼 기반 30초 전투 BGM",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035446_e51932bd-99ad-49ed-8328-0efe3fab530b.mp3",
-      "afterBytes": 480697
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/8ebe685c-c3f9-4362-88c9-9fc503502236.mp3",
+      "afterDb": -13.7,
+      "gainDb": 1.1,
+      "afterBytes": 722276
     },
     {
       "id": "SL-02",
@@ -1070,8 +1243,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeSynthId": "sl_intro",
       "beforeNote": "Tone.js Sawtooth 드론 + FM 단음 루프",
       "afterNote": "음산한 첼로·희미한 피아노·다크 패드 30초 타이틀 BGM",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035446_9c94a2de-498f-4bcd-b305-8f31db886cd5.mp3",
-      "afterBytes": 480697
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/4d653dcb-30a7-4f08-a31b-f00abd320748.mp3",
+      "afterDb": -13.6,
+      "gainDb": 3.6,
+      "afterBytes": 722276
     },
     {
       "id": "SL-03",
@@ -1085,9 +1260,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../solo-leveling/sounds/sfx_mp3/arise.mp3",
       "beforeNote": "기존 arise.mp3 (Node 수학 합성)",
       "afterNote": "심연에서 그림자 기운이 휘몰아쳐 소환되는 암흑 공명",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035720_832ae1d9-96c2-47a8-acec-860dfd0c7061.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/33453a30-8d55-4a24-acca-0e16e9abe8e2.mp3",
+      "beforeDb": -17.7,
+      "afterDb": -16.8,
+      "gainDb": -2.1,
       "beforeBytes": 10075,
-      "afterBytes": 49958
+      "afterBytes": 60229
     },
     {
       "id": "SL-04",
@@ -1101,9 +1279,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../solo-leveling/sounds/sfx_mp3/bossAppear.mp3",
       "beforeNote": "기존 bossAppear.mp3 (Node 수학 합성)",
       "afterNote": "거대 보스 위압감을 살린 전쟁 뿔피리 + 지진 울림",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035720_659834ac-4302-4854-8c05-d5806fe1ee1d.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/3cef39d3-521f-4b48-ad10-d636934e3695.mp3",
+      "beforeDb": -18.8,
+      "afterDb": -16.9,
+      "gainDb": -7.1,
       "beforeBytes": 9487,
-      "afterBytes": 56169
+      "afterBytes": 60229
     },
     {
       "id": "SL-05",
@@ -1117,9 +1298,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../solo-leveling/sounds/sfx_mp3/bossKill.mp3",
       "beforeNote": "기존 bossKill.mp3 (Node 수학 합성)",
       "afterNote": "거대 보스 붕괴 폭발 뒤 퍼지는 웅장한 승리 코드",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035720_25d5fca6-e58a-46cf-a997-9845cea19ad7.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/954d297f-e718-430a-81bf-c6290e8d8684.mp3",
+      "beforeDb": -18.5,
+      "afterDb": -16.5,
+      "gainDb": 11.1,
       "beforeBytes": 11967,
-      "afterBytes": 50112
+      "afterBytes": 59602
     },
     {
       "id": "SL-06",
@@ -1133,9 +1317,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../solo-leveling/sounds/sfx_mp3/dungeonBreak.mp3",
       "beforeNote": "기존 dungeonBreak.mp3 (Node 수학 합성)",
       "afterNote": "차원 유리 균열 파쇄 + 불길한 심연 경보 펄스",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035720_d32a0b20-b416-4bed-bbf4-e4e4e78c89e2.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/5ad2d6da-4635-467d-945c-ebfa4dbaa21a.mp3",
+      "beforeDb": -19.9,
+      "afterDb": -16.8,
+      "gainDb": 23.2,
       "beforeBytes": 8468,
-      "afterBytes": 55805
+      "afterBytes": 59602
     },
     {
       "id": "SL-07",
@@ -1149,9 +1336,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../solo-leveling/sounds/sfx_mp3/levelup.mp3",
       "beforeNote": "기존 levelup.mp3 (단순 사인파 합성)",
       "afterNote": "선명하게 각성하는 크리스탈 RPG 시스템 레벨업음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035720_52160d9c-a528-4b72-93f9-0bcbf7aaad63.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/8d6f4778-fda7-4d96-9221-3e11bd28f117.mp3",
+      "beforeDb": -18.3,
+      "afterDb": -16.5,
+      "gainDb": 6.7,
       "beforeBytes": 4105,
-      "afterBytes": 52220
+      "afterBytes": 24493
     },
     {
       "id": "SL-08",
@@ -1165,9 +1355,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../solo-leveling/sounds/sfx_mp3/rankup.mp3",
       "beforeNote": "기존 rankup.mp3 (Node 수학 합성)",
       "afterNote": "웅장한 오케스트라 브라스 + 승급 차임 팡파레",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035720_060a54a6-7006-4b82-85fb-c2643bc57316.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/7a417409-4bb7-48c7-999f-a7ae945f77d5.mp3",
+      "beforeDb": -20.4,
+      "afterDb": -16.5,
+      "gainDb": 3.8,
       "beforeBytes": 9774,
-      "afterBytes": 51885
+      "afterBytes": 60229
     },
     {
       "id": "SL-09",
@@ -1181,9 +1374,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../solo-leveling/sounds/sfx_mp3/gameOver.mp3",
       "beforeNote": "기존 gameOver.mp3 (Node 수학 합성)",
       "afterNote": "깊게 울리는 철종과 묵직한 다크 판타지 패배음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035739_6e4a0730-5ccf-4590-83af-eefb66f468f1.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/7c425312-5440-4457-8722-198b5ef630b9.mp3",
+      "beforeDb": -180.0,
+      "afterDb": -15.5,
+      "gainDb": 3.0,
       "beforeBytes": 5114,
-      "afterBytes": 51783
+      "afterBytes": 59602
     },
     {
       "id": "SL-10",
@@ -1197,9 +1393,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../solo-leveling/sounds/sfx_mp3/effects/characters/sanctuary_healer/sanctuary_healer_sanctuary_orb.mp3",
       "beforeNote": "기존 sanctuary_orb (빛의 검희 light_sanctum과 100% 동일 파일)",
       "afterNote": "따뜻하고 성스러운 성역 힐러 전용 빛의 치유 구슬음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035739_17f49e66-c8e6-4c26-ba85-28cb21a83dc0.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/255a4ea1-f7a7-4f31-a2f6-4d3fe546e88d.mp3",
+      "beforeDb": -23.2,
+      "afterDb": -16.6,
+      "gainDb": 26.0,
       "beforeBytes": 17598,
-      "afterBytes": 49322
+      "afterBytes": 43928
     },
     {
       "id": "SL-11",
@@ -1213,9 +1412,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../solo-leveling/sounds/sfx_mp3/ground_slam.mp3",
       "beforeNote": "기존 ground_slam.mp3 (좀비 디펜스 explosion과 동일)",
       "afterNote": "암석 파쇄와 대지를 울리는 거대 보스 내려찍기",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035739_2f4b4213-be75-40fa-8cd5-abf6cfda745e.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/cadef47f-19f8-4d66-ab13-73edcbca7fe4.mp3",
+      "beforeDb": -10.7,
+      "afterDb": -10.7,
+      "gainDb": 11.0,
       "beforeBytes": 9249,
-      "afterBytes": 43386
+      "afterBytes": 47690
     },
     {
       "id": "TQ-01",
@@ -1228,8 +1430,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 BGM 없음 (무음)",
       "afterNote": "집중을 방해하지 않는 따뜻한 펠트 피아노·브러시 30초 BGM",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035446_4b241a9a-4f04-416e-b3d4-453b9a11a2b3.mp3",
-      "afterBytes": 480697
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/f296efdb-0c1d-4579-8896-985a796eaec2.mp3",
+      "afterDb": -13.5,
+      "gainDb": 1.9,
+      "afterBytes": 722276
     },
     {
       "id": "TQ-02",
@@ -1243,9 +1447,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../twenty-questions/assets/audio/send.wav",
       "beforeNote": "기존 send.wav (블럭팡 whoosh.wav 복제)",
       "afterNote": "타자기 키 입력 + 종이 카드 제출 스냅음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035739_5e3d2b37-fc77-4883-b14b-fd9997635124.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/aeb0b196-585e-4bed-8ed9-e776d64fa65d.mp3",
+      "beforeDb": -11.4,
+      "afterDb": -13.3,
+      "gainDb": 45.6,
       "beforeBytes": 30914,
-      "afterBytes": 29885
+      "afterBytes": 8820
     },
     {
       "id": "TQ-03",
@@ -1259,9 +1466,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../twenty-questions/assets/audio/clue-mild.mp3",
       "beforeNote": "기존 clue-mild.mp3 (루멘 쉬프트 복제)",
       "afterNote": "차분한 저음 마림바 소나 핑",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035739_454a0d7e-81e0-46b0-b5db-22b89316171d.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/bc10825d-293c-4a1c-bc78-461fca1f009b.mp3",
+      "beforeDb": -18.5,
+      "afterDb": -17.4,
+      "gainDb": 27.7,
       "beforeBytes": 8194,
-      "afterBytes": 38674
+      "afterBytes": 37659
     },
     {
       "id": "TQ-04",
@@ -1275,9 +1485,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../twenty-questions/assets/audio/clue-warm.mp3",
       "beforeNote": "기존 clue-warm.mp3 (주얼리아 cascade 복제)",
       "afterNote": "정답에 가까워지는 따뜻한 2음 어쿠스틱 핑",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035739_c27684ef-4356-4b06-8fcf-ead2b5ef6afa.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/a20733b7-e199-4d06-af6e-158123901c0d.mp3",
+      "beforeDb": -17.2,
+      "afterDb": -16.5,
+      "gainDb": 2.4,
       "beforeBytes": 10074,
-      "afterBytes": 35152
+      "afterBytes": 35151
     },
     {
       "id": "TQ-05",
@@ -1291,9 +1504,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../twenty-questions/assets/audio/clue-hot.mp3",
       "beforeNote": "기존 clue-hot.mp3 (주얼리아 combo 복제)",
       "afterNote": "근접을 알리는 경쾌한 상승 레이더 공명 핑",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035739_f97486b4-e98e-4a67-8451-2ac96ec69616.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/0c464cf1-a8a8-49d4-af89-3cbd3157ee56.mp3",
+      "beforeDb": -15.9,
+      "afterDb": -15.9,
+      "gainDb": 8.4,
       "beforeBytes": 18433,
-      "afterBytes": 36950
+      "afterBytes": 35778
     },
     {
       "id": "TQ-06",
@@ -1307,9 +1523,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../twenty-questions/assets/audio/clue-molten.mp3",
       "beforeNote": "기존 clue-molten.mp3 (루멘 쉬프트 복제)",
       "afterNote": "정답 직전을 암시하는 황금빛 공명 스웰+반짝임",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035739_4f8d482b-4b82-4258-9c44-8074794d288b.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/b32ac8c3-0384-4e28-b8f9-5d49c083fc82.mp3",
+      "beforeDb": -15.2,
+      "afterDb": -15.2,
+      "gainDb": 24.7,
       "beforeBytes": 27002,
-      "afterBytes": 42711
+      "afterBytes": 47690
     },
     {
       "id": "TQ-07",
@@ -1323,9 +1542,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../twenty-questions/assets/audio/solve-fanfare.mp3",
       "beforeNote": "기존 solve-fanfare.mp3 (주얼리아 clear.mp3 복제)",
       "afterNote": "지적인 피아노+마림바 유레카 정답 축하 화음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035759_83d3e67d-ae4c-4133-8f6e-c7352c59172f.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/b516fafa-e81d-4be7-ac8e-4fdca8e539e1.mp3",
+      "beforeDb": -15.4,
+      "afterDb": -15.6,
+      "gainDb": 20.8,
       "beforeBytes": 39331,
-      "afterBytes": 49750
+      "afterBytes": 59602
     },
     {
       "id": "TQ-08",
@@ -1339,9 +1561,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../twenty-questions/assets/audio/wrong.mp3",
       "beforeNote": "기존 wrong.mp3 (루멘 쉬프트 ui-error 복제)",
       "afterNote": "부드럽고 정중한 나무 책상 똑똑 2연타 오류음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035759_5d077fe8-1aca-41de-af21-b75e3f7c4ec6.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/6c9f2e37-0c43-43a1-9d10-f7a091566467.mp3",
+      "beforeDb": -21.4,
+      "afterDb": -17.5,
+      "gainDb": 8.2,
       "beforeBytes": 10075,
-      "afterBytes": 29547
+      "afterBytes": 23866
     },
     {
       "id": "WS-01",
@@ -1354,8 +1579,10 @@ window.SOUND_REVIEW_DATA = {
       "beforeKind": "none",
       "beforeNote": "기존 BGM 없음 (무음)",
       "afterNote": "첼레스타·하프·마림바가 어우러진 포근한 연금술 30초 BGM",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035446_b183ed3c-eacc-4819-a6e5-ecc1e20ea632.mp3",
-      "afterBytes": 480697
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/cb186bf2-2ca6-40a9-91ff-7fbe4f67d041.mp3",
+      "afterDb": -13.9,
+      "gainDb": 4.2,
+      "afterBytes": 722276
     },
     {
       "id": "WS-02",
@@ -1369,9 +1596,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../water-sort/sounds/v2/pour.wav",
       "beforeNote": "기존 v2/pour.wav (22kHz 수중 거품음 0.64초)",
       "afterNote": "유리 시험관에 맑은 물이 차오르는 리얼 물줄기 폴리(2초)",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035800_8256e5e0-d190-44c0-9e44-6fd78313c578.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/702ea39d-3f70-447e-aabc-eaf35e544659.mp3",
+      "beforeDb": -18.4,
+      "afterDb": -16.5,
+      "gainDb": 23.1,
       "beforeBytes": 28268,
-      "afterBytes": 52588
+      "afterBytes": 47690
     },
     {
       "id": "WS-03",
@@ -1385,9 +1615,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../water-sort/sounds/v1/select.wav",
       "beforeNote": "기존 v1/select.wav (파이썬 sin() 합성)",
       "afterNote": "맑은 실험실 유리병을 살짝 집어 드는 유리 팅음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035800_93490429-4ae5-4d93-b41f-8a4a66f4960b.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/5859bb15-22e8-4f44-bd10-57cfc0723d66.mp3",
+      "beforeDb": -24.9,
+      "afterDb": -20.3,
+      "gainDb": 35.3,
       "beforeBytes": 7100,
-      "afterBytes": 28685
+      "afterBytes": 25747
     },
     {
       "id": "WS-04",
@@ -1401,9 +1634,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../water-sort/sounds/v5/complete.wav",
       "beforeNote": "기존 v5/complete.wav (파이썬 sin() 합성)",
       "afterNote": "기분 좋은 유리병 코르크 뽕! + 연금술 보석 차임",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035759_aa82514c-c6c4-4d36-b5b8-c30121cf1e9c.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/f35c287c-940a-4e7a-8197-c64b3ae07151.mp3",
+      "beforeDb": -17.8,
+      "afterDb": -16.7,
+      "gainDb": 21.2,
       "beforeBytes": 65324,
-      "afterBytes": 36897
+      "afterBytes": 6939
     },
     {
       "id": "WS-05",
@@ -1417,9 +1653,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../water-sort/sounds/v5/clear.wav",
       "beforeNote": "기존 v5/clear.wav (파이썬 sin() 합성)",
       "afterNote": "유리 하프 글리산도 + 반짝이는 물약 버블 클리어음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035759_ee15b1c2-9b00-49a9-a4a9-1fdefe3817f3.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/6f58f2cc-a74b-458f-8f92-bc3032529ef4.mp3",
+      "beforeDb": -19.5,
+      "afterDb": -17.2,
+      "gainDb": 23.5,
       "beforeBytes": 94124,
-      "afterBytes": 51468
+      "afterBytes": 43301
     },
     {
       "id": "WS-06",
@@ -1433,9 +1672,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../water-sort/sounds/v1/invalid.wav",
       "beforeNote": "기존 v1/invalid.wav (파이썬 sin() 합성)",
       "afterNote": "부드럽고 둔탁하게 턱 부딪히는 유리병 불가음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035759_f6074be6-ded3-4b4b-affc-2c7c3f7819e0.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/8bcdbf69-6b3a-412d-90c5-4a7aae6b7c5b.mp3",
+      "beforeDb": -25.9,
+      "afterDb": -18.3,
+      "gainDb": 17.1,
       "beforeBytes": 7982,
-      "afterBytes": 28372
+      "afterBytes": 23239
     },
     {
       "id": "WS-07",
@@ -1449,9 +1691,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../water-sort/sounds/v1/tick.wav",
       "beforeNote": "기존 v1/tick.wav (파이썬 노이즈 합성)",
       "afterNote": "또렷한 빈티지 기계식 스톱워치 초침 틱",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035759_c1dfd0a4-5b6e-483c-9606-19085529f6cd.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/72440b8f-e534-4ed6-a616-5380921a4ab1.mp3",
+      "beforeDb": -26.1,
+      "afterDb": -17.4,
+      "gainDb": 35.6,
       "beforeBytes": 5336,
-      "afterBytes": 28971
+      "afterBytes": 25747
     },
     {
       "id": "WS-08",
@@ -1465,9 +1710,12 @@ window.SOUND_REVIEW_DATA = {
       "beforeFile": "../water-sort/sounds/v1/timeout.wav",
       "beforeNote": "기존 v1/timeout.wav (단순 사인파, 막힘 시 무음)",
       "afterNote": "연금술 플라스크 김빠지는 거품음 + 경쾌한 실패 종결음",
-      "afterUrl": "https://d8j0ntlcm91z4.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/hf_20261215_035816_637344ba-9da9-4355-8e51-a6e200e7ff27.mp3",
+      "afterUrl": "https://d2ol7oe51mr4n9.cloudfront.net/user_3FmH4KnEpNlYvd9ZuvDRc0jR2EM/a5337124-4eaa-43c8-bb7a-400181ad7a52.mp3",
+      "beforeDb": -25.1,
+      "afterDb": -16.5,
+      "gainDb": 6.3,
       "beforeBytes": 28708,
-      "afterBytes": 43601
+      "afterBytes": 48317
     }
   ],
   "codeIssues": [
@@ -1479,7 +1727,8 @@ window.SOUND_REVIEW_DATA = {
         "goToTitle() 복귀 시 stopAmbient() 미호출로 타이틀 화면까지 저음 드론이 새어 나오는 버그 수정",
         "미사용 신스 노드(_metal, _sweep) 및 비활성 _createPool 다중 풀 설정 정리",
         "UI 버튼 클릭(플레이/재개/랭킹/언어전환 등) 무음 상태에 클릭음 연결"
-      ]
+      ],
+      "fixed": true
     },
     {
       "gameId": "cat-tower",
@@ -1489,7 +1738,8 @@ window.SOUND_REVIEW_DATA = {
         "구현만 되어 있고 한 번도 호출되지 않은 playDanger()를 위험선 시각 경고와 연결",
         "playGameOver() 도중 1600ms 시점에 playNewRecord()가 겹쳐 불협화음이 나는 타이밍 정리",
         "탭 전환(visibilitychange) 오디오 정지/복구 및 미호출 playPause/playResume 정리"
-      ]
+      ],
+      "fixed": true
     },
     {
       "gameId": "jelly-pang-2048",
@@ -1499,7 +1749,8 @@ window.SOUND_REVIEW_DATA = {
         "부팅 시 Audio 24개 + 첫 클릭 시 fetch 9회 이중 다운로드 제거",
         "2+2와 1024+1024가 동일한 음높이로 나던 것을 머지 티어별 피치 상승 스케일링 적용",
         "바이트 동일 중복 파일(jelly-rank-open.mp3 === jelly-rank-submit.mp3) 정리 및 모달 닫기/에러 UI 클릭음 연결"
-      ]
+      ],
+      "fixed": true
     },
     {
       "gameId": "jewelria",
@@ -1509,7 +1760,8 @@ window.SOUND_REVIEW_DATA = {
         "Service Worker 프리캐시 경로와 ?v=20261127-trim-v1 쿼리 불일치로 9/9 SFX 캐시 미스 나는 버그 수정",
         "타이틀 화면 첫 진입 시 자동재생 차단에 막힌 bgm_main_loop.mp3 첫 터치 잠금 해제 리스너 추가",
         "combo 시 rate 피치 상승 미반영 및 짧은 효과음 3중 디튠(플랜징) 현상 완화"
-      ]
+      ],
+      "fixed": true
     },
     {
       "gameId": "lumen-shift",
@@ -1519,7 +1771,8 @@ window.SOUND_REVIEW_DATA = {
         "startZoneLoop()가 nativeZoneLoop와 zoneLoopPlayer를 동시에 틀어 2중 위상 겹침이 나는 버그 수정",
         "nextToneTime()이 Transport 정지 상태에서 0을 반환해 Tone 스케줄러 예외가 나는 버그 수정",
         "Sprint/Journey 승리(openResult) 시 game-over.mp3가 잘못 재생되는 버그 수정 및 미사용 Tone.Player 40개 RAM 낭비 제거"
-      ]
+      ],
+      "fixed": true
     },
     {
       "gameId": "parking-escape",
@@ -1529,7 +1782,8 @@ window.SOUND_REVIEW_DATA = {
         "단음 모노포닉 Tone.Player로 인해 연속 차량 이동 시 앞 소리가 뚝뚝 끊기는 문제 폴리포닉 풀링으로 개선",
         "음소거 토글 및 백그라운드 전환 시 재생 중인 3초 샘플이 멈추지 않는 문제 수정",
         "미사용 Pixabay 원본 파일 2개(208KB) 및 동일 중복 rank-open/submit 파일 정리"
-      ]
+      ],
+      "fixed": true
     },
     {
       "gameId": "school-zombie-defense",
@@ -1539,7 +1793,8 @@ window.SOUND_REVIEW_DATA = {
         "menu_loop.mp3 === game_loop.mp3 3.4MB 완전 중복 해소 및 미사용 arrow.wav / rocket.wav(238KB) 정리",
         "denied.mp3가 미사용으로 남고 8곳 에러(코인부족 등)에서 바리케이드 피격음(core.wav)이 재생되는 버그 수정",
         "iOS Safari 등에서 audioCtx.resume() 1회 거절 시 세션 내내 18개 전투 SFX가 영구 차단(audioUnavailable=true)되는 버그 수정"
-      ]
+      ],
+      "fixed": true
     },
     {
       "gameId": "slimevolley",
@@ -1549,7 +1804,8 @@ window.SOUND_REVIEW_DATA = {
         "playJump()의 triggerAttackRelease('C4')가 주파수 슬라이드를 덮어쓰는 버그 수정",
         "멀티플레이어 비호스트 클라이언트가 자신의 점프음을 전혀 듣지 못하는 이벤트 누락 수정",
         "음소거 상태 localStorage 미저장 및 visibilitychange 미처리 수정"
-      ]
+      ],
+      "fixed": true
     },
     {
       "gameId": "solo-leveling",
@@ -1559,7 +1815,8 @@ window.SOUND_REVIEW_DATA = {
         "빛의 검희 light_sanctum === 성역 힐러 sanctuary_orb 동일 음원 중복 해소",
         "레벨업 시 GameScene과 SystemMessage가 levelup음을 이중 트리거하는 부분 및 GameOver/일시정지/메뉴 버튼 무음 보완",
         "사망한 구버전 키(dagger, daggerThrow, slash)를 PRIORITY_COMBAT_SFX에서 제거해 초기 디코딩 메모리 절감"
-      ]
+      ],
+      "fixed": true
     },
     {
       "gameId": "twenty-questions",
@@ -1569,7 +1826,8 @@ window.SOUND_REVIEW_DATA = {
         "decodeAudioData() 시 ArrayBuffer를 slice(0) 없이 넘겨 재시도 시 Detached Buffer로 영구 실패하는 버그 수정",
         "첫 클릭 시 await 없는 unlock() 레이스로 첫 효과음이 누락되거나 ranking 클릭 시 무조건 click음이 덮어쓰는 문제 수정",
         "타 게임 음원 길이 불일치 때문에 코드에서 0.14~0.30초로 강제 컷팅하던 로직을 맞춤 길이 음원 기준으로 정상화"
-      ]
+      ],
+      "fixed": true
     },
     {
       "gameId": "water-sort",
@@ -1579,7 +1837,8 @@ window.SOUND_REVIEW_DATA = {
         "막힘(Blocked) 게임오버 시 endCue()가 null을 반환해 완전 무음인 버그 수정",
         "reduced-motion 설정 시 물방울 착지/병 완성 SFX까지 함께 차단되는 버그 및 anticipated 완료 시 체인 피치 초기화 수정",
         "음원 리치화 시 water-sort-src/tests/audio.test.ts의 280KB 합계 제한 게이트 함께 조정"
-      ]
+      ],
+      "fixed": true
     }
   ]
 };

@@ -50,6 +50,13 @@ export class RewardChain {
     if (this.scope === scope) return;
     this.scope = scope; this.bottles.clear(); this.last = -Infinity; this.count = 0; this.cleared = false;
   }
+  preview(scope: string, id: string, now: number) {
+    const sameScope = this.scope === scope;
+    if (sameScope && this.bottles.has(id)) return 0;
+    const baseCount = sameScope ? this.count : 0;
+    const baseLast = sameScope ? this.last : -Infinity;
+    return now - baseLast <= 4200 ? Math.min(6, baseCount + 1) : 1;
+  }
   bottle(scope: string, id: string, now: number) {
     this.enter(scope);
     if (this.bottles.has(id)) return 0;

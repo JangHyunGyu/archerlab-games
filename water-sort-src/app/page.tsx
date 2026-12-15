@@ -321,6 +321,10 @@ export default function Home() {
       const motion = { id, from, to, before, amount, duration, started: performance.now(), ...geometry };
       setMotions(items => [...items, motion]); impactMotion(motion, 'launch');
     } else {
+      const color = before[from].at(-1);
+      if (color !== undefined && !complete([...before[to], ...Array(amount).fill(color)])) {
+        audio.play('target', seconds * FLOW_END);
+      }
       settleTimers.current.set(id, setTimeout(() => { finishMotion(id); refreshNow(); }, duration));
     }
   }
@@ -376,7 +380,7 @@ export default function Home() {
     const key = `${run.id}:${run.level}:${cue}`;
     if (!cue || lastSoundCue.current === key) return;
     lastSoundCue.current = key;
-    if (cue === 'timeout') audio.stop();
+    if (cue === 'timeout' || cue === 'invalid') audio.stop();
     audio.play(cue);
     if (cue === 'clear') { rewardEffects.current?.clear(awardedScore.current); awardedScore.current = 0; }
   }, [atHome, run, ended, animating, audio]);

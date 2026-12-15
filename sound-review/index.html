@@ -8,7 +8,7 @@
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="../assets/vendor/pretendard/pretendard.css">
   <script src="../assets/vendor/tone/tone-15.5.25.js" defer></script>
-  <script src="./data.js"></script>
+  <script src="./data.js?v=20261215-vol-v2"></script>
   <style>
     :root {
       color-scheme: dark;
@@ -358,6 +358,9 @@
 
     .badge-id { background: rgba(255, 255, 255, 0.1); color: #fff; font-variant-numeric: tabular-nums; }
     .badge-game { background: rgba(226, 189, 118, 0.12); color: var(--gold); }
+    .badge-db { background: rgba(148, 163, 184, 0.14); color: #cbd5e1; font-variant-numeric: tabular-nums; font-size: 0.7rem; }
+    .badge-db-after { background: rgba(56, 189, 248, 0.15); color: #7dd3fc; }
+    .badge-fixed { background: var(--pass-bg); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.35); font-size: 0.71rem; }
     .badge-modify { background: var(--modify-bg); color: #93c5fd; }
     .badge-add { background: var(--add-bg); color: #c4b5fd; }
     .badge-bgm { background: rgba(244, 114, 182, 0.16); color: #f9a8d4; }
@@ -783,8 +786,8 @@
     <div class="header-inner">
       <div class="title-row">
         <div class="title-block">
-          <h1>ArcherLab Games 사운드 전후 비교 시트</h1>
-          <p id="subtitle-text">11개 게임 전수 점검 · BGM 10 + SFX 80 = 90개</p>
+          <h1>ArcherLab Games 사운드 전후 비교 시트 <span class="badge badge-fixed">v2 음량 정규화</span></h1>
+          <p id="subtitle-text">11개 게임 · 90곡 · 기존 SFX -15.6 dBFS ↔ 신규 -15.9 dBFS 음량 매칭</p>
         </div>
         <div class="header-actions">
           <button type="button" class="btn btn-sm" id="btn-stop-all">■ 소리 정지</button>
@@ -817,7 +820,7 @@
 
     <details class="issues-panel" id="issues-panel">
       <summary>
-        <span>코드 버그 · 미사용 파일 정리 검수 (11개 게임)</span>
+        <span>코드 버그 수정 완료 · 미사용 파일 정리 검수 (11개 게임)</span>
         <span id="issues-summary-badge" class="chip-count">적용 11 / 11</span>
       </summary>
       <div class="issues-body" id="issues-body"></div>
@@ -1272,11 +1275,14 @@
           const kindCls = it.kind === "BGM" ? "badge-bgm" : "badge-sfx";
 
           let beforeBody = "";
+          const beforeDbBadge = typeof it.beforeDb === "number"
+            ? `<span class="badge badge-db">${it.beforeDb <= -80 ? "무음 파일" : it.beforeDb.toFixed(1) + " dBFS"}</span>`
+            : "";
           if (it.beforeKind === "file") {
             const sz = it.beforeBytes ? ` · ${formatBytes(it.beforeBytes)}` : "";
             beforeBody = `
               <div class="ab-top">
-                <span class="ab-label">전 (기존 파일${sz})</span>
+                <span class="ab-label">전 (기존 파일${sz}) ${beforeDbBadge}</span>
                 <button type="button" class="play-btn" data-play="before">▶ 전 재생</button>
               </div>
               <p class="ab-note">${escapeHtml(it.beforeNote)}</p>
@@ -1300,6 +1306,12 @@
           }
 
           const afterSz = it.afterBytes ? ` · ${formatBytes(it.afterBytes)}` : "";
+          const gainText = typeof it.gainDb === "number" && Math.abs(it.gainDb) >= 0.5
+            ? ` (${it.gainDb >= 0 ? "+" : ""}${it.gainDb.toFixed(1)}dB)`
+            : "";
+          const afterDbBadge = typeof it.afterDb === "number"
+            ? `<span class="badge badge-db badge-db-after">${it.afterDb.toFixed(1)} dBFS${gainText}</span>`
+            : "";
           const compareBtnHtml = it.beforeKind !== "none"
             ? `<button type="button" class="compare-btn" data-play="compare">전→후 연속 비교</button>`
             : "";
@@ -1325,7 +1337,7 @@
                 <div class="ab-box before">${beforeBody}</div>
                 <div class="ab-box after">
                   <div class="ab-top">
-                    <span class="ab-label">후 (신규 AI${afterSz})</span>
+                    <span class="ab-label">후 (신규 AI${afterSz}) ${afterDbBadge}</span>
                     <div class="ab-controls">
                       <button type="button" class="play-btn after-btn" data-play="after">▶ 후 재생</button>
                       <a class="raw-link" href="${escapeHtml(it.afterUrl)}" target="_blank" rel="noopener">원본 MP3</a>
@@ -1365,7 +1377,10 @@
           const dec = state.codeDecisions[ci.gameId] || "apply";
           return `
             <div class="issue-card" data-issue-game="${ci.gameId}">
-              <h3>${escapeHtml(ci.gameName)}</h3>
+              <div class="badge-row">
+                <h3>${escapeHtml(ci.gameName)}</h3>
+                ${ci.fixed ? '<span class="badge badge-fixed">코드 버그 수정·배포 완료</span>' : ""}
+              </div>
               <ul class="issue-list">
                 ${ci.issues.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}
               </ul>

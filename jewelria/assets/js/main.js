@@ -74,6 +74,17 @@ async function boot() {
   ui.updateSoundButtons(audio.enabled);
   renderTitle();
   audio.startAmbient('main');
+  const unlockFirstGesture = () => {
+    audio.unlock().then(() => {
+      if (audio.desiredMusic && !audio.music) audio.startAmbient(audio.desiredMusic);
+      if (audio.ctx && audio.ctx.state === 'running') {
+        document.removeEventListener('pointerdown', unlockFirstGesture, true);
+        document.removeEventListener('keydown', unlockFirstGesture, true);
+      }
+    }).catch(() => {});
+  };
+  document.addEventListener('pointerdown', unlockFirstGesture, { capture: true, passive: true });
+  document.addEventListener('keydown', unlockFirstGesture, { capture: true });
   if (query.get('start') === '1') startGame();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('./service-worker.js').catch(() => {});
@@ -246,6 +257,17 @@ function goTitle() {
   ui.setScreen('title');
   renderTitle();
   audio.startAmbient('main');
+  const unlockFirstGesture = () => {
+    audio.unlock().then(() => {
+      if (audio.desiredMusic && !audio.music) audio.startAmbient(audio.desiredMusic);
+      if (audio.ctx && audio.ctx.state === 'running') {
+        document.removeEventListener('pointerdown', unlockFirstGesture, true);
+        document.removeEventListener('keydown', unlockFirstGesture, true);
+      }
+    }).catch(() => {});
+  };
+  document.addEventListener('pointerdown', unlockFirstGesture, { capture: true, passive: true });
+  document.addEventListener('keydown', unlockFirstGesture, { capture: true });
 }
 
 function handleTap(cell) {

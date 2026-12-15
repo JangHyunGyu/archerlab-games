@@ -214,11 +214,20 @@
   function tt(key, vars) { return (window.I18N && window.I18N.t(key, vars)) || key; }
   function delay(ms) { return new Promise(resolve => setTimeout(resolve, ms)); }
 
+  let lastDangerSoundAt = 0;
+
   function setDangerActive(active) {
     if (dangerActive === active) return;
     dangerActive = active;
     const gameEl = $('game');
     if (gameEl) gameEl.classList.toggle('danger', dangerActive);
+    if (active && sound && typeof sound.playDanger === 'function') {
+      const now = performance.now();
+      if (now - lastDangerSoundAt >= 1500) {
+        lastDangerSoundAt = now;
+        sound.playDanger();
+      }
+    }
   }
 
   let fitLayoutRaf = 0;
@@ -1308,6 +1317,7 @@
       if (newRecordTimeoutId) clearTimeout(newRecordTimeoutId);
       newRecordTimeoutId = setTimeout(() => {
         newRecordTimeoutId = null;
+        if (sound && typeof sound.stopAll === 'function') sound.stopAll();
         ((sound === null || sound === void 0 ? void 0 : sound.playNewRecord()));
       }, 1600);
     }
@@ -1861,6 +1871,7 @@
     // 이전 게임의 pending 사운드/타이머 취소
     if (newRecordTimeoutId) { clearTimeout(newRecordTimeoutId); newRecordTimeoutId = null; }
     if (dropCooldownTimeoutId) { clearTimeout(dropCooldownTimeoutId); dropCooldownTimeoutId = null; }
+    lastDangerSoundAt = 0;
     ((sound === null || sound === void 0 ? void 0 : sound.stopAll()));
     clearSave();
     score = 0;
@@ -1918,6 +1929,7 @@
       // 이전 게임 상태 정리 (startGame과 동일한 루틴)
       if (newRecordTimeoutId) { clearTimeout(newRecordTimeoutId); newRecordTimeoutId = null; }
       if (dropCooldownTimeoutId) { clearTimeout(dropCooldownTimeoutId); dropCooldownTimeoutId = null; }
+      lastDangerSoundAt = 0;
       ((sound === null || sound === void 0 ? void 0 : sound.stopAll()));
       score = data.score || 0;
       comboCount = 0;      // 콤보 체인은 performance.now 기반이라 리로드 후 의미 없음
@@ -2028,6 +2040,7 @@
     updateCurrentCatLabel(null);
     if (newRecordTimeoutId) { clearTimeout(newRecordTimeoutId); newRecordTimeoutId = null; }
     if (dropCooldownTimeoutId) { clearTimeout(dropCooldownTimeoutId); dropCooldownTimeoutId = null; }
+    lastDangerSoundAt = 0;
     ((sound === null || sound === void 0 ? void 0 : sound.stopAll()));
     landingDustEffects.length = 0;
     clearTransientEffects();
@@ -2293,9 +2306,9 @@
       $('how-close').addEventListener('click', () => { ((sound === null || sound === void 0 ? void 0 : sound.playButton())); log('UI: how 닫기'); hide(modals.how); });
 
       // 홈 버튼 (HUD) — 바로 메인 메뉴로. 진행중이면 자동저장이 걸려있어 '이어서 하기'로 복귀 가능
-      $('home-btn').addEventListener('click', () => { ((sound === null || sound === void 0 ? void 0 : sound.playButton())); log('UI: 홈 클릭'); exitToMenu(); });
-      $('replay-btn').addEventListener('click', () => { ((sound === null || sound === void 0 ? void 0 : sound.playButton())); log('UI: 다시도전 클릭'); hide(modals.gameover); startGame(); });
-      $('menu-btn').addEventListener('click', () => { ((sound === null || sound === void 0 ? void 0 : sound.playButton())); exitToMenu(); });
+      $('home-btn').addEventListener('click', () => { log('UI: 홈 클릭'); exitToMenu(); ((sound === null || sound === void 0 ? void 0 : sound.playButton())); });
+      $('replay-btn').addEventListener('click', () => { log('UI: 다시도전 클릭'); hide(modals.gameover); startGame(); ((sound === null || sound === void 0 ? void 0 : sound.playButton())); });
+      $('menu-btn').addEventListener('click', () => { exitToMenu(); ((sound === null || sound === void 0 ? void 0 : sound.playButton())); });
 
       // 사운드 토글
       const soundBtn = $('sound-btn');
@@ -2358,12 +2371,12 @@
       playBtn.addEventListener('click', () => {
         // 첫 user gesture에서 AudioContext 초기화 (iOS/Safari 대응)
         ((sound === null || sound === void 0 ? void 0 : sound.ensureContext()));
-        ((sound === null || sound === void 0 ? void 0 : sound.playButton()));
-        ((sound === null || sound === void 0 ? void 0 : sound.playMeow()));
         log('UI: 플레이 클릭');
         hide(screens.menu);
         show(screens.game);
         startGame();
+        ((sound === null || sound === void 0 ? void 0 : sound.playButton()));
+        ((sound === null || sound === void 0 ? void 0 : sound.playMeow()));
       });
 
       // 이어서 하기 버튼
@@ -2371,11 +2384,11 @@
       if (resumeMenuBtn) {
         resumeMenuBtn.addEventListener('click', () => {
           ((sound === null || sound === void 0 ? void 0 : sound.ensureContext()));
-          ((sound === null || sound === void 0 ? void 0 : sound.playButton()));
           log('UI: 이어서 하기 클릭');
           hide(screens.menu);
           show(screens.game);
           resumeGame();
+          ((sound === null || sound === void 0 ? void 0 : sound.playButton()));
         });
       }
 

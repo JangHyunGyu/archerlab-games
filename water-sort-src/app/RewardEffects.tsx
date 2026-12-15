@@ -28,7 +28,7 @@ export function RewardEffects({ ref, audio, haptics, active, scope }: Props) {
     const canvas = canvasRef.current, ctx = canvas?.getContext('2d');
     if (!canvas || !ctx) return;
     const painter = new RewardPainter(), chain = new RewardChain();
-    const anticipated = new Set<string>();
+    const anticipated = new Map<string, number>();
     let anticipationScope = state.current.scope;
     const enterScope = () => {
       if (anticipationScope !== state.current.scope) { anticipated.clear(); anticipationScope = state.current.scope; }
@@ -83,28 +83,48 @@ export function RewardEffects({ ref, audio, haptics, active, scope }: Props) {
           canvas.dataset.pourId = String(pourId); canvas.dataset.pourPhase = 'filled';
           canvas.dataset.pourAt = String(performance.now());
         }
-        const count = chain.bottle(state.current.scope, id, performance.now());
+        const now = performance.now();
+        const count = chain.bottle(state.current.scope, id, now);
         if (!count) return false;
         const replay = anticipated.has(id);
+        anticipated.delete(id);
         if (!replay) { state.current.audio.completion(count); state.current.haptics.play('complete', count); }
         if (reduced.matches) return !replay;
-        painter.bottle(bottleGeometry(node, color), count, performance.now(), false, !replay);
+        painter.bottle(bottleGeometry(node, color), count, now, false, !replay);
         if (!replay) pulseTray(WATER_COLORS[color] ?? '#b485ef');
         canvas.dataset.chain = String(count); if (painter.active) wake();
         return !replay;
       },
       pour(id, target, bottle, point, phase, completes) {
-        if (!state.current.active || document.hidden || reduced.matches) return;
+        if (!state.current.active || document.hidden) return;
         enterScope();
-        state.current.haptics.play(phase === 'filled' ? completes ? 'complete' : 'arrival' : phase);
+        const now = performance.now();
+        const targetId = String(target);
+        let nextCount = 1;
         if (phase === 'filled') {
-          if (completes) { anticipated.add(String(target)); state.current.audio.completion(1); }
-          else state.current.audio.play('target');
+          if (completes) {
+            if (!anticipated.has(targetId)) {
+              const previewCount = chain.preview(state.current.scope, targetId, now);
+              let recentPending = 0;
+              anticipated.forEach((ts) => {
+                if (now - ts <= 4200) recentPending += 1;
+              });
+              nextCount = previewCount > 0 ? Math.min(6, previewCount + recentPending) : 1;
+              anticipated.set(targetId, now);
+              state.current.audio.completion(nextCount);
+            }
+          } else {
+            state.current.audio.play('target');
+          }
+        }
+        if (reduced.matches) return;
+        state.current.haptics.play(phase === 'filled' ? completes ? 'complete' : 'arrival' : phase, phase === 'filled' && completes ? nextCount : undefined);
+        if (phase === 'filled') {
           pulseTray(WATER_COLORS[bottle.color]);
         }
-        painter.pour(bottle, point, phase, performance.now(), completes);
+        painter.pour(bottle, point, phase, now, completes);
         canvas.dataset.pourId = String(id); canvas.dataset.pourPhase = phase;
-        canvas.dataset.pourAt = String(performance.now()); wake();
+        canvas.dataset.pourAt = String(now); wake();
       },
       cancelPours() {
         state.current.haptics.stop();

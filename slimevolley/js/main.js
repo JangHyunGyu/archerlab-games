@@ -44,6 +44,7 @@ class SlimeVolleyGame {
         this._predVisualOffsetX = 0;
         this._predVisualOffsetY = 0;
         this._lastLocalHitAt = 0;
+        this._lastLocalJumpAt = 0;
         this._lastBallHitSig = -1;
         this._leadBlend = 0;
         this._leadBall = { x: 0, y: 0, vx: 0, vy: 0 };
@@ -93,7 +94,12 @@ class SlimeVolleyGame {
         window.addEventListener('keydown', this._onKeyDown);
         window.addEventListener('keyup', this._onKeyUp);
         this._onInputBlur = () => this.resetInput();
-        this._onInputVisibility = () => { if (document.hidden) this.resetInput(); };
+        this._onInputVisibility = () => {
+            if (document.hidden) this.resetInput();
+            if (this.sound && typeof this.sound.handleVisibilityChange === 'function') {
+                this.sound.handleVisibilityChange(document.hidden);
+            }
+        };
         window.addEventListener('blur', this._onInputBlur);
         document.addEventListener('visibilitychange', this._onInputVisibility);
 
@@ -553,6 +559,7 @@ class SlimeVolleyGame {
         this._predVisualOffsetX = 0;
         this._predVisualOffsetY = 0;
         this._lastLocalHitAt = 0;
+        this._lastLocalJumpAt = 0;
         this._lastBallHitSig = -1;
         this._leadBlend = 0;
         this._flushStateSoon = false;
@@ -590,7 +597,12 @@ class SlimeVolleyGame {
                         mySlime.input.left = !!myInput.left;
                         mySlime.input.right = !!myInput.right;
                         mySlime.input.jump = !!myInput.jump;
+                        const wasOnGround = mySlime.onGround;
                         this.physics.updateSlime(mySlime);
+                        if (wasOnGround && !mySlime.onGround && this.sound && typeof this.sound.playJump === 'function') {
+                            this._lastLocalJumpAt = performance.now();
+                            this.sound.playJump();
+                        }
                         this.physics.resolveSlimeCollisions();
                         this._pushPendingInput(this._latestSentInputSeq, myInput);
                         this._predAccumulator -= FIXED_DT;
@@ -753,6 +765,9 @@ class SlimeVolleyGame {
             }
 
             if (result) {
+                if (result.jumped && result.jumped.length > 0) {
+                    this.network.sendGameEvent({ event: 'jump', slimeIds: result.jumped });
+                }
                 if (result.wallBounce) {
                     this.network.sendGameEvent({ event: 'wallBounce' });
                 }
@@ -1269,7 +1284,14 @@ class SlimeVolleyGame {
             if (!this.network.isHost) {
                 const ballPosX = this.renderer.ballSprite ? this.renderer.ballSprite.x : CONFIG.COURT_WIDTH / 2;
                 const ballPosY = this.renderer.ballSprite ? this.renderer.ballSprite.y : CONFIG.COURT_HEIGHT / 2;
-                if (msg.event === 'wallBounce') {
+                if (msg.event === 'jump') {
+                    const ids = Array.isArray(msg.slimeIds) ? msg.slimeIds : [];
+                    const onlySelfRecent = ids.length === 1 && ids[0] === this.mySlimeId &&
+                        (performance.now() - this._lastLocalJumpAt) < 220;
+                    if (!onlySelfRecent && this.sound && typeof this.sound.playJump === 'function') {
+                        this.sound.playJump();
+                    }
+                } else if (msg.event === 'wallBounce') {
                     this.sound.playWallBounce();
                     this.renderer.spawnWallBounce(ballPosX < CONFIG.COURT_WIDTH / 2 ? 0 : CONFIG.COURT_WIDTH, ballPosY);
                 } else if (msg.event === 'netBounce') {

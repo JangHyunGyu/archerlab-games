@@ -55,7 +55,54 @@
       try {
         localStorage.setItem(this.storageKey, this.enabled ? "1" : "0");
       } catch (_) {}
+      if (typeof Tone !== "undefined" && Tone.Destination) {
+        Tone.Destination.mute = !this.enabled;
+      }
+      if (!this.enabled) {
+        this.stopAll();
+      }
       return this.enabled;
+    }
+
+    stopAll() {
+      Object.values(this.players).forEach((entry) => {
+        const list = Array.isArray(entry) ? entry : [entry];
+        list.forEach((player) => {
+          try {
+            if (player && player.state === "started") player.stop();
+          } catch (_) {}
+        });
+      });
+      if (!this.ready || typeof Tone === "undefined") return;
+      try {
+        const now = this._now();
+        if (this.nodes.bell && this.nodes.bell.releaseAll) this.nodes.bell.releaseAll(now);
+        if (this.nodes.pad && this.nodes.pad.releaseAll) this.nodes.pad.releaseAll(now);
+        ["click", "engine", "rev", "body", "gear", "impact", "metal", "alarm", "sensor", "tire", "roll", "skid", "air", "rumble"].forEach((k) => {
+          const n = this.nodes[k];
+          if (n && typeof n.triggerRelease === "function") {
+            try { n.triggerRelease(now); } catch (_) {}
+          }
+        });
+      } catch (_) {}
+    }
+
+    suspend() {
+      this.stopAll();
+      try {
+        if (typeof Tone !== "undefined" && Tone.context && Tone.context.rawContext && Tone.context.rawContext.state === "running" && typeof Tone.context.rawContext.suspend === "function") {
+          Tone.context.rawContext.suspend().catch(() => {});
+        }
+      } catch (_) {}
+    }
+
+    resume() {
+      if (!this.enabled) return;
+      try {
+        if (typeof Tone !== "undefined" && Tone.context && Tone.context.rawContext && Tone.context.rawContext.state === "suspended" && typeof Tone.context.rawContext.resume === "function") {
+          Tone.context.rawContext.resume().catch(() => {});
+        }
+      } catch (_) {}
     }
 
     toggle() {
@@ -124,14 +171,33 @@
       this.nodes.sample = new Tone.Channel({ volume: 3 }).connect(this.nodes.comp);
 
       if (Tone.Player) {
+        const pooledKeys = new Set(["move", "targetMove", "blocked", "button"]);
         Object.entries(SAMPLE_ASSETS).forEach(([key, url]) => { var __oc0;
           const settings = SAMPLE_SETTINGS[key] || {};
-          this.players[key] = new Tone.Player({
-            url: `${url}?v=${SAMPLE_CACHE_VERSION}`,
-            fadeIn: 0.004,
-            fadeOut: 0.08,
-          }).connect(this.nodes.sample);
-          this.players[key].volume.value = (((__oc0 = settings.volume) !== null && __oc0 !== void 0 ? __oc0 : 0));
+          const versionedUrl = `${url}?v=${SAMPLE_CACHE_VERSION}`;
+          const volume = (((__oc0 = settings.volume) !== null && __oc0 !== void 0 ? __oc0 : 0));
+          if (pooledKeys.has(key) && typeof Tone.ToneAudioBuffer === "function") {
+            const buffer = new Tone.ToneAudioBuffer(versionedUrl);
+            const voices = Array.from({ length: 3 }, () => {
+              const p = new Tone.Player({
+                fadeIn: 0.004,
+                fadeOut: 0.08,
+              }).connect(this.nodes.sample);
+              p.buffer = buffer;
+              p.volume.value = volume;
+              return p;
+            });
+            voices._cursor = 0;
+            voices._sharedBuffer = buffer;
+            this.players[key] = voices;
+          } else {
+            this.players[key] = new Tone.Player({
+              url: versionedUrl,
+              fadeIn: 0.004,
+              fadeOut: 0.08,
+            }).connect(this.nodes.sample);
+            this.players[key].volume.value = volume;
+          }
         });
       }
 
@@ -292,8 +358,8 @@
       return Math.max(min, Math.min(max, value));
     }
 
-    jitter(range = 0.012) {
-      return (Math.random() - 0.5) * range;
+    jitter(range = 0.006) {
+      return Math.random() * range;
     }
 
     hit(node, note, duration, time, velocity) {
@@ -305,17 +371,35 @@
     }
 
     playSample(key, now, options = {}) { var __oc1, __oc2, __oc3;
-      const player = this.players[key];
-      if (!player || !player.loaded) return false;
+      const entry = this.players[key];
+      if (!entry) return false;
+      let player = entry;
+      let startAt = now;
+      if (Array.isArray(entry)) {
+        const shared = entry._sharedBuffer;
+        if (!shared || !shared.loaded) return false;
+        player = entry[entry._cursor % entry.length];
+        entry._cursor = (entry._cursor + 1) % entry.length;
+        if (!player) return false;
+        if (player.state === "started") {
+          try { player.stop(now); } catch (_) {}
+          startAt = now + 0.002;
+        }
+      } else {
+        if (!player.loaded) return false;
+        if (player.state === "started") {
+          try { player.stop(now); } catch (_) {}
+          startAt = now + 0.002;
+        }
+      }
       const settings = SAMPLE_SETTINGS[key] || {};
-      player.stop(now);
       player.playbackRate = (((__oc1 = options.playbackRate) !== null && __oc1 !== void 0 ? __oc1 : 1));
       const offset = (((__oc2 = options.offset) !== null && __oc2 !== void 0 ? __oc2 : 0));
       const duration = (((__oc3 = options.duration) !== null && __oc3 !== void 0 ? __oc3 : settings.duration));
       if (duration === undefined || duration === null) {
-        player.start(now, offset);
+        player.start(startAt, offset);
       } else {
-        player.start(now, offset, duration);
+        player.start(startAt, offset, duration);
       }
       return true;
     }

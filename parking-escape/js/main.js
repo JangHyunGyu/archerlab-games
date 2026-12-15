@@ -402,6 +402,8 @@
         isEnabled() { return true; }
         play() {}
         toggle() { return true; }
+        suspend() {}
+        resume() {}
       })();
 
       this.stage = new PIXI.Container();
@@ -457,6 +459,9 @@
       }, { passive: true });
       window.addEventListener("blur", () => this.cancelDrag(), { passive: true });
       document.addEventListener("visibilitychange", () => this.handleVisibilityChange());
+      window.addEventListener("pagehide", () => {
+        if (this.sound && typeof this.sound.suspend === "function") this.sound.suspend();
+      });
       document.addEventListener("pointerdown", () => this.ensureAudio(), { once: true, passive: true });
       window.addEventListener("parking-escape:langchange", () => this.refreshLocalized());
       document.addEventListener("keydown", event => this.handleDialogKeydown(event));
@@ -649,6 +654,7 @@
 
     handleVisibilityChange() {
       if (document.hidden) {
+        if (this.sound && typeof this.sound.suspend === "function") this.sound.suspend();
         if (this.mode === "playing") {
           this.pausedForVisibility = true;
           this.mode = "background-paused";
@@ -656,6 +662,7 @@
         }
         return;
       }
+      if (this.sound && typeof this.sound.resume === "function") this.sound.resume();
       if (this.pausedForVisibility && this.mode === "background-paused") {
         this.pausedForVisibility = false;
         this.mode = "playing";

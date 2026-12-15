@@ -14,7 +14,6 @@ const files = {
     clueMolten: 'clue-molten.mp3',
     solveBurst: 'solve-burst.mp3',
     solveFanfare: 'solve-fanfare.mp3',
-    success: 'success.wav',
     record: 'record.wav',
     streak: 'streak.wav',
     wrong: 'wrong.mp3',
@@ -30,6 +29,7 @@ export class GameAudio {
         this.loading = new Map();
         this.voices = new Set();
         this.events = new Set();
+        this.unlockPromise = null;
         this.prefetched = new Map(
             ['click', 'start', 'send', 'clueMild', 'clueWarm', 'clueHot', 'clueMolten'].map(key => [
                 key,
@@ -45,35 +45,50 @@ export class GameAudio {
 
     async unlock() {
         if (!this.enabled) return;
-        try {
-            const first = !this.ctx;
-            ((this.ctx || (this.ctx = new (window.AudioContext || window.webkitAudioContext)())));
-            ((this.master || (this.master = this.ctx.createGain())));
-            if (!this.connected) {
-                const compressor = this.ctx.createDynamicsCompressor();
-                compressor.threshold.value = -12;
-                compressor.ratio.value = 8;
-                this.master.connect(compressor);
-                compressor.connect(this.ctx.destination);
-                this.connected = true;
-            }
-            this.master.gain.value = this.volume;
-            await this.ctx.resume();
-            for (const key of Object.keys(files)) this.load(key).catch(() => {});
-            if (first) {
-                await this.load('click');
-                this.play('click', { gain: 0.55 });
-            }
-        } catch (_err) { /* 오디오 초기화 실패 시에도 게임 진행 유지 */ }
+        if (this.unlockPromise) return this.unlockPromise;
+        this.unlockPromise = (async () => {
+            try {
+                ((this.ctx || (this.ctx = new (window.AudioContext || window.webkitAudioContext)())));
+                ((this.master || (this.master = this.ctx.createGain())));
+                if (!this.connected) {
+                    const compressor = this.ctx.createDynamicsCompressor();
+                    compressor.threshold.value = -12;
+                    compressor.ratio.value = 8;
+                    this.master.connect(compressor);
+                    compressor.connect(this.ctx.destination);
+                    this.connected = true;
+                }
+                this.master.gain.value = this.volume;
+                await this.ctx.resume();
+                for (const key of Object.keys(files)) this.load(key).catch(() => {});
+            } catch (_err) { /* 오디오 초기화 실패 시에도 게임 진행 유지 */ }
+        })().finally(() => {
+            this.unlockPromise = null;
+        });
+        return this.unlockPromise;
     }
 
     load(key) {
+        if (!files[key] || !this.ctx) return Promise.reject(new Error('Sound unavailable'));
+        if (this.buffers.has(key)) return Promise.resolve(this.buffers.get(key));
         if (!this.loading.has(key)) {
+            const fetchAudio = () => fetch(new URL(`../assets/audio/${files[key]}?v=${AUDIO_ASSET_VERSION}`, import.meta.url))
+                .then(r => { if (!r.ok) throw new Error('Sound unavailable'); return r.arrayBuffer(); });
+            const prefetched = this.prefetched.get(key);
+            const rawPromise = prefetched
+                ? prefetched.then(data => {
+                    if (data && data.byteLength > 0) return data;
+                    this.prefetched.delete(key);
+                    return fetchAudio();
+                })
+                : fetchAudio();
             this.loading.set(
                 key,
-                (this.prefetched.get(key) || fetch(new URL(`../assets/audio/${files[key]}?v=${AUDIO_ASSET_VERSION}`, import.meta.url))
-                    .then(r => { if (!r.ok) throw new Error('Sound unavailable'); return r.arrayBuffer(); }))
-                    .then(data => { if (!data) throw new Error('Sound unavailable'); return this.ctx.decodeAudioData(data); })
+                rawPromise
+                    .then(data => {
+                        if (!data || !data.byteLength || !this.ctx) throw new Error('Sound unavailable');
+                        return this.ctx.decodeAudioData(data.slice(0));
+                    })
                     .then(buffer => { this.buffers.set(key, buffer); return buffer; })
                     .catch(err => { this.loading.delete(key); throw err; })
             );
@@ -81,7 +96,7 @@ export class GameAudio {
         return this.loading.get(key);
     }
 
-    play(key, { gain = 1, rate = 1, delay = 0, duration } = {}) {
+    _startBuffer(key, { gain = 1, rate = 1, delay = 0, duration } = {}) {
         if (!this.enabled || !this.ctx || document.hidden || this.ctx.state !== 'running' || !this.buffers.has(key)) return;
         const source = this.ctx.createBufferSource();
         const volume = this.ctx.createGain();
@@ -102,6 +117,24 @@ export class GameAudio {
         };
         source.start(start);
         source.stop(start + length);
+    }
+
+    play(key, opts = {}) {
+        if (!this.enabled || document.hidden || !files[key]) return;
+        if (this.ctx && this.ctx.state === 'running' && this.buffers.has(key)) {
+            this._startBuffer(key, opts);
+            return;
+        }
+        const requestedAt = typeof performance !== 'undefined' ? performance.now() : Date.now();
+        Promise.resolve(this.unlockPromise || this.unlock())
+            .then(() => (this.ctx ? this.load(key) : null))
+            .then(() => {
+                const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+                if ((now - requestedAt) <= 600) {
+                    this._startBuffer(key, opts);
+                }
+            })
+            .catch(() => {});
     }
 
     // 유사도 순위와 정답 여부에 따라 계층형 효과음 재생

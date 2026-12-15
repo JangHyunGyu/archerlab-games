@@ -20,9 +20,8 @@ class SoundManager {
         this._poly = null;
         this._fm = null;
         this._am = null;
-        this._metal = null;
+        this._ambientSynth = null;
         this._noise = null;
-        this._sweep = null;
 
         // Effects
         this._reverb = null;
@@ -410,20 +409,25 @@ class SoundManager {
             }).connect(this._wetChannel);
             this._am.volume.value = -10;
 
-            // MetalSynth: Metallic percussion, shimmers, impacts
-            this._metal = new Tone.MetalSynth({
-                frequency: 200,
+            // Dedicated AMSynth for ambient drone so SFX envelopes/voices are never clobbered
+            this._ambientSynth = new Tone.AMSynth({
+                harmonicity: 1.5,
+                oscillator: { type: 'sine' },
                 envelope: {
-                    attack: 0.001,
-                    decay: 0.1,
-                    release: 0.05
+                    attack: 0.8,
+                    decay: 1.5,
+                    sustain: 0.2,
+                    release: 2.0
                 },
-                harmonicity: 5.1,
-                modulationIndex: 16,
-                resonance: 4000,
-                octaves: 1.5
+                modulation: { type: 'sine' },
+                modulationEnvelope: {
+                    attack: 0.02,
+                    decay: 0.3,
+                    sustain: 0.3,
+                    release: 0.4
+                }
             }).connect(this._wetChannel);
-            this._metal.volume.value = -20;
+            this._ambientSynth.volume.value = -32;
 
             // NoiseSynth: Noise bursts for texture
             this._noise = new Tone.NoiseSynth({
@@ -436,27 +440,6 @@ class SoundManager {
                 }
             }).connect(this._wetChannel);
             this._noise.volume.value = -18;
-
-            // Sweep Synth: Filter sweeps, whooshes
-            this._sweep = new Tone.MonoSynth({
-                oscillator: { type: 'sawtooth' },
-                filter: { type: 'lowpass', frequency: 300, rolloff: -24, Q: 3 },
-                envelope: {
-                    attack: 0.005,
-                    decay: 0.15,
-                    sustain: 0.15,
-                    release: 0.15
-                },
-                filterEnvelope: {
-                    attack: 0.01,
-                    decay: 0.2,
-                    sustain: 0.1,
-                    release: 0.15,
-                    baseFrequency: 200,
-                    octaves: 4
-                }
-            }).connect(this._wetChannel);
-            this._sweep.volume.value = -16;
 
             // Patch all synths to silently handle Tone.js scheduling conflicts
             this._patchSynths();
@@ -475,7 +458,7 @@ class SoundManager {
      */
     _patchSynths() {
         const synths = [this._membrane, this._bass, this._click, this._bell,
-                        this._poly, this._fm, this._am, this._metal, this._sweep];
+                        this._poly, this._fm, this._am, this._ambientSynth];
         for (const synth of synths) {
             if (!synth || !synth.triggerAttackRelease) continue;
             const orig = synth.triggerAttackRelease.bind(synth);
@@ -1170,17 +1153,12 @@ class SoundManager {
         if (!this._canPlay() || this._ambientLoop) return;
         this.ensureContext();
 
-        if (!this._hasTone()) return;
+        if (!this._hasTone() || !this._ambientSynth) return;
 
         this._ambientLoop = new Tone.Loop((time) => {
-            if (!this.enabled) return;
-            this._am.harmonicity.value = 1.5;
-            this._am.volume.value = -32;
-            this._am.envelope.attack = 0.8;
-            this._am.envelope.decay = 1.5;
-            this._am.envelope.sustain = 0.2;
-            this._am.envelope.release = 2.0;
-            this._am.triggerAttackRelease('C3', 3.5, time);
+            if (!this.enabled || !this._ambientSynth) return;
+            this._ambientSynth.volume.value = -32;
+            this._ambientSynth.triggerAttackRelease('C3', 3.5, time);
         }, 4);
         this._ambientLoop.start(Tone.now());
         Tone.Transport.start();
@@ -1191,6 +1169,9 @@ class SoundManager {
             this._ambientLoop.stop();
             this._ambientLoop.dispose();
             this._ambientLoop = null;
+        }
+        if (this._ambientSynth && typeof this._ambientSynth.triggerRelease === 'function') {
+            try { this._ambientSynth.triggerRelease(this._now()); } catch (_) {}
         }
     }
 
@@ -1211,7 +1192,7 @@ class SoundManager {
         }
         this.stopAmbient();
         const synths = [this._membrane, this._bass, this._click, this._bell,
-                        this._poly, this._fm, this._am, this._metal, this._sweep, this._noise];
+                        this._poly, this._fm, this._am, this._ambientSynth, this._noise];
         for (const s of synths) { try { if (((s === null || s === void 0 ? void 0 : s.dispose))) s.dispose(); } catch(e) {} }
         for (const node of [this._reverb, this._compressor, this._dryChannel, this._wetChannel]) {
             try { if (((node === null || node === void 0 ? void 0 : node.dispose))) node.dispose(); } catch(e) {}
@@ -1256,6 +1237,8 @@ class SoundManager {
         }
         if (!this.enabled) {
             this.stopAmbient();
+        } else {
+            this.ensureContext();
         }
         return this.enabled;
     }

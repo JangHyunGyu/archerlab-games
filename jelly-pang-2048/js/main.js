@@ -583,6 +583,27 @@
     window.addEventListener("blur", () => {
       pointerStart = null;
     });
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        pointerStart = null;
+        Object.values(soundPools).flat().forEach((audio) => {
+          try { audio.pause(); } catch (_err) {}
+        });
+        if (audioCtx && audioCtx.state === "running" && typeof audioCtx.suspend === "function") {
+          audioCtx.suspend().catch(() => {});
+        }
+      } else if (soundEnabled && audioCtx && audioCtx.state === "suspended" && typeof audioCtx.resume === "function") {
+        audioCtx.resume().catch(() => {});
+      }
+    });
+    window.addEventListener("pagehide", () => {
+      Object.values(soundPools).flat().forEach((audio) => {
+        try { audio.pause(); } catch (_err) {}
+      });
+      if (audioCtx && audioCtx.state === "running" && typeof audioCtx.suspend === "function") {
+        audioCtx.suspend().catch(() => {});
+      }
+    });
   }
 
   function abandonPendingMove() {
@@ -1099,6 +1120,10 @@
     const mergeStart = slideDuration + (PREFERS_REDUCED_MOTION ? 0 : 0.025);
     const formationStart = mergeStart + (PREFERS_REDUCED_MOTION ? 0 : blendDuration * 0.08);
     const token = ++moveToken;
+    const highestMergeRank = result.merges.reduce((max, merge) => Math.max(max, merge.tile.rank), 0);
+    if (result.merges.length === 0) {
+      playSound("slide");
+    }
     if (moveTimeline) {
       moveTimeline.eventCallback("onComplete", null);
       moveTimeline.kill();
@@ -1110,6 +1135,15 @@
       },
     });
     moveTimeline = tl;
+    if (result.merges.length > 0) {
+      const mergeType = result.merges.length > 1 ? "mergeCombo" : "merge";
+      const mergeRate = Math.min(1.45, Math.pow(2, Math.min(Math.max(0, highestMergeRank - 1), 10) * 0.5 / 12));
+      tl.call(() => {
+        if (token !== moveToken) return;
+        playSound(mergeType, { playbackRate: mergeRate });
+        playHaptic(mergeType);
+      }, null, Math.max(0, slideDuration - 0.01));
+    }
 
     result.moves.forEach((moveItem) => { var __oc16;
       const visual = visuals.get(moveItem.id);
@@ -1245,10 +1279,6 @@
 
     if (result.scoreGain > 0) {
       updateScore(score + result.scoreGain);
-      playSound(result.merges.length > 1 ? "mergeCombo" : "merge");
-      playHaptic(result.merges.length > 1 ? "mergeCombo" : "merge");
-    } else {
-      playSound("slide");
     }
 
     spawnNextTile(true);
@@ -2395,7 +2425,7 @@
       const versioned = soundUrl(src);
       soundPools[type] = Array.from({ length: poolSize }, () => { var __oc21;
         const audio = new Audio(versioned);
-        audio.preload = "auto";
+        audio.preload = "none";
         audio.volume = (((__oc21 = SOUND_VOLUME[type]) !== null && __oc21 !== void 0 ? __oc21 : 0.55));
         audio.muted = !soundEnabled;
         return audio;
@@ -2453,7 +2483,7 @@
     } catch (_err) {}
   }
 
-  function playBufferSound(type) { var __ocBufVol;
+  function playBufferSound(type, options = {}) { var __ocBufVol;
     if (!audioCtx || audioCtx.state !== "running") return false;
     const buffer = soundBuffers.get(type);
     if (!buffer) return false;
@@ -2461,6 +2491,9 @@
       const source = audioCtx.createBufferSource();
       const gain = audioCtx.createGain();
       source.buffer = buffer;
+      if (options && Number.isFinite(options.playbackRate) && options.playbackRate > 0) {
+        source.playbackRate.value = options.playbackRate;
+      }
       gain.gain.value = (((__ocBufVol = SOUND_VOLUME[type]) !== null && __ocBufVol !== void 0 ? __ocBufVol : 0.55));
       source.connect(gain);
       gain.connect(audioCtx.destination);
@@ -2475,12 +2508,12 @@
     }
   }
 
-  function playSound(type) {
+  function playSound(type, options = {}) {
     if (!soundEnabled) return;
     resumeAudio();
-    if (playBufferSound(type)) return;
-    if (playMp3Sound(type)) return;
-    playSynthSound(type);
+    if (playBufferSound(type, options)) return;
+    if (playMp3Sound(type, options)) return;
+    playSynthSound(type, options);
   }
 
   function syncSoundToggle() {
@@ -2504,10 +2537,12 @@
     if (soundEnabled) {
       resumeAudio();
       playSound("start");
+    } else if (audioCtx && audioCtx.state === "running" && typeof audioCtx.suspend === "function") {
+      audioCtx.suspend().catch(() => {});
     }
   }
 
-  function playMp3Sound(type) {
+  function playMp3Sound(type, options = {}) {
     const pool = soundPools[type] || soundPools.merge;
     if (!pool || pool.length === 0) return false;
     const cursor = soundCursor[type] || 0;
@@ -2517,9 +2552,10 @@
     try {
       audio.pause();
       audio.currentTime = 0;
+      audio.playbackRate = (options && Number.isFinite(options.playbackRate) && options.playbackRate > 0) ? options.playbackRate : 1;
       const playing = audio.play();
       if (playing && typeof playing.catch === "function") {
-        playing.catch(() => playSynthSound(type));
+        playing.catch(() => playSynthSound(type, options));
       }
       return true;
     } catch (_err) {
@@ -2527,11 +2563,13 @@
     }
   }
 
-  function playSynthSound(type) {
+  function playSynthSound(type, options = {}) {
     if (!audioCtx) return;
     const now = audioCtx.currentTime;
+    const rate = (options && Number.isFinite(options.playbackRate) && options.playbackRate > 0) ? options.playbackRate : 1;
 
     const playTone = (freq, start, duration, volume, wave = "sine") => {
+      const scaledFreq = freq * rate;
       const gain = audioCtx.createGain();
       gain.connect(audioCtx.destination);
       gain.gain.setValueAtTime(0.0001, now + start);
@@ -2539,8 +2577,8 @@
       gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
       const osc = audioCtx.createOscillator();
       osc.type = wave;
-      osc.frequency.setValueAtTime(freq, now + start);
-      osc.frequency.exponentialRampToValueAtTime(freq * 0.72, now + start + duration);
+      osc.frequency.setValueAtTime(scaledFreq, now + start);
+      osc.frequency.exponentialRampToValueAtTime(scaledFreq * 0.72, now + start + duration);
       osc.connect(gain);
       osc.start(now + start);
       osc.stop(now + start + duration);
