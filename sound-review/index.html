@@ -1,0 +1,1589 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="robots" content="noindex, nofollow">
+  <title>ArcherLab Games 사운드 전후 비교 시트</title>
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="../assets/vendor/pretendard/pretendard.css">
+  <script src="../assets/vendor/tone/tone-15.5.25.js" defer></script>
+  <script src="./data.js"></script>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101218;
+      --bg-elev: #171b24;
+      --bg-card: #1b202b;
+      --bg-inset: #12161f;
+      --line: rgba(255, 255, 255, 0.1);
+      --line-strong: rgba(226, 189, 118, 0.45);
+      --text: #f3f5f8;
+      --text-sub: #b0b8c5;
+      --muted: #7f8999;
+      --gold: #e2bd76;
+      --gold-dim: rgba(226, 189, 118, 0.16);
+      --pass: #22c55e;
+      --pass-bg: rgba(34, 197, 94, 0.16);
+      --fail: #ef4444;
+      --fail-bg: rgba(239, 68, 68, 0.16);
+      --pending: #f59e0b;
+      --pending-bg: rgba(245, 158, 11, 0.16);
+      --modify: #60a5fa;
+      --modify-bg: rgba(96, 165, 250, 0.16);
+      --add: #a78bfa;
+      --add-bg: rgba(167, 139, 250, 0.16);
+      --font: "Pretendard Variable", Pretendard, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    [hidden] { display: none !important; }
+
+    html {
+      background: var(--bg);
+      -webkit-text-size-adjust: 100%;
+      touch-action: manipulation;
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font);
+      font-size: 14px;
+      line-height: 1.5;
+      min-height: 100vh;
+      min-height: 100dvh;
+      overflow-x: clip;
+      padding-bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    button, input {
+      font-family: inherit;
+      color: inherit;
+    }
+
+    button:focus-visible,
+    input:focus-visible,
+    a:focus-visible,
+    summary:focus-visible {
+      outline: 2px solid var(--gold);
+      outline-offset: 2px;
+    }
+
+    .top-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: rgba(16, 18, 24, 0.94);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--line);
+      padding: max(10px, env(safe-area-inset-top, 0px)) 14px 10px;
+    }
+
+    .header-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .title-block h1 {
+      font-size: clamp(1rem, 3.2vw, 1.25rem);
+      font-weight: 700;
+      color: var(--gold);
+      letter-spacing: -0.02em;
+    }
+
+    .title-block p {
+      font-size: 0.78rem;
+      color: var(--text-sub);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 8px 13px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-elev);
+      color: var(--text);
+      font-size: 0.82rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      text-decoration: none;
+      transition: background 150ms ease, border-color 150ms ease, transform 120ms ease;
+    }
+
+    .btn:hover {
+      background: #222836;
+      border-color: rgba(255, 255, 255, 0.22);
+    }
+
+    .btn:active { transform: scale(0.98); }
+
+    .btn-primary {
+      background: var(--gold);
+      color: #15110a;
+      border-color: var(--gold);
+      font-weight: 700;
+    }
+
+    .btn-primary:hover {
+      background: #eccb8b;
+      border-color: #eccb8b;
+    }
+
+    .btn-danger {
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.35);
+    }
+
+    .btn-sm {
+      min-height: 44px;
+      padding: 6px 11px;
+      font-size: 0.8rem;
+    }
+
+    .progress-strip {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .stat-pills {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      font-size: 0.76rem;
+      font-weight: 600;
+    }
+
+    .stat-pill {
+      padding: 3px 9px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--line);
+      color: var(--text-sub);
+    }
+
+    .stat-pill.pass { color: #86efac; border-color: rgba(34, 197, 94, 0.35); background: var(--pass-bg); }
+    .stat-pill.fail { color: #fca5a5; border-color: rgba(239, 68, 68, 0.35); background: var(--fail-bg); }
+    .stat-pill.pending { color: #fcd34d; border-color: rgba(245, 158, 11, 0.35); background: var(--pending-bg); }
+
+    .progress-bar-wrap {
+      flex: 1;
+      min-width: 140px;
+      height: 8px;
+      border-radius: 999px;
+      background: var(--bg-inset);
+      border: 1px solid var(--line);
+      overflow: hidden;
+      display: flex;
+    }
+
+    .prog-pass { background: var(--pass); height: 100%; transition: width 220ms ease; }
+    .prog-fail { background: var(--fail); height: 100%; transition: width 220ms ease; }
+
+    .scroll-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      scrollbar-width: none;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 2px;
+    }
+
+    .scroll-row::-webkit-scrollbar { display: none; }
+
+    .chip-btn {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 44px;
+      padding: 7px 12px;
+      border-radius: 999px;
+      border: 1px solid var(--line);
+      background: var(--bg-inset);
+      color: var(--text-sub);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background 150ms ease, color 150ms ease, border-color 150ms ease;
+    }
+
+    .chip-btn[aria-pressed="true"] {
+      background: var(--gold-dim);
+      border-color: var(--gold);
+      color: var(--gold);
+    }
+
+    .chip-count {
+      font-size: 0.72rem;
+      padding: 1px 6px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      color: var(--text-sub);
+    }
+
+    .chip-btn[aria-pressed="true"] .chip-count {
+      background: rgba(226, 189, 118, 0.25);
+      color: #fff3d6;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .game-overview {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .game-overview h2 {
+      font-size: 0.96rem;
+      color: var(--gold);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .game-overview p {
+      font-size: 0.83rem;
+      color: var(--text-sub);
+      word-break: keep-all;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 14px;
+    }
+
+    .sound-card {
+      background: var(--bg-card);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-width: 0;
+      transition: border-color 160ms ease;
+    }
+
+    .sound-card[data-verdict="pass"] { border-color: rgba(34, 197, 94, 0.45); }
+    .sound-card[data-verdict="fail"] { border-color: rgba(239, 68, 68, 0.48); }
+
+    .card-head {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      min-width: 0;
+    }
+
+    .badge-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badges-left {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 6px;
+      font-size: 0.73rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+
+    .badge-id { background: rgba(255, 255, 255, 0.1); color: #fff; font-variant-numeric: tabular-nums; }
+    .badge-game { background: rgba(226, 189, 118, 0.12); color: var(--gold); }
+    .badge-modify { background: var(--modify-bg); color: #93c5fd; }
+    .badge-add { background: var(--add-bg); color: #c4b5fd; }
+    .badge-bgm { background: rgba(244, 114, 182, 0.16); color: #f9a8d4; }
+    .badge-sfx { background: rgba(45, 212, 191, 0.15); color: #5eead4; }
+
+    .card-title {
+      font-size: 1rem;
+      font-weight: 700;
+      color: var(--text);
+      word-break: keep-all;
+    }
+
+    .card-target {
+      font-size: 0.75rem;
+      color: var(--muted);
+      overflow-wrap: anywhere;
+    }
+
+    .card-reason {
+      font-size: 0.83rem;
+      color: var(--text-sub);
+      word-break: keep-all;
+    }
+
+    .ab-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    @media (min-width: 680px) {
+      .ab-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+    }
+
+    .ab-box {
+      background: var(--bg-inset);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 10px 11px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .ab-box.after {
+      border-color: rgba(226, 189, 118, 0.28);
+    }
+
+    .ab-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .ab-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      color: var(--text-sub);
+    }
+
+    .ab-box.after .ab-label {
+      color: var(--gold);
+    }
+
+    .ab-note {
+      font-size: 0.77rem;
+      color: var(--muted);
+      word-break: keep-all;
+    }
+
+    .ab-controls {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .play-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid var(--line);
+      background: #232938;
+      color: var(--text);
+      font-size: 0.8rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .play-btn.after-btn {
+      background: rgba(226, 189, 118, 0.16);
+      border-color: rgba(226, 189, 118, 0.45);
+      color: #fde6b4;
+    }
+
+    .play-btn.is-playing {
+      background: var(--gold);
+      color: #15110a;
+      border-color: var(--gold);
+    }
+
+    .compare-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      padding: 8px 12px;
+      border-radius: 9px;
+      border: 1px solid rgba(96, 165, 250, 0.4);
+      background: rgba(96, 165, 250, 0.14);
+      color: #bfdbfe;
+      font-size: 0.8rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .compare-btn.is-playing {
+      background: #60a5fa;
+      color: #0b1424;
+    }
+
+    audio {
+      display: block;
+      width: 100%;
+      max-width: 100%;
+      min-width: 0;
+      height: 40px;
+      border-radius: 8px;
+    }
+
+    .raw-link {
+      display: inline-flex;
+      align-items: center;
+      min-height: 44px;
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--line);
+      color: var(--text-sub);
+      font-size: 0.76rem;
+      text-decoration: none;
+    }
+
+    .raw-link:hover {
+      color: var(--text);
+      border-color: rgba(255, 255, 255, 0.25);
+    }
+
+    .empty-before {
+      font-size: 0.8rem;
+      color: var(--muted);
+      padding: 8px 0;
+    }
+
+    .verdict-row {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .verdict-group {
+      border: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+
+    .radio-pill {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 46px;
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-inset);
+      color: var(--text-sub);
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      user-select: none;
+      transition: background 150ms ease, border-color 150ms ease, color 150ms ease;
+    }
+
+    .radio-pill input[type="radio"] {
+      width: 17px;
+      height: 17px;
+      accent-color: currentColor;
+      cursor: pointer;
+    }
+
+    .radio-pill:has(input[value="pass"]:checked) {
+      background: var(--pass-bg);
+      border-color: var(--pass);
+      color: #86efac;
+    }
+
+    .radio-pill:has(input[value="fail"]:checked) {
+      background: var(--fail-bg);
+      border-color: var(--fail);
+      color: #fca5a5;
+    }
+
+    .radio-pill:has(input[value="pending"]:checked) {
+      background: var(--pending-bg);
+      border-color: var(--pending);
+      color: #fcd34d;
+    }
+
+    .memo-input {
+      width: 100%;
+      min-height: 44px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-inset);
+      color: var(--text);
+      font-size: 0.83rem;
+    }
+
+    .memo-input::placeholder { color: var(--muted); }
+
+    .issues-panel {
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      overflow: hidden;
+    }
+
+    .issues-panel > summary {
+      list-style: none;
+      cursor: pointer;
+      min-height: 52px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      color: var(--gold);
+    }
+
+    .issues-panel > summary::-webkit-details-marker { display: none; }
+
+    .issues-body {
+      padding: 0 14px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .issue-card {
+      background: var(--bg-inset);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .issue-card h3 {
+      font-size: 0.9rem;
+      color: var(--text);
+    }
+
+    .issue-list {
+      padding-left: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 0.8rem;
+      color: var(--text-sub);
+      word-break: keep-all;
+    }
+
+    .issue-radios {
+      border: 0;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-top: 2px;
+    }
+
+    .issue-radios .radio-pill:has(input[value="apply"]:checked) {
+      background: var(--pass-bg);
+      border-color: var(--pass);
+      color: #86efac;
+    }
+
+    .issue-radios .radio-pill:has(input[value="hold"]:checked) {
+      background: var(--pending-bg);
+      border-color: var(--pending);
+      color: #fcd34d;
+    }
+
+    .issue-radios .radio-pill:has(input[value="skip"]:checked) {
+      background: var(--fail-bg);
+      border-color: var(--fail);
+      color: #fca5a5;
+    }
+
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 45;
+      background: rgba(16, 18, 24, 0.96);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border-top: 1px solid var(--line);
+      padding: 8px 14px max(8px, env(safe-area-inset-bottom, 0px));
+    }
+
+    .bottom-bar-inner {
+      max-width: 1200px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .bottom-status {
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--text-sub);
+      min-width: 0;
+    }
+
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(74px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(12px);
+      background: #222938;
+      border: 1px solid var(--gold);
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 999px;
+      font-size: 0.84rem;
+      font-weight: 600;
+      z-index: 60;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 180ms ease, transform 180ms ease;
+      max-width: calc(100vw - 24px);
+      text-align: center;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 40px 16px;
+      background: var(--bg-elev);
+      border: 1px solid var(--line);
+      border-radius: 14px;
+      color: var(--text-sub);
+    }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 70;
+      background: rgba(0, 0, 0, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modal-box {
+      width: min(560px, 100%);
+      background: var(--bg-elev);
+      border: 1px solid var(--line-strong);
+      border-radius: 16px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-box textarea {
+      width: 100%;
+      min-height: 220px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--line);
+      background: var(--bg-inset);
+      color: var(--text);
+      font-family: inherit;
+      font-size: 0.8rem;
+      line-height: 1.45;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition: none !important;
+        animation: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="top-header">
+    <div class="header-inner">
+      <div class="title-row">
+        <div class="title-block">
+          <h1>ArcherLab Games 사운드 전후 비교 시트</h1>
+          <p id="subtitle-text">11개 게임 전수 점검 · BGM 10 + SFX 80 = 90개</p>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn btn-sm" id="btn-stop-all">■ 소리 정지</button>
+          <button type="button" class="btn btn-sm" id="btn-export-json">JSON 저장</button>
+          <button type="button" class="btn btn-sm btn-danger" id="btn-reset">초기화</button>
+        </div>
+      </div>
+
+      <div class="progress-strip">
+        <div class="stat-pills" id="stat-pills">
+          <span class="stat-pill">전체 90</span>
+          <span class="stat-pill pass">통과 0</span>
+          <span class="stat-pill fail">미통과 0</span>
+          <span class="stat-pill pending">보류 90</span>
+        </div>
+        <div class="progress-bar-wrap" aria-hidden="true">
+          <div class="prog-pass" id="prog-pass" style="width: 0%"></div>
+          <div class="prog-fail" id="prog-fail" style="width: 0%"></div>
+        </div>
+      </div>
+
+      <nav class="scroll-row" id="game-tabs" aria-label="게임별 필터"></nav>
+      <div class="scroll-row" id="status-filters" aria-label="상태 및 유형 필터"></div>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="game-overview" id="game-overview"></section>
+    <section class="cards-grid" id="cards-grid" aria-live="polite"></section>
+
+    <details class="issues-panel" id="issues-panel">
+      <summary>
+        <span>코드 버그 · 미사용 파일 정리 검수 (11개 게임)</span>
+        <span id="issues-summary-badge" class="chip-count">적용 11 / 11</span>
+      </summary>
+      <div class="issues-body" id="issues-body"></div>
+    </details>
+  </main>
+
+  <div class="bottom-bar">
+    <div class="bottom-bar-inner">
+      <div class="bottom-status" id="bottom-status">통과 0 · 미통과 0 · 보류 90</div>
+      <button type="button" class="btn btn-primary" id="btn-copy-results">결과 복사</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <div class="modal-backdrop" id="copy-modal" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="copy-modal-title">
+      <h2 id="copy-modal-title">결과 텍스트 (직접 복사)</h2>
+      <textarea id="copy-modal-text" readonly></textarea>
+      <div class="header-actions" style="justify-content: flex-end;">
+        <button type="button" class="btn" id="btn-modal-select">전체 선택</button>
+        <button type="button" class="btn btn-primary" id="btn-modal-close">닫기</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const DATA = window.SOUND_REVIEW_DATA;
+      if (!DATA) {
+        document.getElementById("cards-grid").innerHTML = '<div class="empty-state">데이터(data.js)를 불러오지 못했습니다.</div>';
+        return;
+      }
+
+      const STORAGE_KEY = "archerlab-sound-review-v1";
+      const FILTER_DEFS = [
+        { id: "all", label: "전체" },
+        { id: "modify", label: "수정" },
+        { id: "add", label: "추가" },
+        { id: "bgm", label: "BGM" },
+        { id: "sfx", label: "SFX" },
+        { id: "pending", label: "미평가만" },
+        { id: "pass", label: "통과만" },
+        { id: "fail", label: "미통과만" }
+      ];
+
+      function loadState() {
+        const base = { verdicts: {}, memos: {}, codeDecisions: {} };
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && typeof parsed === "object") {
+              if (parsed.verdicts) base.verdicts = parsed.verdicts;
+              if (parsed.memos) base.memos = parsed.memos;
+              if (parsed.codeDecisions) base.codeDecisions = parsed.codeDecisions;
+            }
+          }
+        } catch (_) {}
+        for (const item of DATA.items) {
+          if (!["pass", "fail", "pending"].includes(base.verdicts[item.id])) {
+            base.verdicts[item.id] = "pending";
+          }
+        }
+        for (const issue of DATA.codeIssues) {
+          if (!["apply", "hold", "skip"].includes(base.codeDecisions[issue.gameId])) {
+            base.codeDecisions[issue.gameId] = "apply";
+          }
+        }
+        return base;
+      }
+
+      let state = loadState();
+      let selectedGame = "all";
+      let selectedFilter = "all";
+      let toastTimer = null;
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_) {}
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toast");
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => el.classList.remove("show"), 2400);
+      }
+
+      function formatBytes(bytes) {
+        if (!bytes) return "";
+        if (bytes >= 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + " MB";
+        return Math.round(bytes / 1024) + " KB";
+      }
+
+      // Single-active audio playback manager (HTMLAudio + Tone.js before synth previews)
+      const activePlay = {
+        token: 0,
+        audioEl: null,
+        btnEl: null,
+        synthTimer: null,
+        seqTimer: null,
+        disposables: []
+      };
+
+      function clearToneDisposables() {
+        clearTimeout(activePlay.synthTimer);
+        clearTimeout(activePlay.seqTimer);
+        activePlay.synthTimer = null;
+        activePlay.seqTimer = null;
+        while (activePlay.disposables.length) {
+          const node = activePlay.disposables.pop();
+          try { if (typeof node.stop === "function") node.stop(); } catch (_) {}
+          try { if (typeof node.dispose === "function") node.dispose(); } catch (_) {}
+        }
+        try {
+          if (window.Tone && Tone.Transport && Tone.Transport.state === "started") {
+            Tone.Transport.stop();
+            Tone.Transport.cancel();
+          }
+        } catch (_) {}
+      }
+
+      function stopAllAudio(pauseElements = true) {
+        activePlay.token += 1;
+        clearToneDisposables();
+        if (activePlay.audioEl && pauseElements) {
+          try {
+            activePlay.audioEl.pause();
+            activePlay.audioEl.currentTime = 0;
+          } catch (_) {}
+        }
+        activePlay.audioEl = null;
+        if (activePlay.btnEl) {
+          activePlay.btnEl.classList.remove("is-playing");
+          activePlay.btnEl = null;
+        }
+        document.querySelectorAll(".play-btn.is-playing, .compare-btn.is-playing").forEach((b) => {
+          b.classList.remove("is-playing");
+        });
+        if (pauseElements) {
+          document.querySelectorAll("audio").forEach((a) => {
+            if (!a.paused) {
+              try { a.pause(); a.currentTime = 0; } catch (_) {}
+            }
+          });
+        }
+      }
+
+      async function playBeforeSynth(synthId, btnEl) {
+        const myToken = activePlay.token + 1;
+        stopAllAudio(true);
+        activePlay.token = myToken;
+        if (btnEl) {
+          btnEl.classList.add("is-playing");
+          activePlay.btnEl = btnEl;
+        }
+        if (!window.Tone) {
+          showToast("신스 엔진 로딩 중입니다. 잠시 후 다시 눌러주세요.");
+          stopAllAudio(false);
+          return 0;
+        }
+        await Tone.start();
+        if (activePlay.token !== myToken) return 0;
+
+        let previewMs = 1500;
+        const reg = (n) => { activePlay.disposables.push(n); return n; };
+
+        if (synthId === "bp_ambient") {
+          previewMs = 5500;
+          const am = reg(new Tone.AMSynth({
+            envelope: { attack: 0.8, decay: 1.5, sustain: 0.2, release: 1.5 }
+          }).toDestination());
+          am.volume.value = -20; // slightly audible for review vs -32dB
+          am.triggerAttackRelease("C3", "3.2", Tone.now());
+          activePlay.synthTimer = setTimeout(() => {
+            if (activePlay.token === myToken) {
+              am.triggerAttackRelease("C3", "2.0", Tone.now());
+            }
+          }, 3600);
+        } else if (synthId === "ct_drop") {
+          previewMs = 800;
+          const mem = reg(new Tone.MembraneSynth().toDestination());
+          mem.volume.value = -8;
+          mem.triggerAttackRelease("D3", "16n", Tone.now());
+        } else if (synthId === "ct_merge") {
+          previewMs = 1100;
+          const bell = reg(new Tone.PolySynth(Tone.Synth).toDestination());
+          bell.volume.value = -10;
+          const now = Tone.now();
+          bell.triggerAttackRelease("C5", "16n", now);
+          bell.triggerAttackRelease("E5", "16n", now + 0.08);
+          bell.triggerAttackRelease("G5", "8n", now + 0.16);
+        } else if (synthId === "ct_gameover") {
+          previewMs = 2400;
+          const poly = reg(new Tone.PolySynth(Tone.Synth).toDestination());
+          poly.volume.value = -10;
+          const now = Tone.now();
+          poly.triggerAttackRelease(["A3", "C4", "E4"], "8n", now);
+          poly.triggerAttackRelease(["G3", "B3", "D4"], "8n", now + 0.45);
+          poly.triggerAttackRelease(["F3", "A3", "C4"], "4n", now + 0.9);
+          poly.triggerAttackRelease(["E3", "G3", "B3"], "2n", now + 1.4);
+        } else if (synthId === "sv_jump") {
+          previewMs = 500;
+          const s = reg(new Tone.Synth({ oscillator: { type: "sine" } }).toDestination());
+          s.volume.value = -10;
+          s.triggerAttackRelease("C4", "16n", Tone.now());
+        } else if (synthId === "sv_score") {
+          previewMs = 1100;
+          const s = reg(new Tone.PolySynth(Tone.Synth, { oscillator: { type: "triangle" } }).toDestination());
+          s.volume.value = -10;
+          const now = Tone.now();
+          s.triggerAttackRelease(["E4", "G#4", "B4"], "8n", now);
+          s.triggerAttackRelease(["E5", "G#5", "B5"], "4n", now + 0.25);
+        } else if (synthId === "sl_battle") {
+          previewMs = 5600;
+          const notes = ["C3", "Eb3", "G3", "Bb3", "C4", "Bb3", "G3", "Eb3"];
+          const fm = reg(new Tone.FMSynth().toDestination());
+          const mem = reg(new Tone.MembraneSynth().toDestination());
+          fm.volume.value = -14;
+          mem.volume.value = -12;
+          let step = 0;
+          const tick = () => {
+            if (activePlay.token !== myToken) return;
+            const now = Tone.now();
+            fm.triggerAttackRelease(notes[step % notes.length], "16n", now);
+            if (step % 2 === 0) mem.triggerAttackRelease("C1", "8n", now);
+            step += 1;
+            if (step < 16) {
+              activePlay.synthTimer = setTimeout(tick, 300);
+            }
+          };
+          tick();
+        } else if (synthId === "sl_intro") {
+          previewMs = 5600;
+          const saw = reg(new Tone.Synth({
+            oscillator: { type: "sawtooth" },
+            envelope: { attack: 0.4, decay: 0.5, sustain: 0.6, release: 1.0 }
+          }).toDestination());
+          const fm = reg(new Tone.FMSynth().toDestination());
+          saw.volume.value = -20;
+          fm.volume.value = -14;
+          saw.triggerAttackRelease("C2", "4.5", Tone.now());
+          const arp = ["C3", "Eb3", "G3", "Bb3", "C4"];
+          arp.forEach((n, idx) => {
+            setTimeout(() => {
+              if (activePlay.token === myToken) fm.triggerAttackRelease(n, "8n", Tone.now());
+            }, idx * 650);
+          });
+        }
+
+        return new Promise((resolve) => {
+          const doneTimer = setTimeout(() => {
+            if (activePlay.token === myToken) {
+              stopAllAudio(false);
+              resolve(true);
+            } else {
+              resolve(false);
+            }
+          }, previewMs);
+          activePlay.disposables.push({ stop: () => clearTimeout(doneTimer) });
+        });
+      }
+
+      function playAudioElement(audioEl, btnEl) {
+        return new Promise((resolve) => {
+          const myToken = activePlay.token + 1;
+          stopAllAudio(true);
+          activePlay.token = myToken;
+          activePlay.audioEl = audioEl;
+          if (btnEl) {
+            btnEl.classList.add("is-playing");
+            activePlay.btnEl = btnEl;
+          }
+          const cleanup = () => {
+            audioEl.removeEventListener("ended", onEnd);
+            audioEl.removeEventListener("error", onErr);
+            if (activePlay.token === myToken) {
+              if (btnEl) btnEl.classList.remove("is-playing");
+              activePlay.audioEl = null;
+              activePlay.btnEl = null;
+            }
+          };
+          const onEnd = () => { cleanup(); resolve(true); };
+          const onErr = () => { cleanup(); showToast("오디오 재생 실패"); resolve(false); };
+          audioEl.addEventListener("ended", onEnd);
+          audioEl.addEventListener("error", onErr);
+          audioEl.currentTime = 0;
+          const p = audioEl.play();
+          if (p && typeof p.catch === "function") {
+            p.catch(() => {
+              cleanup();
+              resolve(false);
+            });
+          }
+        });
+      }
+
+      async function playSequentialCompare(item, cardEl, compareBtn) {
+        const afterEl = cardEl.querySelector('audio[data-role="after"]');
+        if (!afterEl) return;
+        const myToken = activePlay.token + 1;
+        stopAllAudio(true);
+        activePlay.token = myToken;
+        compareBtn.classList.add("is-playing");
+
+        let ok = true;
+        if (item.beforeKind === "file") {
+          const beforeEl = cardEl.querySelector('audio[data-role="before"]');
+          if (beforeEl) {
+            if (item.kind === "BGM") {
+              // Play first 2.5s of Before BGM so comparison is quick on mobile
+              ok = await new Promise((resolve) => {
+                activePlay.audioEl = beforeEl;
+                const finishEarly = setTimeout(() => {
+                  try { beforeEl.pause(); beforeEl.currentTime = 0; } catch (_) {}
+                  resolve(activePlay.token === myToken);
+                }, 2600);
+                beforeEl.onended = () => { clearTimeout(finishEarly); resolve(activePlay.token === myToken); };
+                beforeEl.currentTime = 0;
+                beforeEl.play().catch(() => { clearTimeout(finishEarly); resolve(false); });
+              });
+            } else {
+              ok = await playAudioElement(beforeEl, null);
+            }
+          }
+        } else if (item.beforeKind === "synth") {
+          ok = await playBeforeSynth(item.beforeSynthId, null);
+        }
+
+        if (!ok || activePlay.token !== myToken) {
+          compareBtn.classList.remove("is-playing");
+          return;
+        }
+
+        compareBtn.classList.add("is-playing");
+        await new Promise((r) => {
+          activePlay.seqTimer = setTimeout(r, 350);
+        });
+        if (activePlay.token !== myToken) {
+          compareBtn.classList.remove("is-playing");
+          return;
+        }
+        await playAudioElement(afterEl, compareBtn);
+        compareBtn.classList.remove("is-playing");
+      }
+
+      function computeCounts() {
+        let pass = 0, fail = 0, pending = 0;
+        const perGame = {};
+        for (const g of DATA.games) perGame[g.id] = { total: 0, pass: 0, fail: 0, pending: 0 };
+        for (const item of DATA.items) {
+          const v = state.verdicts[item.id] || "pending";
+          if (v === "pass") pass += 1;
+          else if (v === "fail") fail += 1;
+          else pending += 1;
+          const pg = perGame[item.gameId];
+          if (pg) {
+            pg.total += 1;
+            pg[v] += 1;
+          }
+        }
+        return { total: DATA.items.length, pass, fail, pending, perGame };
+      }
+
+      function renderStats() {
+        const c = computeCounts();
+        document.getElementById("stat-pills").innerHTML =
+          `<span class="stat-pill">전체 ${c.total}</span>` +
+          `<span class="stat-pill pass">통과 ${c.pass}</span>` +
+          `<span class="stat-pill fail">미통과 ${c.fail}</span>` +
+          `<span class="stat-pill pending">보류 ${c.pending}</span>`;
+        document.getElementById("prog-pass").style.width = ((c.pass / c.total) * 100).toFixed(1) + "%";
+        document.getElementById("prog-fail").style.width = ((c.fail / c.total) * 100).toFixed(1) + "%";
+        document.getElementById("bottom-status").textContent = `통과 ${c.pass} · 미통과 ${c.fail} · 보류 ${c.pending}`;
+
+        const applyCount = DATA.codeIssues.filter((ci) => state.codeDecisions[ci.gameId] === "apply").length;
+        document.getElementById("issues-summary-badge").textContent = `적용 ${applyCount} / ${DATA.codeIssues.length}`;
+      }
+
+      function renderTabs() {
+        const c = computeCounts();
+        const tabsEl = document.getElementById("game-tabs");
+        const allBtn = `<button type="button" class="chip-btn" data-game="all" aria-pressed="${selectedGame === "all"}">전체 <span class="chip-count">${c.pass}/${c.total}</span></button>`;
+        const gameBtns = DATA.games.map((g) => {
+          const pg = c.perGame[g.id];
+          return `<button type="button" class="chip-btn" data-game="${g.id}" aria-pressed="${selectedGame === g.id}">${g.shortName} <span class="chip-count">${pg.pass}/${pg.total}</span></button>`;
+        }).join("");
+        tabsEl.innerHTML = allBtn + gameBtns;
+
+        const filterEl = document.getElementById("status-filters");
+        filterEl.innerHTML = FILTER_DEFS.map((f) =>
+          `<button type="button" class="chip-btn" data-filter="${f.id}" aria-pressed="${selectedFilter === f.id}">${f.label}</button>`
+        ).join("");
+      }
+
+      function filteredItems() {
+        return DATA.items.filter((it) => {
+          if (selectedGame !== "all" && it.gameId !== selectedGame) return false;
+          const v = state.verdicts[it.id] || "pending";
+          if (selectedFilter === "modify") return it.action === "수정";
+          if (selectedFilter === "add") return it.action === "추가";
+          if (selectedFilter === "bgm") return it.kind === "BGM";
+          if (selectedFilter === "sfx") return it.kind === "SFX";
+          if (selectedFilter === "pending") return v === "pending";
+          if (selectedFilter === "pass") return v === "pass";
+          if (selectedFilter === "fail") return v === "fail";
+          return true;
+        });
+      }
+
+      function renderOverview(visibleCount) {
+        const box = document.getElementById("game-overview");
+        if (selectedGame === "all") {
+          box.innerHTML = `
+            <h2>전체 11개 게임 사운드 개선안 <span class="chip-count">표시 ${visibleCount} / ${DATA.items.length}</span></h2>
+            <p>각 항목의 <strong>전(기존)</strong>과 <strong>후(신규)</strong>를 모바일에서 직접 들어보신 뒤 <strong>통과 / 미통과 / 보류</strong> 라디오 버튼을 선택하세요. 선택 후 하단의 <strong>결과 복사</strong>를 눌러 붙여넣어 주시면 통과 항목만 게임에 적용하고 미통과 항목은 즉시 다시 생성하겠습니다.</p>
+          `;
+        } else {
+          const g = DATA.games.find((x) => x.id === selectedGame);
+          box.innerHTML = `
+            <h2>${g.name} <span class="chip-count">표시 ${visibleCount}개</span></h2>
+            <p>${g.summary}</p>
+          `;
+        }
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderCards() {
+        const items = filteredItems();
+        renderOverview(items.length);
+        const grid = document.getElementById("cards-grid");
+        if (!items.length) {
+          grid.innerHTML = '<div class="empty-state">선택한 필터 조건에 해당하는 항목이 없습니다.</div>';
+          return;
+        }
+
+        const gameMap = Object.fromEntries(DATA.games.map((g) => [g.id, g.shortName]));
+        grid.innerHTML = items.map((it) => {
+          const v = state.verdicts[it.id] || "pending";
+          const memo = state.memos[it.id] || "";
+          const actionCls = it.action === "수정" ? "badge-modify" : "badge-add";
+          const kindCls = it.kind === "BGM" ? "badge-bgm" : "badge-sfx";
+
+          let beforeBody = "";
+          if (it.beforeKind === "file") {
+            const sz = it.beforeBytes ? ` · ${formatBytes(it.beforeBytes)}` : "";
+            beforeBody = `
+              <div class="ab-top">
+                <span class="ab-label">전 (기존 파일${sz})</span>
+                <button type="button" class="play-btn" data-play="before">▶ 전 재생</button>
+              </div>
+              <p class="ab-note">${escapeHtml(it.beforeNote)}</p>
+              <audio controls preload="none" data-role="before" src="${escapeHtml(it.beforeFile)}"></audio>
+            `;
+          } else if (it.beforeKind === "synth") {
+            beforeBody = `
+              <div class="ab-top">
+                <span class="ab-label">전 (기존 코드 신스)</span>
+                <button type="button" class="play-btn" data-play="synth">▶ 전 신스 미리듣기</button>
+              </div>
+              <p class="ab-note">${escapeHtml(it.beforeNote)}</p>
+            `;
+          } else {
+            beforeBody = `
+              <div class="ab-top">
+                <span class="ab-label">전 (기존 음원 없음)</span>
+              </div>
+              <p class="empty-before">${escapeHtml(it.beforeNote)}</p>
+            `;
+          }
+
+          const afterSz = it.afterBytes ? ` · ${formatBytes(it.afterBytes)}` : "";
+          const compareBtnHtml = it.beforeKind !== "none"
+            ? `<button type="button" class="compare-btn" data-play="compare">전→후 연속 비교</button>`
+            : "";
+
+          return `
+            <article class="sound-card" data-id="${it.id}" data-verdict="${v}">
+              <div class="card-head">
+                <div class="badge-row">
+                  <div class="badges-left">
+                    <span class="badge badge-id">${it.id}</span>
+                    <span class="badge badge-game">${escapeHtml(gameMap[it.gameId] || it.gameId)}</span>
+                    <span class="badge ${actionCls}">${it.action}</span>
+                    <span class="badge ${kindCls}">${it.kind}</span>
+                  </div>
+                  ${compareBtnHtml}
+                </div>
+                <h3 class="card-title">${escapeHtml(it.title)}</h3>
+                <div class="card-target">${escapeHtml(it.target)}</div>
+                <p class="card-reason">${escapeHtml(it.reason)}</p>
+              </div>
+
+              <div class="ab-grid">
+                <div class="ab-box before">${beforeBody}</div>
+                <div class="ab-box after">
+                  <div class="ab-top">
+                    <span class="ab-label">후 (신규 AI${afterSz})</span>
+                    <div class="ab-controls">
+                      <button type="button" class="play-btn after-btn" data-play="after">▶ 후 재생</button>
+                      <a class="raw-link" href="${escapeHtml(it.afterUrl)}" target="_blank" rel="noopener">원본 MP3</a>
+                    </div>
+                  </div>
+                  <p class="ab-note">${escapeHtml(it.afterNote)}</p>
+                  <audio controls preload="none" data-role="after" src="${escapeHtml(it.afterUrl)}"></audio>
+                </div>
+              </div>
+
+              <div class="verdict-row">
+                <fieldset class="verdict-group">
+                  <legend class="sr-only">${it.id} 통과 여부</legend>
+                  <label class="radio-pill">
+                    <input type="radio" name="verdict-${it.id}" value="pass" ${v === "pass" ? "checked" : ""}>
+                    <span>통과</span>
+                  </label>
+                  <label class="radio-pill">
+                    <input type="radio" name="verdict-${it.id}" value="fail" ${v === "fail" ? "checked" : ""}>
+                    <span>미통과</span>
+                  </label>
+                  <label class="radio-pill">
+                    <input type="radio" name="verdict-${it.id}" value="pending" ${v === "pending" ? "checked" : ""}>
+                    <span>보류</span>
+                  </label>
+                </fieldset>
+                <input type="text" class="memo-input" data-memo-for="${it.id}" value="${escapeHtml(memo)}" placeholder="메모 (선택: 예) 소리 좀 더 짧게, 묵직하게 다시 생성 등)">
+              </div>
+            </article>
+          `;
+        }).join("");
+      }
+
+      function renderCodeIssues() {
+        const body = document.getElementById("issues-body");
+        body.innerHTML = DATA.codeIssues.map((ci) => {
+          const dec = state.codeDecisions[ci.gameId] || "apply";
+          return `
+            <div class="issue-card" data-issue-game="${ci.gameId}">
+              <h3>${escapeHtml(ci.gameName)}</h3>
+              <ul class="issue-list">
+                ${ci.issues.map((line) => `<li>${escapeHtml(line)}</li>`).join("")}
+              </ul>
+              <fieldset class="issue-radios">
+                <legend class="sr-only">${escapeHtml(ci.gameName)} 코드 수정 적용 여부</legend>
+                <label class="radio-pill">
+                  <input type="radio" name="code-${ci.gameId}" value="apply" ${dec === "apply" ? "checked" : ""}>
+                  <span>적용</span>
+                </label>
+                <label class="radio-pill">
+                  <input type="radio" name="code-${ci.gameId}" value="hold" ${dec === "hold" ? "checked" : ""}>
+                  <span>보류</span>
+                </label>
+                <label class="radio-pill">
+                  <input type="radio" name="code-${ci.gameId}" value="skip" ${dec === "skip" ? "checked" : ""}>
+                  <span>제외</span>
+                </label>
+              </fieldset>
+            </div>
+          `;
+        }).join("");
+      }
+
+      function buildExportText() {
+        const c = computeCounts();
+        const passItems = [];
+        const failItems = [];
+        const pendingItems = [];
+        for (const it of DATA.items) {
+          const v = state.verdicts[it.id] || "pending";
+          const m = (state.memos[it.id] || "").trim();
+          const line = m ? `${it.id} (${it.title}) — 메모: ${m}` : `${it.id} (${it.title})`;
+          if (v === "pass") passItems.push(line);
+          else if (v === "fail") failItems.push(line);
+          else pendingItems.push(it.id);
+        }
+        const codeLines = DATA.codeIssues.map((ci) => {
+          const d = state.codeDecisions[ci.gameId] || "apply";
+          const label = d === "apply" ? "적용" : d === "hold" ? "보류" : "제외";
+          return `- ${ci.gameId}: ${label}`;
+        });
+
+        const parts = [
+          `[ArcherLab Games 사운드 검수 결과]`,
+          `통과 ${c.pass} / 미통과 ${c.fail} / 보류 ${c.pending} (총 ${c.total})`,
+          "",
+          `[통과 (${passItems.length})]`,
+          passItems.length ? passItems.join("\n") : "없음",
+          "",
+          `[미통과 (${failItems.length})]`,
+          failItems.length ? failItems.join("\n") : "없음",
+          "",
+          `[보류 (${pendingItems.length})]`,
+          pendingItems.length ? pendingItems.join(", ") : "없음",
+          "",
+          `[코드 버그·미사용 파일 정리]`,
+          codeLines.join("\n")
+        ];
+        return parts.join("\n");
+      }
+
+      async function copyResults() {
+        const text = buildExportText();
+        try {
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            await navigator.clipboard.writeText(text);
+            showToast("검수 결과를 클립보드에 복사했습니다!");
+            return;
+          }
+        } catch (_) {}
+        const modal = document.getElementById("copy-modal");
+        const ta = document.getElementById("copy-modal-text");
+        ta.value = text;
+        modal.hidden = false;
+        ta.focus();
+        ta.select();
+      }
+
+      // Event wiring
+      document.getElementById("game-tabs").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-game]");
+        if (!btn) return;
+        selectedGame = btn.dataset.game;
+        renderTabs();
+        renderCards();
+      });
+
+      document.getElementById("status-filters").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-filter]");
+        if (!btn) return;
+        selectedFilter = btn.dataset.filter;
+        renderTabs();
+        renderCards();
+      });
+
+      const cardsGrid = document.getElementById("cards-grid");
+      cardsGrid.addEventListener("click", (e) => {
+        const playBtn = e.target.closest("[data-play]");
+        if (!playBtn) return;
+        const card = playBtn.closest(".sound-card");
+        if (!card) return;
+        const item = DATA.items.find((x) => x.id === card.dataset.id);
+        if (!item) return;
+
+        const mode = playBtn.dataset.play;
+        if (mode === "before") {
+          const el = card.querySelector('audio[data-role="before"]');
+          if (el) playAudioElement(el, playBtn);
+        } else if (mode === "after") {
+          const el = card.querySelector('audio[data-role="after"]');
+          if (el) playAudioElement(el, playBtn);
+        } else if (mode === "synth") {
+          playBeforeSynth(item.beforeSynthId, playBtn);
+        } else if (mode === "compare") {
+          playSequentialCompare(item, card, playBtn);
+        }
+      });
+
+      cardsGrid.addEventListener("play", (e) => {
+        if (e.target.tagName !== "AUDIO") return;
+        const current = e.target;
+        activePlay.token += 1;
+        clearToneDisposables();
+        document.querySelectorAll("audio").forEach((a) => {
+          if (a !== current && !a.paused) {
+            try { a.pause(); a.currentTime = 0; } catch (_) {}
+          }
+        });
+        activePlay.audioEl = current;
+      }, true);
+
+      cardsGrid.addEventListener("change", (e) => {
+        if (e.target.type !== "radio") return;
+        const card = e.target.closest(".sound-card");
+        if (!card) return;
+        const id = card.dataset.id;
+        state.verdicts[id] = e.target.value;
+        card.dataset.verdict = e.target.value;
+        saveState();
+        renderStats();
+        renderTabs();
+      });
+
+      cardsGrid.addEventListener("input", (e) => {
+        const id = e.target.dataset.memoFor;
+        if (!id) return;
+        state.memos[id] = e.target.value;
+        saveState();
+      });
+
+      document.getElementById("issues-body").addEventListener("change", (e) => {
+        if (e.target.type !== "radio") return;
+        const card = e.target.closest("[data-issue-game]");
+        if (!card) return;
+        state.codeDecisions[card.dataset.issueGame] = e.target.value;
+        saveState();
+        renderStats();
+      });
+
+      document.getElementById("btn-stop-all").addEventListener("click", () => {
+        stopAllAudio(true);
+        showToast("재생 중인 소리를 멈췄습니다.");
+      });
+
+      document.getElementById("btn-copy-results").addEventListener("click", copyResults);
+
+      document.getElementById("btn-export-json").addEventListener("click", () => {
+        const payload = {
+          exportedAt: new Date().toISOString(),
+          summary: computeCounts(),
+          verdicts: state.verdicts,
+          memos: state.memos,
+          codeDecisions: state.codeDecisions
+        };
+        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "archerlab-sound-review-result.json";
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast("JSON 결과 파일을 저장했습니다.");
+      });
+
+      document.getElementById("btn-reset").addEventListener("click", () => {
+        if (!confirm("모든 통과/미통과 선택과 메모를 초기화할까요?")) return;
+        stopAllAudio(true);
+        localStorage.removeItem(STORAGE_KEY);
+        state = loadState();
+        renderStats();
+        renderTabs();
+        renderCards();
+        renderCodeIssues();
+        showToast("선택 내용을 초기화했습니다.");
+      });
+
+      document.getElementById("btn-modal-select").addEventListener("click", () => {
+        const ta = document.getElementById("copy-modal-text");
+        ta.focus();
+        ta.select();
+      });
+
+      document.getElementById("btn-modal-close").addEventListener("click", () => {
+        document.getElementById("copy-modal").hidden = true;
+      });
+
+      document.getElementById("copy-modal").addEventListener("click", (e) => {
+        if (e.target.id === "copy-modal") e.currentTarget.hidden = true;
+      });
+
+      document.getElementById("subtitle-text").textContent =
+        `${DATA.summary.totalGames}개 게임 전수 점검 · BGM ${DATA.summary.bgmCount} + SFX ${DATA.summary.sfxCount} = ${DATA.summary.totalItems}개 (${DATA.generatedAt})`;
+
+      renderStats();
+      renderTabs();
+      renderCards();
+      renderCodeIssues();
+    })();
+  </script>
+</body>
+</html>

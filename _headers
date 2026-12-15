@@ -166,3 +166,15 @@ https://:version.archerlab-games.pages.dev/*
 /shared/ranking-delivery.js
   Cache-Control: public, max-age=0, must-revalidate
   X-Content-Type-Options: nosniff
+
+/sound-review
+  X-Robots-Tag: noindex, nofollow, noimageindex
+  Cache-Control: public, max-age=0, must-revalidate
+
+/sound-review/
+  X-Robots-Tag: noindex, nofollow, noimageindex
+  Cache-Control: public, max-age=0, must-revalidate
+
+/sound-review/*
+  X-Robots-Tag: noindex, nofollow, noimageindex
+  Cache-Control: public, max-age=0, must-revalidate
