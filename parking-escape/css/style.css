@@ -1164,15 +1164,40 @@ h2 {
   }
 }
 
-@media (max-width: 620px) {
+@media (max-width: 960px) {
   .hud {
-    left: calc(50% - 26px);
-    grid-template-columns: 44px repeat(4, minmax(0, 1fr));
+    left: max(10px, env(safe-area-inset-left));
+    transform: none;
+    width: min(560px, calc(100vw - max(10px, env(safe-area-inset-left)) - var(--account-clear-left, 68px)));
+  }
+}
+
+@media (max-width: 620px) {
+  .sound-toggle {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
+    min-height: 38px;
+  }
+
+  .hud {
+    left: max(8px, env(safe-area-inset-left));
+    transform: none;
+    grid-template-columns: 36px repeat(4, minmax(0, 1fr));
     gap: 3px;
-    width: calc(100vw - 78px);
-    min-height: 54px;
+    width: calc(100vw - max(8px, env(safe-area-inset-left)) - var(--account-clear-left, 62px));
+    min-width: 208px;
+    min-height: 48px;
     padding: 4px;
     border-radius: 14px;
+  }
+
+  .hud .icon-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    align-self: center;
   }
 
   .stat {
@@ -1329,15 +1354,32 @@ h2 {
   }
 }
 
-@media (max-width: 360px) {
+@media (max-width: 400px) {
   .hud {
-    left: calc(50% - 25px);
-    width: calc(100vw - 74px);
+    left: max(8px, env(safe-area-inset-left));
+    transform: none;
+    grid-template-columns: 34px repeat(4, minmax(0, 1fr));
+    width: calc(100vw - max(8px, env(safe-area-inset-left)) - var(--account-clear-left, 60px));
+    min-width: 204px;
+  }
+
+  .hud .icon-btn {
+    width: 34px;
+    height: 34px;
+    min-width: 34px;
+    min-height: 34px;
   }
 
   .stat {
-    padding-right: 2px;
-    padding-left: 2px;
+    padding: 5px 2px 4px;
+  }
+
+  .stat span {
+    font-size: 0.6rem;
+  }
+
+  .stat strong {
+    font-size: 0.88rem;
   }
 
   .menu-control-bar {
@@ -1350,6 +1392,50 @@ h2 {
 
   .menu-actions--menu {
     grid-template-columns: minmax(0, 1fr) 0.68fr;
+  }
+}
+
+@media (max-width: 375px) {
+  .sound-toggle {
+    width: 32px;
+    height: 32px;
+    min-width: 32px;
+    min-height: 32px;
+  }
+
+  archerlab-account-badge[data-account-theme="game-parking"] {
+    --al-min-height: 32px;
+    --al-compact-size: 32px;
+    --al-font-size: 10.5px;
+  }
+
+  .hud {
+    min-width: 170px;
+    grid-template-columns: 28px repeat(4, minmax(0, 1fr));
+    min-height: 44px;
+    padding: 3px 4px;
+    gap: 2px;
+    width: calc(100vw - max(8px, env(safe-area-inset-left)) - var(--account-clear-left, 56px));
+  }
+
+  .hud .icon-btn {
+    width: 28px;
+    height: 28px;
+    min-width: 28px;
+    min-height: 28px;
+  }
+
+  .hud .stat {
+    min-height: 34px;
+    padding: 2px 3px;
+  }
+
+  .hud .stat span {
+    font-size: 9px;
+  }
+
+  .hud .stat strong {
+    font-size: 13px;
   }
 }
 
@@ -1487,30 +1573,21 @@ h2 {
 
   .hud {
     top: max(6px, env(safe-area-inset-top));
-    grid-template-columns: 44px repeat(4, minmax(52px, 1fr));
-    min-height: 48px;
+    left: max(10px, env(safe-area-inset-left));
+    transform: none;
+    grid-template-columns: 40px repeat(4, minmax(0, 1fr));
+    min-height: 46px;
     padding: 4px;
     gap: 4px;
-    width: min(470px, calc(100vw - 128px));
+    width: min(470px, calc(100vw - max(10px, env(safe-area-inset-left)) - var(--account-clear-left, 160px)));
   }
 
-  .stat {
+  .hud .icon-btn {
+    width: 38px;
+    height: 38px;
+    min-width: 38px;
     min-height: 38px;
-    padding: 3px 6px 2px;
-  }
-
-  .stat strong {
-    margin-top: 2px;
-    font-size: 0.95rem;
-  }
-
-  .hud {
-    top: max(6px, env(safe-area-inset-top));
-    grid-template-columns: 44px repeat(4, minmax(52px, 1fr));
-    min-height: 48px;
-    padding: 4px;
-    gap: 4px;
-    width: min(470px, calc(100vw - 128px));
+    align-self: center;
   }
 
   .stat {

@@ -171,19 +171,89 @@
 @media (prefers-reduced-motion: reduce) { *,*::before,*::after { animation: none !important; transition: none !important; } }
 
 /* Account button shares crafted wooden nine-slice frame with ArcherLab & language controls */
+.hud-account-slot {
+  display: inline-flex;
+  align-items: center;
+  flex-shrink: 0;
+  --al-min-height: 36px;
+  --al-compact-size: 36px;
+  --al-font-size: 11px;
+}
+@media (orientation: landscape) and (max-height: 620px) {
+  .hud {
+    gap: 8px;
+    padding: 8px 10px;
+  }
+  .hud .hud-account-slot {
+    display: flex;
+    grid-column: 1 / -1;
+    justify-content: center;
+    --al-min-height: 32px;
+    --al-compact-size: 32px;
+    --al-font-size: 11px;
+  }
+}
+@media (max-width: 520px) {
+  #game {
+    padding: 10px 10px 14px;
+  }
+  .hud {
+    border-width: 12px;
+    border-image-width: 12px;
+    gap: 4px;
+    padding: 0 2px;
+  }
+  .hud .icon-btn {
+    min-width: 34px;
+    width: 34px;
+    height: 34px;
+    min-height: 34px;
+  }
+  .hud-account-slot {
+    --al-min-height: 32px;
+    --al-compact-size: 32px;
+    --al-font-size: 10.5px;
+  }
+}
+archerlab-account-badge[data-account-theme="game-cat-tower"] {
+  --al-min-height: 36px;
+  --al-compact-size: 36px;
+  --al-menu-bg: #fff9ee;
+  --al-border: #9e7348;
+}
 archerlab-account-badge[data-account-theme="game-cat-tower"]::part(trigger) {
-  background: none;
-  border: 12px solid transparent;
-  border-image: var(--crafted-frame) 275 fill / 12px / 0 stretch;
-  border-radius: 0;
-  box-shadow: none;
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
   color: #513b32;
   font-weight: 700;
-  min-height: 44px;
-  padding: 0 6px;
   filter: drop-shadow(0 2px 1px #a2714740);
+}
+@media (min-width: 521px) {
+  archerlab-account-badge[data-account-theme="game-cat-tower"]:not([data-account-density="compact"])::part(trigger) {
+    background: none;
+    border: 12px solid transparent;
+    border-image: var(--crafted-frame) 275 fill / 12px / 0 stretch;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    min-height: 44px;
+    padding: 0 6px;
+  }
+}
+@media (max-width: 520px) {
+  #topbar {
+    gap: 6px;
+    padding: 0 2px;
+  }
+  .topbar-btn,
+  .lang-switch {
+    min-height: 36px;
+    height: 36px;
+    font-size: 11px;
+  }
+  .lang-btn {
+    padding: 4px 8px;
+    font-size: 11px;
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   archerlab-account-badge[data-account-theme="game-cat-tower"]::part(trigger):hover {

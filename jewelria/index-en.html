@@ -31,7 +31,7 @@
   <link rel="apple-touch-icon" href="assets/images/ui/apple-touch-icon.png">
   <link rel="preload" as="image" href="assets/images/ui/jewelria-splash.webp" type="image/webp">
   <link rel="stylesheet" href="assets/css/style.css?v=20261124-jewelria-overhaul-v2">
-  <link rel="stylesheet" href="assets/css/premium.css?v=20261124-jewelria-overhaul-v2">
+  <link rel="stylesheet" href="assets/css/premium.css?v=20261217-v8">
   <script type="application/ld+json">
 {
   "@context": "https://schema.org",
@@ -99,9 +99,8 @@
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-<script src="../shared/immersive.js?v=20261005-frame-home-v1" defer></script>
+<script src="../shared/immersive.js?v=20261217-fs-topbar" defer></script>
   <script src="../assets/js/archerlab-session.js" defer data-archerlab-account data-account-theme="game-jewelria" data-account-position="top-right"></script>
-  <script src="../shared/account-badge-clearance.js?v=20261203-v5" defer data-targets=".topbar" data-row=".archerlab-link" data-push="#title-screen .title-content"></script>
 
     <meta property="og:image:width" content="1200">
 
@@ -139,6 +138,7 @@
       <header class="topbar">
         <button id="sound-toggle-title" class="icon-button" type="button" aria-label="Toggle sound" title="Sound"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="sound-waves" d="M16 8c2 2 2 6 0 8m3-11c4 4 4 10 0 14"/></svg></button>
         <button id="rank-open-title" class="icon-button" type="button" aria-label="Open Hall of Fame" title="Hall of Fame"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 6H3v3a4 4 0 0 0 4 4m10-7h4v3a4 4 0 0 1-4 4M12 14v6m-4 0h8"/></svg></button>
+        <span data-archerlab-account-slot class="topbar-account-slot"></span>
       </header>
 
       <div class="title-content">
@@ -184,6 +184,7 @@
           <strong id="hud-score">0</strong>
         </div>
         <button id="pause-btn" class="icon-button" type="button" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14" stroke-width="4"/></svg></button>
+        <span data-archerlab-account-slot data-account-density="compact" class="hud-account-slot"></span>
       </header>
 
       <section class="board-wrap" aria-label="Game board">

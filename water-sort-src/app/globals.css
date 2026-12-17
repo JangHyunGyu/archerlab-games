@@ -127,4 +127,26 @@ dialog{margin:auto;border:3px solid white;border-radius:30px;background:#fcf9ff;
 @media(max-height:600px) and (max-width:599px){.at-home .game-title-en{letter-spacing:-.03em}}
 @media(max-height:600px) and (max-width:599px){.at-home .start-actions{gap:8px}.at-home .hero-art{margin:5px 0 8px}.at-home .start-caption{margin-top:9px}}
 @media(min-height:741px) and (max-height:900px) and (max-width:599px){.at-home .start-screen{padding:18px 0}.at-home .hero-art{height:150px;margin:12px 0 16px}}
+.start-topbar{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:8px;width:100%;max-width:670px;margin:0 auto 4px;padding:0 12px}
+.start-topbar .lab-badge{grid-column:2;justify-self:center;white-space:nowrap}
+.start-topbar .water-sort-account-slot{grid-column:3;justify-self:end;display:inline-flex;align-items:center;flex-shrink:0;--al-min-height:36px;--al-compact-size:36px}
+.game-hud .hud-account-slot{display:inline-flex;align-items:center;flex-shrink:0;--al-min-height:36px;--al-compact-size:36px;--al-font-size:11px}
+@media(max-width:520px){
+  .start-topbar{display:flex;align-items:center;justify-content:space-between;padding:0 6px}
+  .start-topbar .lab-badge{font-size:11px;padding:6px 12px}
+  .start-topbar .water-sort-account-slot{--al-min-height:34px;--al-compact-size:34px;--al-font-size:11px}
+  .game-hud{gap:8px;padding:0 6px}
+  .game-hud .hud-stat{min-width:64px}
+  .game-hud .hud-home{width:40px;height:40px;font-size:21px}
+  .game-hud .hud-account-slot{--al-min-height:34px;--al-compact-size:34px;--al-font-size:10.5px}
+}
+@media(max-width:360px){
+  .game-hud .hud-stat{min-width:56px}
+  .game-hud .hud-stat strong{font-size:22px}
+  .game-hud .hud-home{width:36px;height:36px;font-size:19px}
+  .game-hud .hud-account-slot{--al-min-height:32px;--al-compact-size:32px}
+}
+archerlab-account-badge[data-account-theme="game-water-sort"]{--al-bg:#ffffffcc;--al-bg-hover:#ffffff;--al-border:#d7c7ee;--al-border-hover:#9f7fde;--al-text:#5b487a;--al-muted:#7d6a9c;--al-accent:#7b58cc;--al-avatar-bg:#ece3fb;--al-avatar-text:#5b3da8;--al-menu-bg:#fcf9ff;--al-card-bg:#f4eeff;--al-line:#e6dbf7;--al-btn-fg:#ffffff;--al-radius:20px;--al-shadow:0 3px 0 #ded2ef}
+@media(max-height:550px) and (min-width:600px) and (orientation:landscape){.start-topbar{grid-column:1 / -1;max-width:none;margin-bottom:2px}}
 @media(min-width:600px) and (min-height:551px) and (max-height:820px){.at-home .start-screen{width:min(520px,100%)}}
+.at-home .connection-error{position:relative;left:auto;bottom:auto;transform:none;margin:14px auto 0}

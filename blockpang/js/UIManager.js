@@ -38,6 +38,18 @@ class UIManager {
         this._hofPreviousActiveButtons = null;
         this._fallbackBlockedUntil = 0;
         this._archerLabLinkState = null;
+        this._lastHudMetrics = null;
+        this._boundSessionResize = () => {
+            if (this._lastHudMetrics) {
+                this.resize(...this._lastHudMetrics);
+            }
+            if (this.titleContainer && this.titleContainer.parent && this.showTitleScreen) {
+                this.handleViewportResize();
+            }
+        };
+        if (typeof window !== 'undefined') {
+            window.addEventListener('archerlab:session', this._boundSessionResize);
+        }
 
         this._build();
     }
@@ -418,7 +430,22 @@ class UIManager {
         this._activeButtons = [];
     }
 
+    _getBadgeClearancePx(screenWidth, offsetX = 0, topY = 0) {
+        if (typeof document === 'undefined') return 0;
+        const badge = document.querySelector('archerlab-account-badge');
+        const canvas = this.game && this.game.app && this.game.app.canvas;
+        if (!badge || !canvas || badge.getAttribute('data-mode') !== 'floating') return 0;
+        const b = badge.getBoundingClientRect();
+        const c = canvas.getBoundingClientRect();
+        if (!b || !c || b.width < 1 || b.height < 1) return 0;
+        const panelRightVp = c.left + offsetX + screenWidth;
+        const checkBottomVp = c.top + Math.max(54, topY);
+        if (b.top > checkBottomVp || b.left >= panelRightVp - 4) return 0;
+        return Math.max(0, Math.ceil(panelRightVp - b.left + 10));
+    }
+
     resize(screenWidth, scoreAreaHeight, padding, offsetX = 0) {
+        this._lastHudMetrics = [screenWidth, scoreAreaHeight, padding, offsetX];
         this.container.x = offsetX;
         const centerX = screenWidth / 2;
 
@@ -474,9 +501,14 @@ class UIManager {
         const scoreNumberY = row2Y + this.scoreLabelText.height + 5;
         this.scoreText.position.set(scoreX, scoreNumberY);
 
+        const badgeInset = this._getBadgeClearancePx(screenWidth, offsetX, innerTop + 36);
+        const safeRight = badgeInset > 0
+            ? Math.max(centerX + (this.titleText.width * 0.5) + 12, Math.min(innerRight, screenWidth - badgeInset))
+            : innerRight;
+
         // ── Best / Level (right) ──
         this.bestText.style.fontSize = Math.max(10, Math.min(12, screenWidth * 0.03));
-        this.bestText.position.set(innerRight, row2Y + this.bestText.height * 0.5);
+        this.bestText.position.set(safeRight, row2Y + this.bestText.height * 0.5);
 
         this.levelText.style.fontSize = Math.max(9, Math.min(11, screenWidth * 0.026));
 
@@ -496,10 +528,10 @@ class UIManager {
         this._levelBarW = barW;
         this._levelBarH = barH;
 
-        // ── Sound button (top-right, inside panel) ──
+        // ── Sound button (top-right, clear of floating account badge) ──
         const soundButtonY = hudY + Math.max(8, innerPadTop * 0.5);
         this.soundBtn.style.fontSize = Math.max(18, Math.min(23, screenWidth * 0.052));
-        this.soundBtn.position.set(innerRight, soundButtonY);
+        this.soundBtn.position.set(safeRight, soundButtonY);
 
         // ── Back chevron (top-left, inside panel) ──
         const homeButtonY = hudY + Math.max(4, innerPadTop * 0.3);
@@ -510,7 +542,7 @@ class UIManager {
         if (this.soundIconSprite) {
             this.soundIconSprite.width = hudIconSize;
             this.soundIconSprite.height = hudIconSize;
-            this.soundIconSprite.position.set(innerRight, soundButtonY);
+            this.soundIconSprite.position.set(safeRight, soundButtonY);
             const st = this.soundIconSprite.texture;
             const sw = (st && st.width) || 96;
             const sh = (st && st.height) || 96;
@@ -538,7 +570,7 @@ class UIManager {
             h: hudHitSize,
         };
         this._hudSoundBounds = {
-            x: innerRight - hudHitSize + 12,
+            x: safeRight - hudHitSize + 12,
             y: soundButtonY - 12,
             w: hudHitSize,
             h: hudHitSize,
@@ -1333,15 +1365,27 @@ class UIManager {
         // ArcherLab HTML 링크(상단 중앙)와 세로 중앙선을 정확히 맞추기 위해
         // 링크의 실제 getBoundingClientRect()를 읽어 그대로 반영한다.
         // 하드코딩 픽셀값은 폰트/DPI/뷰포트에 따라 1-2px씩 어긋나 시각적 misalignment 발생.
-        const langLabel = LANG_LABELS[currentLang] || '한국어';
+        const SHORT_LANG_LABELS = { ko: 'KO', en: 'EN', ja: 'JA' };
         const archLinkEl = document.getElementById('archerlab-link');
         const archRect = archLinkEl ? archLinkEl.getBoundingClientRect() : null;
-        const langBtnH = Math.max(44, archRect ? archRect.height : 44);
-        const langFontSize = Math.max(11, Math.min(12, w * 0.03)) * sc;
-        const langBtnW = Math.min(110, w * 0.28);
-        const langX = 14;
-        const canvasTop = (((__oc3 = this.game.app.canvas) === null || __oc3 === void 0 ? void 0 : __oc3.getBoundingClientRect().top)) || 0;
-        const langY = archRect ? Math.max(8, archRect.top - canvasTop) : 14;
+        const cRect = this.game && this.game.app && this.game.app.canvas ? this.game.app.canvas.getBoundingClientRect() : null;
+        const canvasTop = cRect ? cRect.top : 0;
+        const canvasLeft = cRect ? cRect.left : 0;
+        const compactTopBar = w <= 420;
+        const langLabel = compactTopBar
+            ? (SHORT_LANG_LABELS[currentLang] || 'KO')
+            : (LANG_LABELS[currentLang] || '한국어');
+        const langBtnH = Math.round(archRect ? Math.max(34, Math.min(44, archRect.height)) : (w <= 520 ? 36 : 40));
+        const langFontSize = compactTopBar ? 11 : Math.max(11, Math.min(12, w * 0.03)) * sc;
+        const langY = archRect ? Math.max(8, Math.round(archRect.top - canvasTop)) : 12;
+        const langX = archRect && archRect.width > 1
+            ? Math.round((archRect.right - canvasLeft) + (w <= 400 ? 6 : 10))
+            : (w <= 400 ? 96 : 126);
+        const rightClear = this._getBadgeClearancePx(w, 0, langY + langBtnH + 12) || 12;
+        const soundSize = langBtnH;
+        const maxLangW = Math.max(58, (w - rightClear - soundSize - 8) - langX);
+        const langBtnW = Math.min(compactTopBar ? 68 : 110, maxLangW);
+        const showLangIcon = !compactTopBar && langBtnW >= 96;
 
         const langTrigger = new PIXI.Graphics();
         langTrigger.roundRect(0, 3, langBtnW, langBtnH, langBtnH / 2)
@@ -1370,7 +1414,7 @@ class UIManager {
         langTriggerText.anchor.set(0.5, 0.5);
         langTriggerText.position.set(langBtnW / 2, langBtnH / 2);
         langTrigger.addChild(langTriggerText);
-        const langIconTexture = getBlockpangTexture('iconLanguage');
+        const langIconTexture = showLangIcon ? getBlockpangTexture('iconLanguage') : null;
         if (langIconTexture) {
             const langIcon = new PIXI.Sprite(langIconTexture);
             langIcon.anchor.set(0.5);
@@ -1450,13 +1494,11 @@ class UIManager {
 
         const langBtn = { btn: langTrigger, txt: langTriggerText };
 
-        // ── Top-right sound toggle ──
-        const soundSize = langBtnH;
+        // ── Top-right sound toggle (row-aligned with ArcherLab link, language selector, and account badge) ──
         const titleSoundBtn = new PIXI.Container();
-        const cRect = this.game && this.game.app && this.game.app.canvas ? this.game.app.canvas.getBoundingClientRect() : null;
-        const clearTopRightBadge = !cRect || ((window.innerWidth || w) - cRect.right) < 180;
-        const titleSoundY = clearTopRightBadge ? langY + soundSize + 10 : langY;
-        titleSoundBtn.position.set(w - 14 - soundSize, titleSoundY);
+        const titleSoundY = langY;
+        const titleSoundX = Math.max(langX + langBtnW + 6, w - rightClear - soundSize);
+        titleSoundBtn.position.set(titleSoundX, titleSoundY);
         titleSoundBtn.eventMode = 'static';
         titleSoundBtn.cursor = 'pointer';
         titleSoundBtn.hitArea = new PIXI.Rectangle(-4, -4, soundSize + 8, soundSize + 8);

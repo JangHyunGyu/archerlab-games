@@ -27,7 +27,7 @@
   <script type="application/ld+json">{"@context":"https://schema.org","@type":"VideoGame","name":"Jelly Pang 2048","alternateName":["Jelly Pang","Jelly Merge Puzzle","젤리팡"],"description":"Free browser jelly merge puzzle with a 4x4 board, soft animations, high scores, and mobile-friendly play.","url":"https://game.archerlab.dev/jelly-pang-2048/index-en","image":"https://game.archerlab.dev/jelly-pang-2048/assets/images/jelly-pang-link.png","genre":["Puzzle","Merge","2048","Casual"],"keywords":["jelly pang 2048","jelly merge puzzle","2048 puzzle game","free merge game"],"gamePlatform":["Web Browser","Mobile Browser"],"applicationCategory":"Game","operatingSystem":"Any","offers":{"@type":"Offer","price":"0","priceCurrency":"KRW","availability":"https://schema.org/InStock"},"author":{"@type":"Organization","name":"ArcherLab","url":"https://archerlab.dev/"},"inLanguage":"en","isAccessibleForFree":true,"playMode":"SinglePlayer","numberOfPlayers":{"@type":"QuantitativeValue","value":1},"dateModified":"2026-09-12"}</script>
   <link rel="stylesheet" href="../assets/vendor/pretendard/pretendard.css">
   <link rel="stylesheet" href="css/style.css?v=20260912-puzzle-ui-v5&i18n=20261002-en-page-v1&loader=20261005-brand-v1&assets=20261124-v2">
-  <link rel="stylesheet" href="css/premium.css?v=20260912-puzzle-ui-v5&i18n=20261002-en-page-v1&assets=20261124-v2">
+  <link rel="stylesheet" href="css/premium.css?v=20261217-v8">
   <script async src="https://www.googletagmanager.com/gtag/js?id=G-66FS0YCEEM"></script>
   <script>
     window.dataLayer = window.dataLayer || [];
@@ -41,9 +41,9 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
-<script src="../shared/immersive.js?v=20261005-frame-home-v1" defer></script>
+<script src="../shared/immersive.js?v=20261217-fs-topbar" defer></script>
   <script src="../assets/js/archerlab-session.js" defer data-archerlab-account data-account-theme="game-jelly-pang" data-account-position="top-right"></script>
-  <script src="../shared/account-badge-clearance.js?v=20261203-v5" defer data-targets=".title-lang" data-row=".title-brand" data-push=".title-hero" data-below=".game-shell > .topbar"></script>
+  <script src="../shared/account-badge-clearance.js?v=20261217-v7" defer data-targets=".title-lang" data-row=".title-brand" data-push=".title-hero"></script>
     <meta property="og:image:secure_url" content="https://game.archerlab.dev/jelly-pang-2048/assets/images/jelly-pang-link.png">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:width" content="1200">
@@ -112,7 +112,10 @@
         <p class="kicker" data-i18n="hud.kicker">Merge Puzzle</p>
         <p class="hud-title" data-i18n="hud.title">Jelly Pang!</p>
       </div>
-      <button id="sound-toggle" class="icon-command sound-command" type="button" data-i18n-aria="sound.off" aria-label="Turn sound off" aria-pressed="true"></button>
+      <div class="topbar-right">
+        <button id="sound-toggle" class="icon-command sound-command" type="button" data-i18n-aria="sound.off" aria-label="Turn sound off" aria-pressed="true"></button>
+        <span data-archerlab-account-slot data-account-density="compact" class="topbar-account-slot"></span>
+      </div>
     </header>
 
     <section class="score-row" data-i18n-aria="score.aria" aria-label="Scoreboard" aria-hidden="true" inert>

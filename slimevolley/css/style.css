@@ -92,6 +92,29 @@ body button {
     background: rgba(255, 255, 255, 0.06);
 }
 
+.header-left-group,
+.header-right-group {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex-wrap: nowrap;
+}
+
+.header-right-group {
+    margin-left: auto;
+    flex-shrink: 0;
+}
+
+.header-right-group > [data-archerlab-account-slot] {
+    display: inline-flex;
+    align-items: center;
+    flex-shrink: 0;
+    --al-min-height: 36px;
+    --al-compact-size: 34px;
+    --al-font-size: 11px;
+}
+
 .header-archerlab-link {
     color: var(--text-muted);
     text-decoration: none;
@@ -1212,6 +1235,65 @@ body button {
 }
 
 /* Landscape phone / compact viewport height */
+@media (max-width: 560px) {
+    #game-header {
+        min-height: 44px;
+        gap: 6px;
+        flex-wrap: nowrap;
+        padding:
+            max(4px, env(safe-area-inset-top, 0px))
+            calc(10px + env(safe-area-inset-right, 0px))
+            4px
+            calc(10px + env(safe-area-inset-left, 0px));
+    }
+    .header-left-group,
+    .header-right-group {
+        gap: 5px;
+    }
+    #game-header a,
+    #game-header button {
+        min-width: 34px;
+        min-height: 34px;
+        height: 34px;
+    }
+    .back-link {
+        padding: 0 8px;
+        font-size: 1rem;
+    }
+    .header-archerlab-link {
+        padding: 0 8px;
+        font-size: 0.76rem;
+    }
+    #btn-sound.icon-btn {
+        padding: 0 9px;
+        font-size: 0.74rem;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 400px) {
+    #game-header {
+        gap: 4px;
+        padding-inline: 8px;
+    }
+    .header-left-group,
+    .header-right-group {
+        gap: 4px;
+    }
+    .back-link {
+        padding: 0 6px;
+        min-width: 30px;
+    }
+    .header-archerlab-link {
+        padding: 0 6px;
+        font-size: 0.72rem;
+    }
+    #btn-sound.icon-btn {
+        padding: 0 7px;
+        font-size: 0.7rem;
+    }
+}
+
 @media (max-height: 450px) {
     #game-header {
         min-height: 40px;
@@ -1301,11 +1383,15 @@ body button {
 
 /* Account trigger aligns with dark slate top bar controls */
 archerlab-account-badge[data-account-theme="game-slime"]::part(trigger) {
-    min-height: 36px;
-    padding: 4px 11px 4px 8px;
-    border-radius: 10px;
     border: 1px solid rgba(148, 163, 184, 0.28);
     background: rgba(255, 255, 255, 0.06);
     color: #e2e8f0;
     box-shadow: none;
+}
+@media (min-width: 521px) {
+    archerlab-account-badge[data-account-theme="game-slime"]::part(trigger) {
+        min-height: 36px;
+        padding: 4px 11px 4px 8px;
+        border-radius: 10px;
+    }
 }

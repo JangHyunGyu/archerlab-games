@@ -36,7 +36,6 @@
     </script>
     <script src="shared/client-error-reporter.js?v=20261006-client-exception-v1&audit=20261016-online-recovery-v2" data-game-id="archerlab-games"></script>
     <script src="assets/js/archerlab-session.js" defer data-archerlab-account data-account-theme="game" data-account-position="top-right"></script>
-    <script src="shared/account-badge-clearance.js?v=20261203-v5" defer data-targets=".archerlab-link" data-push="header"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
@@ -105,7 +104,16 @@
             padding: max(14px, env(safe-area-inset-top, 0px)) clamp(16px, 3vw, 28px) 6px;
             display: flex;
             align-items: center;
-            justify-content: flex-start;
+            justify-content: space-between;
+            flex-wrap: nowrap;
+            gap: 10px;
+        }
+        .topbar > [data-archerlab-account-slot] {
+            display: inline-flex;
+            align-items: center;
+            flex-shrink: 0;
+            --al-min-height: 40px;
+            --al-compact-size: 38px;
         }
         .archerlab-link {
             position: relative;
@@ -563,6 +571,7 @@
             </svg>
             <span>ArcherLab</span>
         </a>
+        <span data-archerlab-account-slot></span>
     </div>
     <header class="pavilion-hero">
         <h1>ArcherLab Games</h1>

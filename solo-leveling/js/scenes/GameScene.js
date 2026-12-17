@@ -14,7 +14,7 @@ import { XPOrbPool } from '../entities/XPOrb.js?v=20261009-levelup-v1';
 import { ItemDropManager } from '../entities/ItemDrop.js?v=20260928-locale-exports-v1';
 import { Boss } from '../entities/Boss.js?v=20261120-fastload-v2&resp=20261210-v1';
 import { Enemy } from '../entities/Enemy.js?v=20261120-fastload-v2&elite=20261202-v1';
-import { HUD } from '../ui/HUD.js?v=20261009-orient-v1&audit=20261009-v1&ui=20261127-gothic-ui-v2&resp=20261210-v1';
+import { HUD } from '../ui/HUD.js?v=20261217-v7';
 import { SystemMessage } from '../ui/SystemMessage.js?v=20261009-orient-v1&ui=20261127-gothic-ui-v2&resp=20261210-v1';
 import { StatusWindow } from '../ui/StatusWindow.js?v=20261009-orient-v1&audit=20261009-v1&ui=20261127-gothic-ui-v2&resp=20261210-v1';
 import { MobileControls } from '../ui/MobileControls.js?v=20261009-orient-v1&ui=20261127-gothic-ui-v2&resp=20261210-v1';
@@ -714,6 +714,12 @@ export class GameScene extends Phaser.Scene {
             }
         };
         this.events.on('game-resize', this._onGameResize, this);
+        this._onAccountSession = () => {
+            if (this.hud && !this.scene.isSleeping()) this.hud.rebuild();
+        };
+        if (typeof window !== 'undefined') {
+            window.addEventListener('archerlab:session', this._onAccountSession);
+        }
     }
 
     _scheduleIntroMessages() {
@@ -1616,6 +1622,10 @@ allowedKeys.has(((w === null || w === void 0 ? void 0 : w.key)))
             if (this._onGameResize) {
                 this.events.off('game-resize', this._onGameResize, this);
                 this._onGameResize = null;
+            }
+            if (this._onAccountSession && typeof window !== 'undefined') {
+                window.removeEventListener('archerlab:session', this._onAccountSession);
+                this._onAccountSession = null;
             }
             if (this._soundToggleKey && this._soundToggleHandler) {
                 this._soundToggleKey.off('down', this._soundToggleHandler);

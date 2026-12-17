@@ -141,10 +141,10 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <link rel="manifest" href="manifest.json">
-<script src="../shared/immersive.js?v=20261005-frame-home-v1" defer></script>
+<script src="../shared/immersive.js?v=20261217-fs-topbar" defer></script>
   <script src="../assets/js/archerlab-session.js" defer data-archerlab-account data-account-theme="game-slime" data-account-position="top-right"></script>
   <style id="account-badge-wrap">html[data-account-wrap] #game-header{min-height:108px;align-items:flex-start}</style>
-  <script src="../shared/account-badge-clearance.js?v=20261203-v5" defer data-targets="#btn-sound" data-row="#header-back, .header-archerlab-link"></script>
+  <script src="../shared/account-badge-clearance.js?v=20261217-v7" defer data-targets="#btn-sound" data-row="#header-back, .header-archerlab-link"></script>
     <meta property="og:image:secure_url" content="https://archerlab.dev/assets/images/slimevolley_link.png">
     <meta property="og:image:type" content="image/png">
     <meta property="og:image:alt" content="슬라임 배구 - 무료 온라인 멀티플레이어 배구 게임">
@@ -178,9 +178,14 @@
     <div id="app">
         <!-- Header -->
         <header id="game-header">
-            <a href="../" class="back-link" id="header-back" title="게임 목록으로 돌아가기" data-i18n-title="header.back">&#8592;</a>
-            <a href="https://archerlab.dev" rel="noopener noreferrer" class="header-archerlab-link">ArcherLab</a>
-            <button id="btn-sound" class="icon-btn" title="사운드 켜기/끄기" data-i18n="common.soundOn" data-i18n-title="header.sound">사운드 ON</button>
+            <div class="header-left-group">
+                <a href="../" class="back-link" id="header-back" title="게임 목록으로 돌아가기" data-i18n-title="header.back">&#8592;</a>
+                <a href="https://archerlab.dev" rel="noopener noreferrer" class="header-archerlab-link">ArcherLab</a>
+            </div>
+            <div class="header-right-group">
+                <button id="btn-sound" class="icon-btn" title="사운드 켜기/끄기" data-i18n="common.soundOn" data-i18n-title="header.sound">사운드 ON</button>
+                <span data-archerlab-account-slot></span>
+            </div>
         </header>
 
         <!-- Error Toast -->

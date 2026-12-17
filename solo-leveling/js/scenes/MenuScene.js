@@ -2063,26 +2063,27 @@ export class MenuScene extends Phaser.Scene {
         const viewportH = (viewport && viewport.height) || window.innerHeight || GAME_HEIGHT;
         const cssPerUnit = Math.max(0.01, Math.min(viewportW / GAME_WIDTH, viewportH / GAME_HEIGHT));
         const langFontCss = Math.round(Math.max(13, Math.min(18, Math.min(viewportW, viewportH) * 0.017 + 7)));
-        const btnHCss = Math.max(44, Math.round(langFontCss * 2.8));
-        const btnWCss = Math.max(88, Math.round(langFontCss * 5.8));
-        const btnW = btnWCss / cssPerUnit;
-        const btnH = btnHCss / cssPerUnit;
-        const badge = getTopRightBadgeClearance();
         const canvasRect = this.game && this.game.canvas ? this.game.canvas.getBoundingClientRect() : null;
         const canvasLeft = canvasRect ? canvasRect.left : 0;
         const canvasTop = canvasRect ? canvasRect.top : 0;
-        let rightCss;
-        let topCss;
-        if (viewportW >= 480) {
-            topCss = Math.max(12, badge.top || 12);
-            rightCss = badge.active ? (badge.right + badge.width + 10) : 18;
-        } else {
-            rightCss = 14;
-            topCss = badge.active ? Math.max(60, badge.bottom + 6) : 10;
-        }
-        const btnXCss = Math.max(12, viewportW - rightCss - btnWCss);
-        const btnX = Math.max(uv(12), Math.min(GAME_WIDTH - btnW - uv(12), (btnXCss - canvasLeft) / cssPerUnit));
-        const btnY = Math.max(uv(8), (topCss - canvasTop) / cssPerUnit);
+        const isCompact = viewportW < 480;
+        const btnHCss = isCompact ? 36 : Math.max(44, Math.round(langFontCss * 2.8));
+        const btnWCss = isCompact ? 68 : Math.max(88, Math.round(langFontCss * 5.8));
+        const btnW = btnWCss / cssPerUnit;
+        const btnH = btnHCss / cssPerUnit;
+        const computeBtnX = () => {
+            const curBadge = getTopRightBadgeClearance();
+            const curTop = Math.max(10, curBadge.top || 10);
+            const curRight = curBadge.active ? (curBadge.right + curBadge.width + (isCompact ? 6 : 10)) : (isCompact ? 10 : 18);
+            const curXCss = Math.max(12, viewportW - curRight - btnWCss);
+            return {
+                x: Math.max(uv(12), Math.min(GAME_WIDTH - btnW - uv(12), (curXCss - canvasLeft) / cssPerUnit)),
+                y: Math.max(uv(8), (curTop - canvasTop) / cssPerUnit),
+            };
+        };
+        const initialPos = computeBtnX();
+        let btnX = initialPos.x;
+        const btnY = initialPos.y;
         const depth = 50;
         const langFontPx = langFontCss / cssPerUnit;
         const textRes = getTextResolution();
@@ -2153,6 +2154,20 @@ export class MenuScene extends Phaser.Scene {
         dismiss.on('pointerdown', closeDropdown);
 
         this._dropdownElements.push(triggerG, triggerHit, triggerText, dismiss, ...items);
+
+        const shiftTargets = [triggerG, triggerHit, triggerText, ...items];
+        const onBadgeShift = () => {
+            if (!triggerHit || !triggerHit.active) return;
+            const nextPos = computeBtnX();
+            const dx = nextPos.x - btnX;
+            if (Math.abs(dx) < 0.5) return;
+            btnX = nextPos.x;
+            shiftTargets.forEach((obj) => {
+                if (obj && obj.active && typeof obj.x === 'number') obj.x += dx;
+            });
+        };
+        window.addEventListener('archerlab:session', onBadgeShift);
+        this.events.once('shutdown', () => window.removeEventListener('archerlab:session', onBadgeShift));
     }
 
     _showCharacterSelectModal(onSelect) { var __oc30, __oc31, __oc36;

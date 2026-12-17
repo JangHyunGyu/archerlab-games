@@ -71,10 +71,10 @@ body { height: 100dvh; }
 @media (max-width: 768px), (max-height: 500px) {
     .archerlab-link,
     .archerlab-link:hover {
-        left: max(14px, env(safe-area-inset-left));
+        left: max(12px, env(safe-area-inset-left));
         top: max(10px, env(safe-area-inset-top));
-        padding: 8px 13px;
-        min-height: 44px;
+        padding: 6px 11px;
+        min-height: 38px;
         font-size: 12px;
     }
     .shadow-name-input {
@@ -83,15 +83,26 @@ body { height: 100dvh; }
     }
 }
 
+@media (max-width: 480px) {
+    .archerlab-link,
+    .archerlab-link:hover {
+        left: max(10px, env(safe-area-inset-left));
+        top: max(10px, env(safe-area-inset-top));
+        padding: 4px 10px;
+        min-height: 36px;
+        font-size: 11px;
+    }
+}
+
 /* Account trigger shares Shadow Monarch obsidian arcane gold chrome with .archerlab-link */
+archerlab-account-badge[data-account-theme="game-solo"] {
+    --al-min-height: 36px;
+    --al-compact-size: 36px;
+}
 archerlab-account-badge[data-account-theme="game-solo"]::part(trigger) {
-    min-height: clamp(44px, 4.2vmin, 54px);
-    padding: clamp(6px, 0.6vmin, 9px) clamp(12px, 1.2vmin, 18px) clamp(6px, 0.6vmin, 9px) clamp(10px, 1vmin, 14px);
-    border-radius: 6px;
-    border: 1px solid rgba(232, 194, 102, 0.45);
+    border-color: rgba(232, 194, 102, 0.45);
     background: linear-gradient(180deg, rgba(28, 20, 48, 0.88), rgba(10, 7, 20, 0.94));
     color: #efe4ff;
-    font-size: clamp(12px, 1.15vmin, 15px);
     font-weight: 700;
     box-shadow:
         0 6px 20px rgba(0, 0, 0, 0.48),
@@ -99,6 +110,14 @@ archerlab-account-badge[data-account-theme="game-solo"]::part(trigger) {
         inset 0 0 12px rgba(138, 92, 255, 0.14);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
+}
+@media (min-width: 521px) {
+    archerlab-account-badge[data-account-theme="game-solo"]::part(trigger) {
+        min-height: clamp(44px, 4.2vmin, 54px);
+        padding: clamp(6px, 0.6vmin, 9px) clamp(12px, 1.2vmin, 18px) clamp(6px, 0.6vmin, 9px) clamp(10px, 1vmin, 14px);
+        border-radius: 6px;
+        font-size: clamp(12px, 1.15vmin, 15px);
+    }
 }
 @media (hover: hover) and (pointer: fine) {
     archerlab-account-badge[data-account-theme="game-solo"]::part(trigger):hover {

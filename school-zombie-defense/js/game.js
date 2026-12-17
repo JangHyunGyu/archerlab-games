@@ -2843,6 +2843,12 @@
         }).catch(() => {});
       };
       window.addEventListener("archer-reward-saved", this.boundHandleRewardSaved);
+      this.boundHandleAccountSession = () => {
+        if (!this.disposed) {
+          this._layoutTopHudControls();
+        }
+      };
+      window.addEventListener("archerlab:session", this.boundHandleAccountSession);
       this.combatAssetsPromise = null;
       this.combatAssetsReady = false;
       this.combatAssetsProgress = 0;
@@ -3547,18 +3553,57 @@
       }
     }
 
+    _computeTopRightBadgeLogicalWidth() {
+      if (typeof document === "undefined") return 96;
+      const badge = document.querySelector("archerlab-account-badge") || document.querySelector(".szd-account-slot");
+      const canvas = this.sys && this.sys.game && this.sys.game.canvas;
+      if (!badge || !canvas) return 96;
+      const bRect = badge.getBoundingClientRect();
+      const cRect = canvas.getBoundingClientRect();
+      if (!bRect || !cRect || bRect.width <= 0 || cRect.width <= 0) return 96;
+      const scaleX = GAME_WIDTH / cRect.width;
+      return Math.max(54, Math.min(132, Math.ceil((cRect.right - bRect.left + 8) * scaleX)));
+    }
+
+    _computeTopRightHudOffsetY() {
+      return 0;
+    }
+
+    _layoutTopHudControls() {
+      if (!this.ui || !this.ui.pauseButton || !this.ui.speedButton) return;
+      const badgeW = this._computeTopRightBadgeLogicalWidth();
+      const speedX = Math.min(498, GAME_WIDTH - badgeW - 22);
+      const pauseX = speedX - 44;
+      [this.ui.pauseButton.glow, this.ui.pauseButton.circle, this.ui.pauseButton.text, this.ui.pauseButton.hit]
+        .forEach((obj) => { if (obj && typeof obj.setX === "function") obj.setX(pauseX); });
+      [this.ui.speedButton.circle, this.ui.speedButton.text, this.ui.speedButton.hit]
+        .forEach((obj) => { if (obj && typeof obj.setX === "function") obj.setX(speedX); });
+      const leftBound = 86;
+      const rightBound = pauseX - 24;
+      const midX = Math.round((leftBound + rightBound) / 2);
+      const maxMidW = Math.max(120, rightBound - leftBound);
+      [this.ui.stage, this.ui.level].forEach((obj) => {
+        if (!obj || !obj.active) return;
+        obj.setX(midX);
+        const w = obj.width || 1;
+        obj.setScale(w > maxMidW ? Math.max(0.68, maxMidW / w) : 1);
+      });
+    }
+
     createHud() {
       this.ui = {};
       this._hudCache = null;
-      this.addCommandPanel(270, 34, 532, 64, 300, COLORS.gold, { track: false, alpha: 0.96, surface: "header" });
-      this.progressBack = this.add.rectangle(270, 71, 506, 7, 0x050708, 0.85)
+      const oy = 0;
+      this.hudOffsetY = oy;
+      this.addCommandPanel(270, 34 + oy, 532, 64, 300, COLORS.gold, { track: false, alpha: 0.96, surface: "header" });
+      this.progressBack = this.add.rectangle(270, 71 + oy, 506, 7, 0x050708, 0.85)
         .setOrigin(0.5)
         .setDepth(302);
-      this.progressBar = this.add.rectangle(17, 71, 1, 5, UI_COLORS.amber, 1).setOrigin(0, 0.5).setDepth(303);
+      this.progressBar = this.add.rectangle(17, 71 + oy, 1, 5, UI_COLORS.amber, 1).setOrigin(0, 0.5).setDepth(303);
       this.createPauseButton();
       this.createSpeedButton();
 
-      this.ui.timer = this.add.text(56, 34, "00:00", {
+      this.ui.timer = this.add.text(48, 34 + oy, "00:00", {
         resolution: 2, fontFamily: "Arial, sans-serif",
         fontSize: 18,
         fontStyle: "900",
@@ -3566,15 +3611,15 @@
         stroke: "#0c1115",
         strokeThickness: 4
       }).setOrigin(0.5).setDepth(316);
-      this.ui.stage = this.add.text(248, 24, SchoolI18n.t("stage.line", { stage: "01", name: SchoolI18n.t("stage.gate") }), {
+      this.ui.stage = this.add.text(230, 24 + oy, SchoolI18n.t("stage.line", { stage: "01", name: SchoolI18n.t("stage.gate") }), {
         resolution: 2, fontFamily: "Pretendard Variable, Arial, sans-serif",
-        fontSize: 19,
+        fontSize: 18,
         fontStyle: "900",
         color: "#eee6d2",
         stroke: "#1a2228",
         strokeThickness: 4
       }).setOrigin(0.5).setDepth(316);
-      this.ui.level = this.add.text(248, 46, "WAVE 01 · 0 / 4", {
+      this.ui.level = this.add.text(230, 46 + oy, "WAVE 01 · 0 / 4", {
         resolution: 2, fontFamily: "Pretendard Variable, Arial, sans-serif",
         fontSize: 12,
         fontStyle: "900",
@@ -3582,13 +3627,14 @@
         stroke: "#1a2228",
         strokeThickness: 3
       }).setOrigin(0.5).setDepth(316);
+      this._layoutTopHudControls();
 
       this.createBossHud();
       this.createStatusPanel();
     }
 
     createBossHud() {
-      const y = 132;
+      const y = 132 + (this.hudOffsetY || 0);
       const barWidth = 312;
       const panel = this.addSurfaceImage(270, y, 368, 30, "danger")
         .setDepth(315)
@@ -3624,7 +3670,7 @@
 
     createHomeButton() {
       const x = 38;
-      const y = 42;
+      const y = 42 + (this.hudOffsetY || 0);
       const glow = this.add.rectangle(x, y + 4, 46, 46, 0x000000, 0.38).setDepth(317);
       const base = this.addSurfaceImage(x, y, 46, 46, "slot").setDepth(318);
       const icon = this.add.graphics().setDepth(319);
@@ -3668,7 +3714,7 @@
 
     createPauseButton() {
       const x = 444;
-      const y = 34;
+      const y = 34 + (this.hudOffsetY || 0);
       const glow = this.add.rectangle(x, y + 3, 42, 42, 0x000000, 0.34).setDepth(314);
       const circle = this.addSurfaceImage(x, y, 42, 42, "slot").setDepth(315);
       const text = this.add.text(x, y - 1, "Ⅱ", {
@@ -3699,7 +3745,7 @@
 
     createSpeedButton() {
       const x = 498;
-      const y = 34;
+      const y = 34 + (this.hudOffsetY || 0);
       const circle = this.addSurfaceImage(x, y, 42, 42, "slot").setDepth(315);
       const text = this.add.text(x, y, formatGameSpeedLabel(this.speedMultiplier || DEFAULT_GAME_SPEED), {
         resolution: 2, fontFamily: "Arial, sans-serif",
@@ -3731,7 +3777,7 @@
     }
 
     createStatusPanel() {
-      const coins = this.addHudChip(270, 91, 176, SchoolI18n.t("hud.supply"), "$0", COLORS.gold);
+      const coins = this.addHudChip(270, 91 + (this.hudOffsetY || 0), 176, SchoolI18n.t("hud.supply"), "$0", COLORS.gold);
       this.ui.supplyLabel = coins.label;
       this.ui.coins = coins.value;
       this.ui.statusChips = { coins };
@@ -4454,6 +4500,10 @@
       this.boundHandleRankingSaved = null;
       window.removeEventListener("archer-reward-saved", this.boundHandleRewardSaved);
       this.boundHandleRewardSaved = null;
+      if (this.boundHandleAccountSession) {
+        window.removeEventListener("archerlab:session", this.boundHandleAccountSession);
+        this.boundHandleAccountSession = null;
+      }
       this.gamepadButtons.clear();
       this.clearOverlay();
       this.clearTransientObjects();
@@ -6297,13 +6347,13 @@
       }
       items.push(scrim);
 
-      const archerButton = this.addTacticalMenuButton(112, 38, 178, 42, "← ARCHERLAB", 530, () => {
+      const archerButton = this.addTacticalMenuButton(96, 38, 160, 40, "← ARCHERLAB", 530, () => {
         goToArcherLabHome();
-      }, COLORS.blue, { compact: true, fontSize: 14, hitHeight: 76, surfaceAlpha: 0.92, shadowAlpha: 0.3, activateOnRelease: true });
+      }, COLORS.blue, { compact: true, fontSize: 13, hitHeight: 76, surfaceAlpha: 0.92, shadowAlpha: 0.3, activateOnRelease: true });
       const offlineBadgeItems = [];
       if (this.profileSyncFailed) {
-        const protocolBg = this.addSurfaceImage(270, 38, 128, 30, "danger").setAlpha(0.92).setDepth(503);
-        const protocol = this.add.text(270, 38, "OFFLINE", {
+        const protocolBg = this.addSurfaceImage(270, 74, 128, 30, "danger").setAlpha(0.92).setDepth(503);
+        const protocol = this.add.text(270, 74, "OFFLINE", {
           resolution: 2, fontFamily: "Arial, sans-serif",
           fontSize: 11,
           fontStyle: "900",
@@ -6317,11 +6367,7 @@
       } else {
         this.menuProtocolText = null;
       }
-      const cRect = this.sys && this.sys.game && this.sys.game.canvas ? this.sys.game.canvas.getBoundingClientRect() : null;
-      const clearTopRightBadge = !cRect || ((window.innerWidth || GAME_WIDTH) - cRect.right) < 180;
-      const langX = clearTopRightBadge && !this.profileSyncFailed ? 292 : 468;
-      const langY = clearTopRightBadge && this.profileSyncFailed ? 84 : 38;
-      this.addLanguageSwitch(langX, langY, 530);
+      this.addLanguageSwitch(248, 38, 530);
       const title = this.add.text(270, 122, SchoolI18n.t("menu.title"), {
         resolution: 2, fontFamily: "Pretendard Variable, Arial, sans-serif",
         fontSize: 40,

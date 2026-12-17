@@ -141,14 +141,22 @@ body .archerlab-link {
 }
 
 .archerlab-link {
-    top: max(14px, calc(env(safe-area-inset-top) + 8px)) !important;
+    position: fixed;
+    z-index: 40;
+    top: max(12px, env(safe-area-inset-top)) !important;
+    left: max(12px, env(safe-area-inset-left)) !important;
+    border-radius: 10px;
+    border: 1px solid rgba(45, 232, 255, 0.76) !important;
+    text-decoration: none;
+    height: 40px;
+    min-height: 40px !important;
     background: rgba(16, 26, 58, 0.82) !important;
-    border-color: rgba(45, 232, 255, 0.76) !important;
     box-shadow:
         0 10px 24px rgba(0, 3, 10, 0.24),
         inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
     color: #F7FCFF !important;
     font-weight: 700 !important;
+    font-size: 13px;
 }
 
 .archerlab-link::before {
@@ -161,11 +169,13 @@ body .archerlab-link {
     color: #FFFFFF !important;
 }
 
-@media (pointer: coarse) {
-    .archerlab-link {
-        min-height: 34px;
-        display: inline-flex;
-        align-items: center;
+@media (max-width: 520px) {
+    body .archerlab-link {
+        left: max(8px, env(safe-area-inset-left)) !important;
+        min-height: 36px !important;
+        height: 36px;
+        padding-inline: 9px;
+        font-size: 11.5px;
     }
 }
 
@@ -176,19 +186,28 @@ body .archerlab-link {
 }
 
 /* Account trigger matches BlockPang navy + neon cyan glass controls */
+archerlab-account-badge[data-account-theme="game-blockpang"] {
+    --al-min-height: 40px;
+    --al-compact-size: 40px;
+}
+@media (max-width: 520px) {
+    archerlab-account-badge[data-account-theme="game-blockpang"] {
+        --al-min-height: 36px;
+        --al-compact-size: 36px;
+        --al-font-size: 11px;
+    }
+}
 archerlab-account-badge[data-account-theme="game-blockpang"]::part(trigger) {
-    min-height: 44px;
-    padding: 5px 12px 5px 8px;
-    border-radius: 10px;
-    border: 1px solid rgba(45, 232, 255, 0.72);
+    border-color: rgba(45, 232, 255, 0.72);
     background: rgba(16, 26, 58, 0.86);
     color: #f7fcff;
     font-weight: 700;
     box-shadow: 0 8px 20px rgba(0, 3, 10, 0.24), inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
-@media (pointer: coarse), (max-width: 639px) {
-    archerlab-account-badge[data-account-theme="game-blockpang"]::part(trigger) {
-        min-height: 36px;
-        padding: 4px 10px 4px 7px;
+@media (min-width: 521px) {
+    archerlab-account-badge[data-account-theme="game-blockpang"]:not([data-account-density="compact"])::part(trigger) {
+        min-height: 40px;
+        padding: 4px 12px 4px 8px;
+        border-radius: 10px;
     }
 }

@@ -398,7 +398,10 @@ export default function Home() {
     <div className="lab-scenery" aria-hidden="true"/><div className="lab-haze" aria-hidden="true"/>
     <main id="game" className="lab-main">
       {atHome || !run ? <section className="start-screen">
-        <div className="lab-badge"><span aria-hidden="true">✦</span> {c.badge}</div>
+        <div className="start-topbar">
+          <div className="lab-badge"><span aria-hidden="true">✦</span> {c.badge}</div>
+          <span data-archerlab-account-slot="" className="water-sort-account-slot" />
+        </div>
         <h1 className={'game-title' + (uiLang === 'en' ? ' game-title-en' : '')} aria-label={c.title}>{uiLang === 'en' ? <><span>Bubbly</span><span>Lab<span className="title-bubble" aria-hidden="true">✧</span></span></> : <><span>보글보글</span><span>실험실<span className="title-bubble" aria-hidden="true">✧</span></span></>}</h1>
         <p className="start-tagline">{c.tagline}</p>
         <div className="hero-art"><img src="/water-sort/lab-hero.webp?v=2" width="600" height="400" decoding="async" alt="" fetchPriority="high"/><span className="hero-spark spark-a" aria-hidden="true">✦</span><span className="hero-spark spark-b" aria-hidden="true">✧</span></div>
@@ -415,7 +418,7 @@ export default function Home() {
           <a className="archerlab-link" href="https://archerlab.dev/"><span aria-hidden="true">↗</span>{c.archerlab}</a>
         </div>
       </section> : <section className="play-screen" aria-label={c.title}>
-        <div className="game-hud"><div className="hud-stat stage-stat"><span>{c.stage}</span><strong>{level.toString().padStart(2, '0')}</strong></div><button type="button" className="hud-home" onClick={() => setModal('exit')} aria-label={c.home} title={c.home}><span aria-hidden="true">🏠</span></button><div className="hud-stat score-stat"><span>{c.score}</span><strong data-testid="score">{run.score.toLocaleString()}</strong></div></div>
+        <div className="game-hud"><div className="hud-stat stage-stat"><span>{c.stage}</span><strong>{level.toString().padStart(2, '0')}</strong></div><button type="button" className="hud-home" onClick={() => setModal('exit')} aria-label={c.home} title={c.home}><span aria-hidden="true">🏠</span></button><div className="hud-stat score-stat"><span>{c.score}</span><strong data-testid="score">{run.score.toLocaleString()}</strong></div><span data-archerlab-account-slot="" data-account-density="compact" className="water-sort-account-slot hud-account-slot" /></div>
         <Timer key={`${run.id}:${run.level}:${run.deadline}`} deadline={run.deadline} limit={timeLimit(level)} clock={clock} frozenAt={timerFrozenAt} active={active} running={clockRunning} audio={audio} clockKey={clockKey}/>
         <div className="experiment-tray">
           {!!pours.queued.length && <div className="queue-count" role="status">{`${c.queueBadge} ${pours.queued.length}/${MAX_QUEUED_POURS}`}</div>}

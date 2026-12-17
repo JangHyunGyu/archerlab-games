@@ -100,8 +100,7 @@ Boolean(root.navigator.standalone || (((__oc0 = root.matchMedia) === null || __o
     const style = doc.createElement('style');
     style.id = 'archer-immersive-style';
     style.textContent = [
-      'a[href="https://archerlab.dev"],a[href="https://archerlab.dev/"],a[href="https://www.archerlab.dev"],a[href="https://www.archerlab.dev/"]{pointer-events:auto!important;z-index:2147483646!important}',
-      'html.archer-immersive-fs :is(.archerlab-link,a.archerlab-btn,.menu-archerlab-link,.title-brand,.brand-link,.lang-switcher,#topbar){top:max(88px,calc(env(safe-area-inset-top,0px) + 72px + var(--immersive-top-shift,0px)))!important}'
+      'a[href="https://archerlab.dev"],a[href="https://archerlab.dev/"],a[href="https://www.archerlab.dev"],a[href="https://www.archerlab.dev/"]{pointer-events:auto!important;z-index:2147483646!important}'
     ].join('');
     doc.head.appendChild(style);
   }

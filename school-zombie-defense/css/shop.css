@@ -12,9 +12,10 @@
   container-type: inline-size;
 }
 
-.school-shop__header { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; align-items: start; }
+.school-shop__header { display: flex; flex-wrap: nowrap; justify-content: space-between; gap: 8px; align-items: start; padding-right: clamp(72px, 21cqw, 108px); }
 .school-shop__tools { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; }
 .school-shop__lang { display: flex; gap: 6px; }
+.school-shop__header .school-shop__lang button { min-width: 40px; min-height: 34px; padding: 3px 9px; }
 .school-shop__lang button,
 .school-shop-dialog .school-shop__lang button {
   min-width: 44px; min-height: 44px; padding: 4px 10px;

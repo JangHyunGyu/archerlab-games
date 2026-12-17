@@ -371,11 +371,15 @@ export class HUD {
         const m = this._margin;
         const badge = getTopRightBadgeClearance();
         const cssPerUnit = cssPerGameUnit(this.scene);
-        const minTopY = badge.active ? Math.ceil((badge.bottom + 8) / cssPerUnit) : 0;
-        const topY = Math.max((this._xpH || uv(5)) + uv(8), minTopY);
         const minTouch = this._minTouchUnits(44);
         const size = Math.max(uv(40), minTouch);
-        const x = GAME_WIDTH - m - size;
+        const badgeClearUnits = badge.active ? Math.ceil((badge.width + badge.right + 8) / cssPerUnit) : 0;
+        const besideX = GAME_WIDTH - m - size - badgeClearUnits;
+        const timerRight = GAME_WIDTH / 2 + ((this.timerText && this.timerText.displayWidth) || uv(80)) / 2 + uv(10);
+        const canSitTopRow = besideX >= timerRight;
+        const minTopY = badge.active ? Math.ceil((badge.bottom + 8) / cssPerUnit) : 0;
+        const topY = canSitTopRow ? ((this._xpH || uv(5)) + uv(8)) : Math.max((this._xpH || uv(5)) + uv(8), minTopY);
+        const x = canSitTopRow ? besideX : (GAME_WIDTH - m - size);
         const panel = UIAssets.createPanel(this.scene, x, topY, size, size, {
             variant: 'button',
             tone: 'secondary',
