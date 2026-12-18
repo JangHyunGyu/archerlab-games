@@ -353,3 +353,6 @@ archerlab-account-badge[data-account-theme="game-jelly-pang"]::part(trigger) {
     border-radius: 999px;
   }
 }
+
+/* 상단 ArcherLab 링크·계정 배지 줄 아래에서 모달 시작 */
+.rank-modal, .message-modal { padding-top: max(62px, calc(env(safe-area-inset-top) + 54px)); }

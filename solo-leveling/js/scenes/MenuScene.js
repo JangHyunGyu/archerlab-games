@@ -2170,6 +2170,24 @@ export class MenuScene extends Phaser.Scene {
         this.events.once('shutdown', () => window.removeEventListener('archerlab:session', onBadgeShift));
     }
 
+    // DOM 상단 줄(ArcherLab 링크·계정 배지) 바로 아래의 게임 좌표 y
+    // 링크·배지 하단 중 큰 값 + 8px 여백 -> 캔버스 기준 게임 단위로 환산 -> 겹칠 요소가 없으면 0
+    _getDomTopRowSafeY() {
+        const canvas = this.game && this.game.canvas;
+        const rect = canvas ? canvas.getBoundingClientRect() : null;
+        if (!rect || rect.height <= 0) return 0;
+        let bottom = 0;
+        const badge = getTopRightBadgeClearance();
+        if (badge.active) bottom = Math.max(bottom, badge.bottom);
+        const link = document.querySelector('.archerlab-link');
+        if (link) {
+            const r = link.getBoundingClientRect();
+            if (r.width > 0 && r.height > 0) bottom = Math.max(bottom, r.bottom);
+        }
+        if (bottom <= rect.top) return 0;
+        return (bottom + 8 - rect.top) * (GAME_HEIGHT / rect.height);
+    }
+
     _showCharacterSelectModal(onSelect) { var __oc30, __oc31, __oc36;
         if (this._startingGame || this._characterSelectOpen) return;
         this._characterSelectOpen = true;
@@ -2194,18 +2212,25 @@ export class MenuScene extends Phaser.Scene {
         const boxW = isShortLandscape ? (cssW - 32) * px : isPortrait
             ? Math.min(GAME_WIDTH - uv(36), uv(560))
             : Math.min(GAME_WIDTH - uv(70), uv(1080));
-        const boxH = isShortLandscape ? (cssH - 28) * px : isPortrait
+        let boxH = isShortLandscape ? (cssH - 28) * px : isPortrait
             ? Math.min(GAME_HEIGHT - uv(84), uv(820))
             : Math.min(GAME_HEIGHT - uv(70), uv(610));
         const bx = cx - boxW / 2;
-        const by = cy - boxH / 2;
+        let by = cy - boxH / 2;
+        const topSafeY = this._getDomTopRowSafeY();
+        if (by < topSafeY) {
+            const bottomGap = Math.max(uv(12), GAME_HEIGHT - (by + boxH));
+            boxH = Math.max(uv(240), GAME_HEIGHT - topSafeY - bottomGap);
+            by = topSafeY;
+        }
+        const boxCy = by + boxH / 2;
 
         const boxFrame = UIAssets.createPanel(this, bx, by, boxW, boxH, {
             depth: depth + 2, variant: 'modal',
         });
         elements.push(boxFrame);
 
-        const bodyShield = this.add.rectangle(cx, cy, boxW, boxH, 0x000000, 0)
+        const bodyShield = this.add.rectangle(cx, boxCy, boxW, boxH, 0x000000, 0)
             .setDepth(depth + 3)
             .setInteractive();
         elements.push(bodyShield);
@@ -2575,18 +2600,25 @@ closed || ((((__oc38 = this.scene) === null || __oc38 === void 0 ? void 0 : __oc
         const boxW = isPortrait
             ? Math.min(GAME_WIDTH - uv(72), uv(560))
             : Math.min(uv(isShortLandscape ? 960 : 1040), GAME_WIDTH - uv(120));
-        const boxH = isPortrait
+        let boxH = isPortrait
             ? Math.min(uv(860), GAME_HEIGHT - uv(150))
             : (isCrampedLandscape
                 ? GAME_HEIGHT - uv(42)
                 : Math.min(uv(isShortLandscape ? 660 : 720), GAME_HEIGHT - uv(82)));
+        let by = cy - boxH / 2;
+        const topSafeY = this._getDomTopRowSafeY();
+        if (by < topSafeY) {
+            const bottomGap = Math.max(uv(12), GAME_HEIGHT - (by + boxH));
+            boxH = Math.max(uv(240), GAME_HEIGHT - topSafeY - bottomGap);
+            by = topSafeY;
+        }
+        const boxCy = by + boxH / 2;
         const isCrampedPortrait = isPortrait && (
             GAME_HEIGHT / Math.max(1, GAME_WIDTH) < 1.52
             || boxH < uv(760)
             || viewportH <= 720
         );
         const bx = cx - boxW / 2;
-        const by = cy - boxH / 2;
         const safePadX = uv(isPortrait ? 56 : (isCrampedLandscape ? 78 : 112));
         const safeLeft = bx + safePadX;
         const safeRight = bx + boxW - safePadX;
@@ -2609,7 +2641,7 @@ closed || ((((__oc38 = this.scene) === null || __oc38 === void 0 ? void 0 : __oc
         const boxFrame = UIAssets.createPanel(this, bx, by, boxW, boxH, { variant: 'modal', depth: depth + 1 });
         elements.push(boxFrame);
 
-        const bodyShield = this.add.rectangle(cx, cy, boxW, boxH, 0x000000, 0)
+        const bodyShield = this.add.rectangle(cx, boxCy, boxW, boxH, 0x000000, 0)
             .setDepth(depth + 2)
             .setInteractive();
         elements.push(bodyShield);

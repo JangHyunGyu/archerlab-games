@@ -254,3 +254,7 @@ archerlab-account-badge[data-account-theme="game-jewelria"]::part(trigger) {
     filter: brightness(1.08);
   }
 }
+
+/* 상단 ArcherLab 링크·계정 배지 줄 아래에서 모달 시작 */
+.modal { padding-top: max(62px, calc(env(safe-area-inset-top) + 54px)); }
+.modal-card { max-height: calc(100dvh - max(62px, calc(env(safe-area-inset-top) + 54px)) - max(16px, env(safe-area-inset-bottom))); }

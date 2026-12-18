@@ -37,3 +37,7 @@ body[data-game="parking-escape"] :is(.primary-btn, .secondary-btn):active { tran
   body[data-game="parking-escape"] .modal-panel { padding: 22px 16px 18px; }
 }
 @media (prefers-reduced-motion:reduce) { body[data-game="parking-escape"] :is(.primary-btn, .secondary-btn) { transition: none; } }
+
+/* 상단 ArcherLab 링크·계정 배지 줄 아래에서 모달 시작 */
+body[data-game="parking-escape"] .modal { padding-top: max(62px, calc(env(safe-area-inset-top) + 54px)); }
+body[data-game="parking-escape"] .modal-panel { max-height: calc(100dvh - max(62px, calc(env(safe-area-inset-top) + 54px)) - max(12px, env(safe-area-inset-bottom))); }

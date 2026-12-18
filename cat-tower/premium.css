@@ -260,3 +260,7 @@ archerlab-account-badge[data-account-theme="game-cat-tower"]::part(trigger) {
     filter: brightness(1.04) drop-shadow(0 2px 1px #a2714740);
   }
 }
+
+/* 상단 ArcherLab 링크·계정 배지 줄 아래에서 모달 시작 */
+.modal { padding-top: max(62px, calc(env(safe-area-inset-top) + 54px)); }
+.modal-body, .how-body { max-height: calc(100dvh - max(62px, calc(env(safe-area-inset-top) + 54px)) - max(16px, env(safe-area-inset-bottom))); }

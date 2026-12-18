@@ -147,6 +147,6 @@ dialog{margin:auto;border:3px solid white;border-radius:30px;background:#fcf9ff;
   .game-hud .hud-account-slot{--al-min-height:32px;--al-compact-size:32px}
 }
 archerlab-account-badge[data-account-theme="game-water-sort"]{--al-bg:#ffffffcc;--al-bg-hover:#ffffff;--al-border:#d7c7ee;--al-border-hover:#9f7fde;--al-text:#5b487a;--al-muted:#7d6a9c;--al-accent:#7b58cc;--al-avatar-bg:#ece3fb;--al-avatar-text:#5b3da8;--al-menu-bg:#fcf9ff;--al-card-bg:#f4eeff;--al-line:#e6dbf7;--al-btn-fg:#ffffff;--al-radius:20px;--al-shadow:0 3px 0 #ded2ef}
-@media(max-height:550px) and (min-width:600px) and (orientation:landscape){.start-topbar{grid-column:1 / -1;max-width:none;margin-bottom:2px}}
+@media(max-height:550px) and (min-width:600px) and (orientation:landscape){.start-topbar{grid-column:1 / -1;grid-row:1;max-width:none;margin-bottom:2px}.start-actions{grid-row:2/5}.at-home .game-title,.game-title{grid-row:2}.start-tagline{grid-row:3}}
 @media(min-width:600px) and (min-height:551px) and (max-height:820px){.at-home .start-screen{width:min(520px,100%)}}
 .at-home .connection-error{position:relative;left:auto;bottom:auto;transform:none;margin:14px auto 0}
