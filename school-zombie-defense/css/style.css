@@ -1267,17 +1267,36 @@ noscript {
   }
 }
 
-/* Account trigger matches tactical survival UI buttons */
+/* Account trigger matches tactical riveted metal survival UI buttons */
 archerlab-account-badge[data-account-theme="game-zombie"] {
-  --al-min-height: 32px;
+  --al-min-height: 34px;
   --al-compact-size: 34px;
-  --al-border: rgba(213, 182, 117, 0.58);
+  --al-dot: #9dc77a;
+  --al-border: rgba(196, 152, 82, 0.55);
   --al-bg: rgba(24, 29, 34, 0.94);
+  --al-menu-bg: #161a1e;
 }
 archerlab-account-badge[data-account-theme="game-zombie"]::part(trigger) {
+  border: 8px solid transparent;
+  border-image: var(--ui-surface-button) 160 fill / 8px / 0 stretch;
+  border-radius: 2px;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
   color: #f4ece0;
-  font-weight: 700;
+  font-weight: 800;
+  text-shadow: 0 1px 2px #000;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  padding: 0 8px;
+}
+archerlab-account-badge[data-account-theme="game-zombie"][data-account-density="compact"]::part(trigger) {
+  padding: 0;
+}
+archerlab-account-badge[data-account-theme="game-zombie"]::part(avatar) {
+  border-radius: 2px;
+  background: rgba(213, 182, 117, 0.2);
+  color: #f6e7c6;
+  border-color: rgba(213, 182, 117, 0.55);
 }
 @media (hover: hover) and (pointer: fine) {
   archerlab-account-badge[data-account-theme="game-zombie"]::part(trigger):hover {

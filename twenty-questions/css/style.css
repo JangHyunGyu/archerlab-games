@@ -2044,6 +2044,9 @@ body.keyboard-open .game-screen {
 :root[data-theme='light'] archerlab-account-badge {
   --al-min-height: 34px;
   --al-compact-size: 34px;
+  --al-dot: #57e0b8;
+  --al-avatar-bg: rgba(214, 179, 108, 0.22);
+  --al-avatar-text: #ffe8b0;
 }
 :root[data-theme='dark'] archerlab-account-badge::part(trigger) {
   border-color: rgba(214, 179, 108, 0.7);
@@ -2054,6 +2057,29 @@ body.keyboard-open .game-screen {
   border-color: rgba(160, 132, 88, 0.7);
   background: rgba(255, 252, 244, 0.96);
   color: #3c2f1d;
+}
+:root[data-theme='dark'] archerlab-account-badge::part(avatar),
+:root[data-theme='light'] archerlab-account-badge::part(avatar) {
+  border-radius: 3px;
+  background: rgba(214, 179, 108, 0.22);
+  color: #ffe8b0;
+  border-color: rgba(214, 179, 108, 0.62);
+}
+@media (max-width: 520px) {
+  :root[data-theme='dark'] archerlab-account-badge::part(trigger),
+  :root[data-theme='light'] archerlab-account-badge::part(trigger) {
+    background: none;
+    border-style: solid;
+    border-color: transparent;
+    border-width: 5px;
+    border-image: var(--frame-skin) 72 fill / 5px / 0 stretch;
+    border-radius: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    color: #f3e8d2;
+    padding: 0 5px;
+  }
 }
 @media (min-width: 521px) {
   :root[data-theme='dark'] archerlab-account-badge::part(trigger),

@@ -234,6 +234,7 @@ archerlab-account-badge[data-account-theme="game-jewelria"] {
 }
 archerlab-account-badge[data-account-theme="game-jewelria"]::part(trigger) {
   border-color: rgba(246, 205, 105, 0.42);
+  border-radius: 10px;
   background: linear-gradient(180deg, rgba(16, 56, 66, 0.94), rgba(5, 20, 28, 0.96));
   color: #fff2c9;
   text-shadow: 0 2px 2px #001c18;
@@ -241,11 +242,14 @@ archerlab-account-badge[data-account-theme="game-jewelria"]::part(trigger) {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+archerlab-account-badge[data-account-theme="game-jewelria"]::part(avatar) {
+  border-radius: 7px;
+}
 @media (min-width: 521px) {
   archerlab-account-badge[data-account-theme="game-jewelria"]:not([data-account-density="compact"])::part(trigger) {
     min-height: 44px;
     padding: 6px 12px 6px 10px;
-    border-radius: 12px;
+    border-radius: 10px;
   }
 }
 @media (hover: hover) and (pointer: fine) {
