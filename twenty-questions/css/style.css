@@ -2071,14 +2071,28 @@ body.keyboard-open .game-screen {
     background: none;
     border-style: solid;
     border-color: transparent;
-    border-width: 5px;
-    border-image: var(--frame-skin) 72 fill / 5px / 0 stretch;
+    border-width: 4px;
+    border-image: var(--frame-skin) 72 fill / 4px / 0 stretch;
     border-radius: 0;
     box-shadow: none;
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
     color: #f3e8d2;
-    padding: 0 5px;
+    padding: 0 4px;
+  }
+  :root[data-theme='dark'] archerlab-account-badge::part(avatar),
+  :root[data-theme='light'] archerlab-account-badge::part(avatar) {
+    width: 100%;
+    height: 100%;
+    background: transparent;
+    border: 0;
+    font-size: 12px;
+    font-weight: 700;
+  }
+  :root[data-theme='dark'] archerlab-account-badge::part(dot),
+  :root[data-theme='light'] archerlab-account-badge::part(dot) {
+    right: -4px;
+    bottom: -4px;
   }
 }
 @media (min-width: 521px) {

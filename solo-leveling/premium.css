@@ -101,8 +101,8 @@ archerlab-account-badge[data-account-theme="game-solo"] {
     --al-dot: #b794ff;
 }
 archerlab-account-badge[data-account-theme="game-solo"]::part(trigger) {
-    border: 7px solid transparent;
-    border-image: image-set(url("assets/ui/account-frame-v1.webp") type("image/webp"), url("assets/ui/account-frame-v1.png") type("image/png")) 96 fill / 7px / 0 stretch;
+    border: 6px solid transparent;
+    border-image: image-set(url("assets/ui/account-frame-v1.webp") type("image/webp"), url("assets/ui/account-frame-v1.png") type("image/png")) 96 fill / 6px / 0 stretch;
     border-radius: 0;
     background: none;
     color: #efe4ff;
@@ -111,13 +111,26 @@ archerlab-account-badge[data-account-theme="game-solo"]::part(trigger) {
     box-shadow: 0 6px 18px rgba(0, 0, 0, 0.45);
     backdrop-filter: none;
     -webkit-backdrop-filter: none;
-    padding: 0 6px;
 }
 archerlab-account-badge[data-account-theme="game-solo"]::part(avatar) {
     border-radius: 4px;
     background: rgba(138, 92, 255, 0.28);
     color: #fff4d2;
     border: 1px solid rgba(232, 194, 102, 0.45);
+}
+archerlab-account-badge[data-account-theme="game-solo"]::part(dot) {
+    right: -6px;
+    bottom: -6px;
+}
+@media (max-width: 520px) {
+    archerlab-account-badge[data-account-theme="game-solo"]::part(avatar) {
+        width: 100%;
+        height: 100%;
+        background: transparent;
+        border: 0;
+        font-size: 13px;
+        font-weight: 800;
+    }
 }
 @media (min-width: 521px) {
     archerlab-account-badge[data-account-theme="game-solo"]::part(trigger) {
