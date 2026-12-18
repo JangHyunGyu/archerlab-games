@@ -264,3 +264,6 @@ archerlab-account-badge[data-account-theme="game-cat-tower"]::part(trigger) {
 /* 상단 ArcherLab 링크·계정 배지 줄 아래에서 모달 시작 */
 .modal { padding-top: max(62px, calc(env(safe-area-inset-top) + 54px)); }
 .modal-body, .how-body { max-height: calc(100dvh - max(62px, calc(env(safe-area-inset-top) + 54px)) - max(16px, env(safe-area-inset-bottom))); }
+.how-body { overflow: hidden; }
+.how-scroll { flex: 1 1 auto; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: var(--modal-gap); padding-right: 2px; }
+#how-close { position: static; flex-shrink: 0; }

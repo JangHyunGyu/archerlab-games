@@ -93,7 +93,7 @@
 </script>
 <link rel="stylesheet" href="../assets/vendor/pretendard/pretendard.css">
 <link rel="stylesheet" href="style.css?v=20260904-paper-path-v1">
-<link rel="stylesheet" href="premium.css?v=20261218-modal-clear-v1">
+<link rel="stylesheet" href="premium.css?v=20261218-modal-clear-v2">
 <!-- 카카오톡/라인/페이스북 인앱브라우저 차단 + 외부 브라우저 유도 -->
 <script src="../shared/client-error-reporter.js?v=20261006-client-exception-v1&audit=20261016-online-recovery-v2" data-game-id="cat-tower"></script>
 <script src="js/browser-check.js?v=1.1.0"></script>
@@ -252,15 +252,17 @@
   <div id="how-modal" class="modal hidden">
     <div class="modal-body how-body">
       <h2 data-i18n="how.title">조작법</h2>
-      <ul class="how-list">
-        <li data-i18n-html="how.1">드래그로 위치 조정, 탭하면 드롭</li>
-        <li data-i18n-html="how.2">같은 종류 둘이 닿으면 합쳐져요 (2마리 → 1마리, 공간 확보!)</li>
-        <li data-i18n-html="how.3">점수는 기하급수: 새끼 10점 → 사바나 10,000점</li>
-        <li data-i18n-html="how.4">10단계 <b>사바나</b> 둘이 만나면 <b>소멸 + 20,000점 보너스</b> (필드 청소 기술!)</li>
-        <li data-i18n-html="how.5">빨간 점선 위에 너무 오래 쌓이면 게임 오버</li>
-      </ul>
-      <h3 data-i18n="how.tiers">진화 단계</h3>
-      <div id="tier-preview" class="tier-preview"></div>
+      <div class="how-scroll">
+        <ul class="how-list">
+          <li data-i18n-html="how.1">드래그로 위치 조정, 탭하면 드롭</li>
+          <li data-i18n-html="how.2">같은 종류 둘이 닿으면 합쳐져요 (2마리 → 1마리, 공간 확보!)</li>
+          <li data-i18n-html="how.3">점수는 기하급수: 새끼 10점 → 사바나 10,000점</li>
+          <li data-i18n-html="how.4">10단계 <b>사바나</b> 둘이 만나면 <b>소멸 + 20,000점 보너스</b> (필드 청소 기술!)</li>
+          <li data-i18n-html="how.5">빨간 점선 위에 너무 오래 쌓이면 게임 오버</li>
+        </ul>
+        <h3 data-i18n="how.tiers">진화 단계</h3>
+        <div id="tier-preview" class="tier-preview"></div>
+      </div>
       <button id="how-close" class="btn btn-primary" data-i18n="how.close">닫기</button>
     </div>
   </div>
