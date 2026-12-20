@@ -51,6 +51,18 @@ function englishEntry(html, game, config) {
         result = result.slice(0, split) + body;
         result = result.split('쥬얼리아 Jewelria - 무료 매치3 보석 퍼즐').join('Jewelria - Free Match-3 Jewel Puzzle');
     }
+    if (game === 'solo-leveling') {
+        result = result.replace(
+            /<section class="sr-only" aria-label="게임 안내">[\s\S]*?<\/section>/,
+            [
+                '<section class="sr-only" aria-label="Game overview">',
+                '        <h1>Shadow Survival</h1>',
+                '        <p>Play Shadow Survival directly in your browser with no download required. Fight off waves of dungeon monsters, collect experience gems to upgrade skills, and grow your shadow army to survive as long as possible.</p>',
+                '        <p>Move with arrow keys or WASD on desktop, or use the touch joystick on mobile. Choose new skills and upgrades each time you level up.</p>',
+                '    </section>'
+            ].join('\n')
+        );
+    }
     return result;
 }
 

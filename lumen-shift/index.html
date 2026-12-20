@@ -126,8 +126,14 @@
   "description": "음악에 따라 빛이 바뀌는 무대에서 블록을 쌓고 줄을 지웁니다. 루멘 존으로 스테이지와 기록을 노리는 무료 퍼즐."
 }
     </script>
+  <style>.sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0;}</style>
 </head>
 <body data-game="lumen-shift">
+  <section class="sr-only" aria-label="게임 안내">
+    <h1>루멘 시프트 (Lumen Shift)</h1>
+    <p>브라우저에서 바로 플레이할 수 있는 낙하 블록 퍼즐 게임입니다. 떨어지는 블록을 회전하고 배치해 가로 줄을 채워 지우고, 콤보와 루멘 존을 활용해 높은 점수를 기록하세요.</p>
+    <p>PC에서는 방향키로 이동·회전, 스페이스바로 하드 드롭, C 키로 블록 홀드, E 키로 루멘 존을 발동합니다. 모바일에서는 화면 하단 터치 버튼으로 조작하며 키 위치도 편집할 수 있습니다.</p>
+  </section>
   <main id="game-root" class="game-shell" aria-label="LUMEN SHIFT game">
     <div id="pixi-root" class="pixi-root" aria-hidden="true"></div>
 
