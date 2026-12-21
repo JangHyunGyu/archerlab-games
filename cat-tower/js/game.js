@@ -51,6 +51,7 @@
 
   function _remoteError(type, msg, stack, src) {
     if (!msg) return;
+    if (typeof location === 'object' && location.hostname && !/(?:^|\.)(?:archerlab\.dev|archerlab-games\.pages\.dev)$/i.test(location.hostname)) return;
     const cls = _classifyError(msg, stack, src);
     if (cls === 'noise') return;
     const key = msg + '|' + src;
@@ -2150,7 +2151,9 @@
       const rows = await fetchTopRanks(RANK_LIMIT);
       renderRankRows(rows);
     } catch (e) {
-      err('랭킹 조회 실패:', e.message);
+      const msg = String((e && e.message) || e || '');
+      if (/Failed to fetch|Load failed|NetworkError|AbortError/i.test(msg)) warn('랭킹 조회 실패:', msg);
+      else err('랭킹 조회 실패:', msg);
       content.innerHTML = `<div class="rank-error">${tt('rank.error')}</div>`;
     }
   }

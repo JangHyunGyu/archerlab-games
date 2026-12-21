@@ -386,6 +386,7 @@ export class PixiBoard {
             const oldSprite = entry.sprite;
             const px = oldSprite.x;
             const py = oldSprite.y;
+            this._killTweensForTarget(oldSprite);
             this.gemLayer.removeChild(oldSprite);
             oldSprite.destroy({ children: true });
             const sprite = this._makeGemSprite(gem);
@@ -411,6 +412,7 @@ export class PixiBoard {
     // 사라진 보석 정리
     for (const [id, entry] of this.sprites) {
       if (!present.has(id)) {
+        this._killTweensForTarget(entry.sprite);
         this.gemLayer.removeChild(entry.sprite);
         entry.sprite.destroy({ children: true });
         this.sprites.delete(id);
@@ -1087,8 +1089,26 @@ export class PixiBoard {
     return 'power3.out';
   }
 
+  _killTweensForTarget(target) {
+    if (!target) return;
+    for (const tween of [...this.gsapTweens]) {
+      if (tween._pixiTarget === target) {
+        tween.kill();
+        this.gsapTweens.delete(tween);
+      }
+    }
+    if (typeof window !== 'undefined' && window.gsap && typeof window.gsap.killTweensOf === 'function') {
+      window.gsap.killTweensOf(target);
+    }
+    for (const tween of [...this.tweens]) {
+      if (!tween.custom && tween.target === target) {
+        this.tweens.delete(tween);
+      }
+    }
+  }
+
   _killGsapTweens() {
-    for (const tween of this.gsapTweens) tween.kill();
+    for (const tween of [...this.gsapTweens]) tween.kill();
     this.gsapTweens.clear();
   }
 
@@ -1098,7 +1118,8 @@ export class PixiBoard {
     if (this._motionEnabled()) {
       const gsap = window.gsap;
       const seconds = Math.max(0.001, duration / 1000);
-      const direct = { duration: seconds, ease: this._motionEase(ease) };
+      const directState = {};
+      const directTargets = {};
       let scaleState = null;
       let timeline;
 
@@ -1106,7 +1127,8 @@ export class PixiBoard {
         if (key === 'scale') {
           scaleState = { value: (((__oc3 = (__oc2 = target.scale) === null || __oc2 === void 0 ? void 0 : __oc2.x) !== null && __oc3 !== void 0 ? __oc3 : 1)), to: props.scale };
         } else {
-          direct[key] = props[key];
+          directState[key] = Number(target[key]) || 0;
+          directTargets[key] = props[key];
         }
       }
 
@@ -1118,9 +1140,24 @@ export class PixiBoard {
         onComplete: cleanup,
         onInterrupt: cleanup
       });
+      timeline._pixiTarget = target;
 
-      const directKeys = Object.keys(direct).filter((key) => key !== 'duration' && key !== 'ease');
-      if (directKeys.length) timeline.to(target, direct, 0);
+      const directKeys = Object.keys(directTargets);
+      if (directKeys.length) {
+        // Pixi v8 컨테이너 파괴 시 _position이 null이 되므로 일반 객체로 보간 후 생존 확인 뒤 반영
+        timeline.to(directState, {
+          ...directTargets,
+          duration: seconds,
+          ease: this._motionEase(ease),
+          onUpdate: () => {
+            if (target.destroyed || !target.position) {
+              timeline.kill();
+              return;
+            }
+            for (const key of directKeys) target[key] = directState[key];
+          }
+        }, 0);
+      }
       if (scaleState) {
         timeline.to(scaleState, {
           value: scaleState.to,
@@ -1425,6 +1462,8 @@ export class PixiBoard {
     this._timeouts.clear();
     this.pointerStart = null;
     this.activePointerId = null;
+    this.tweens.clear();
+    this._killGsapTweens();
     for (const entry of this.sprites.values()) {
       this.gemLayer.removeChild(entry.sprite);
       entry.sprite.destroy({ children: true });
@@ -1434,8 +1473,6 @@ export class PixiBoard {
     this.particles.clear();
     for (const c of this.combos) { this.comboLayer.removeChild(c); c.destroy(); }
     this.combos.clear();
-    this.tweens.clear();
-    this._killGsapTweens();
     this.selectGfx.visible = false;
     this._hintCells = null;
     this._lowTimeRatio = 0;

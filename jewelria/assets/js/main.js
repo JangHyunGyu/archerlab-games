@@ -10,7 +10,7 @@ import {
   updateBestScore
 } from './storage.js';
 import { AudioManager } from './audio.js?v=20261128-audio-cache-v1';
-import { UI, delay } from './ui.js?v=20260913-crafted-ui-v1&locale=20261103-ja-v1&vfx=20261202-v1';
+import { UI, delay } from './ui.js?v=20260913-crafted-ui-v1&locale=20261103-ja-v1&vfx=20261221-gsap-destroy-v1';
 import { trackEvent } from './ga.js';
 import { checkBrowserSupport } from './browser-check.js';
 

@@ -1,6 +1,6 @@
 ﻿import { GEM_BY_ID, getGemName } from './gem.js';
 import { formatTime } from './stage.js';
-import { PixiBoard } from './pixi-board.js?v=20261202-vfx-v1';
+import { PixiBoard } from './pixi-board.js?v=20261221-gsap-destroy-v1';
 
 export class UI {
   text(korean, english, japanese = english) {

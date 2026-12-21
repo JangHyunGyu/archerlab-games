@@ -699,27 +699,53 @@
         imageFailureFlushTimer = window.setTimeout(flushImageResourceErrors, 750);
     }
 
-    function queueImageResourceErrorAfterReprobe(source, payload) {
+    function queueImageResourceErrorAfterReprobe(source, payload, transportState) {
         window.setTimeout(function () {
             if (document.visibilityState === 'hidden' || (window.navigator && window.navigator.onLine === false)) return;
+            if (transportState && transportState.rejected) return;
             probeImageResource(source).then(function (reachableAfterDelay) {
+                if (transportState && transportState.rejected) return;
                 if (!reachableAfterDelay && document.visibilityState !== 'hidden') {
                     queueImageResourceError(source, payload);
                 }
             }).catch(function () {
+                if (transportState && transportState.rejected) return;
                 if (document.visibilityState !== 'hidden') queueImageResourceError(source, payload);
             });
         }, IMAGE_RESOURCE_REPROBE_DELAY_MS);
     }
 
+    function probeSameOriginTransport(source, transportState) {
+        if (!source || typeof window.fetch !== 'function') return;
+        try {
+            var targetUrl = new URL(source, window.location.href);
+            if (targetUrl.origin !== window.location.origin) return;
+            targetUrl.searchParams.set('__transport_probe', Date.now().toString(36));
+            Promise.resolve(window.fetch(targetUrl.href, {
+                method: 'HEAD',
+                cache: 'no-store',
+                credentials: 'same-origin'
+            })).catch(function (err) {
+                var msg = safeString(err && err.message || err, '');
+                if (/Failed to fetch|Load failed|NetworkError|fetch failed/i.test(msg)) {
+                    transportState.rejected = true;
+                }
+            });
+        } catch (_err) {
+            // Invalid URL or unsupported fetch options should not block reporting.
+        }
+    }
+
     function reportImageResourceErrorAfterProbe(source, payload) {
         if (document.visibilityState === 'hidden' || (window.navigator && window.navigator.onLine === false)) return;
+        var transportState = { rejected: false };
+        probeSameOriginTransport(source, transportState);
         probeImageResource(source).then(function (reachable) {
-            if (reachable || document.visibilityState === 'hidden') return;
-            queueImageResourceErrorAfterReprobe(source, payload);
+            if (reachable || transportState.rejected || document.visibilityState === 'hidden') return;
+            queueImageResourceErrorAfterReprobe(source, payload, transportState);
         }).catch(function () {
-            if (document.visibilityState === 'hidden') return;
-            queueImageResourceErrorAfterReprobe(source, payload);
+            if (transportState.rejected || document.visibilityState === 'hidden') return;
+            queueImageResourceErrorAfterReprobe(source, payload, transportState);
         });
     }
 

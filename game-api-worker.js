@@ -2462,7 +2462,7 @@ async function bankSchoolZombieRunCoins(db, body) {
     }));
 }
 
-const initializedDbs = new WeakMap();
+const initializedDbs = new WeakSet();
 const rankingsCacheByDb = new WeakMap();
 const RANKINGS_CACHE_TTL_MS = 10000;
 const RANKINGS_STALE_MAX_MS = 10 * 60 * 1000;
@@ -2516,71 +2516,66 @@ function invalidateRankingsCache(db, gameId = null) {
 
 async function initDB(db) {
     if (!db) throw new Error('D1 DB binding is unavailable');
-    if (initializedDbs.has(db)) return initializedDbs.get(db);
-    const pending = (async () => {
-        await db.batch([
-            db.prepare(`CREATE TABLE IF NOT EXISTS ranking_delivery_receipts (
-                request_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, payload_hash TEXT NOT NULL,
-                response_json TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now'))
-            )`),
-            db.prepare(`CREATE TABLE IF NOT EXISTS ranking_submissions (
-                session_id TEXT PRIMARY KEY, game_id TEXT NOT NULL, player_name TEXT NOT NULL,
-                score INTEGER NOT NULL, extra_data TEXT, created_at TEXT DEFAULT (datetime('now'))
-            )`),
-            db.prepare(`CREATE TABLE IF NOT EXISTS rankings (
-                id INTEGER PRIMARY KEY AUTOINCREMENT,
-                game_id TEXT NOT NULL,
-                player_name TEXT NOT NULL,
-                score INTEGER NOT NULL,
-                extra_data TEXT,
-                player_key TEXT,
-                created_at TEXT DEFAULT (datetime('now'))
-            )`),
-            db.prepare(`CREATE INDEX IF NOT EXISTS idx_rankings_game_score ON rankings(game_id, score DESC)`),
-            db.prepare(`CREATE TABLE IF NOT EXISTS ranking_sessions (
-                session_id TEXT PRIMARY KEY,
-                game_id TEXT NOT NULL,
-                score INTEGER NOT NULL DEFAULT 0,
-                event_count INTEGER NOT NULL DEFAULT 0,
-                started_at INTEGER NOT NULL,
-                updated_at INTEGER NOT NULL,
-                submitted_at INTEGER
-            )`),
-            db.prepare(`CREATE INDEX IF NOT EXISTS idx_ranking_sessions_game_updated ON ranking_sessions(game_id, updated_at)`),
-            db.prepare(`CREATE TABLE IF NOT EXISTS school_zombie_profiles (
-                profile_id TEXT PRIMARY KEY,
-                secret_hash TEXT NOT NULL,
-                coins INTEGER NOT NULL DEFAULT 0,
-                upgrades TEXT NOT NULL,
-                created_at INTEGER NOT NULL,
-                updated_at INTEGER NOT NULL
-            )`),
-            db.prepare(`CREATE TABLE IF NOT EXISTS school_zombie_coin_claims (
-                session_id TEXT PRIMARY KEY,
-                profile_id TEXT NOT NULL,
-                coins INTEGER NOT NULL DEFAULT 0,
-                cleared_stage INTEGER NOT NULL DEFAULT 0,
-                created_at INTEGER NOT NULL
-            )`),
-            db.prepare(`CREATE INDEX IF NOT EXISTS idx_school_zombie_coin_claims_profile ON school_zombie_coin_claims(profile_id, created_at)`),
-        ]);
-        const rankingSessionColumns = await db.prepare('PRAGMA table_info(ranking_sessions)').all().catch(() => null);
-        const hasStateJson = rankingSessionColumns?.results?.some((column) => column.name === 'state_json');
-        if (!hasStateJson) {
-            await db.prepare('ALTER TABLE ranking_sessions ADD COLUMN state_json TEXT').run().catch(() => null);
-        }
-        const rankingColumns = await db.prepare('PRAGMA table_info(rankings)').all().catch(() => null);
-        const hasPlayerKey = rankingColumns?.results?.some((column) => column.name === 'player_key');
-        if (!hasPlayerKey) {
-            await db.prepare('ALTER TABLE rankings ADD COLUMN player_key TEXT').run().catch(() => null);
-        }
-        await db.prepare('CREATE INDEX IF NOT EXISTS idx_rankings_game_player_key ON rankings(game_id, player_key) WHERE player_key IS NOT NULL').run().catch(() => null);
-    })().catch((error) => {
-        initializedDbs.delete(db);
-        throw error;
-    });
-    initializedDbs.set(db, pending);
-    return pending;
+    if (initializedDbs.has(db)) return;
+    await db.batch([
+        db.prepare(`CREATE TABLE IF NOT EXISTS ranking_delivery_receipts (
+            request_id TEXT PRIMARY KEY, session_id TEXT NOT NULL, payload_hash TEXT NOT NULL,
+            response_json TEXT NOT NULL, created_at TEXT DEFAULT (datetime('now'))
+        )`),
+        db.prepare(`CREATE TABLE IF NOT EXISTS ranking_submissions (
+            session_id TEXT PRIMARY KEY, game_id TEXT NOT NULL, player_name TEXT NOT NULL,
+            score INTEGER NOT NULL, extra_data TEXT, created_at TEXT DEFAULT (datetime('now'))
+        )`),
+        db.prepare(`CREATE TABLE IF NOT EXISTS rankings (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            game_id TEXT NOT NULL,
+            player_name TEXT NOT NULL,
+            score INTEGER NOT NULL,
+            extra_data TEXT,
+            player_key TEXT,
+            created_at TEXT DEFAULT (datetime('now'))
+        )`),
+        db.prepare(`CREATE INDEX IF NOT EXISTS idx_rankings_game_score ON rankings(game_id, score DESC)`),
+        db.prepare(`CREATE TABLE IF NOT EXISTS ranking_sessions (
+            session_id TEXT PRIMARY KEY,
+            game_id TEXT NOT NULL,
+            score INTEGER NOT NULL DEFAULT 0,
+            event_count INTEGER NOT NULL DEFAULT 0,
+            started_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL,
+            submitted_at INTEGER
+        )`),
+        db.prepare(`CREATE INDEX IF NOT EXISTS idx_ranking_sessions_game_updated ON ranking_sessions(game_id, updated_at)`),
+        db.prepare(`CREATE TABLE IF NOT EXISTS school_zombie_profiles (
+            profile_id TEXT PRIMARY KEY,
+            secret_hash TEXT NOT NULL,
+            coins INTEGER NOT NULL DEFAULT 0,
+            upgrades TEXT NOT NULL,
+            created_at INTEGER NOT NULL,
+            updated_at INTEGER NOT NULL
+        )`),
+        db.prepare(`CREATE TABLE IF NOT EXISTS school_zombie_coin_claims (
+            session_id TEXT PRIMARY KEY,
+            profile_id TEXT NOT NULL,
+            coins INTEGER NOT NULL DEFAULT 0,
+            cleared_stage INTEGER NOT NULL DEFAULT 0,
+            created_at INTEGER NOT NULL
+        )`),
+        db.prepare(`CREATE INDEX IF NOT EXISTS idx_school_zombie_coin_claims_profile ON school_zombie_coin_claims(profile_id, created_at)`),
+    ]);
+    const rankingSessionColumns = await db.prepare('PRAGMA table_info(ranking_sessions)').all().catch(() => null);
+    const hasStateJson = rankingSessionColumns?.results?.some((column) => column.name === 'state_json');
+    if (!hasStateJson) {
+        await db.prepare('ALTER TABLE ranking_sessions ADD COLUMN state_json TEXT').run().catch(() => null);
+    }
+    const rankingColumns = await db.prepare('PRAGMA table_info(rankings)').all().catch(() => null);
+    const hasPlayerKey = rankingColumns?.results?.some((column) => column.name === 'player_key');
+    if (!hasPlayerKey) {
+        await db.prepare('ALTER TABLE rankings ADD COLUMN player_key TEXT').run().catch(() => null);
+    }
+    await db.prepare('CREATE INDEX IF NOT EXISTS idx_rankings_game_player_key ON rankings(game_id, player_key) WHERE player_key IS NOT NULL').run().catch(() => null);
+    // D1 초기화 완료 표시만 기록(Promise 저장 금지 — handle_cross_request_promise_resolution 방지)
+    initializedDbs.add(db);
 }
 
 async function submitRanking(db, body) {
