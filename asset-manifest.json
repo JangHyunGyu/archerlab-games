@@ -16434,6 +16434,16 @@
       "sha256": "7459925f3ec38b115c3492f209a8ff65fd535af0fb2ccb4641693b6934d60366"
     },
     {
+      "path": "solo-leveling/assets/ui/account-frame-v1.png",
+      "bytes": 700892,
+      "sha256": "16aae2f66df4a001b956d847382e872301660655545b5aa0d4eb57fbbccfc020"
+    },
+    {
+      "path": "solo-leveling/assets/ui/account-frame-v1.webp",
+      "bytes": 48444,
+      "sha256": "424cac3f3c00c4aab18f45267ccb20c60e706dd5fef6003765be879e745f1aae"
+    },
+    {
       "path": "solo-leveling/assets/ui/crafted-button-v1.png",
       "bytes": 742962,
       "sha256": "8a44181e74c53fc4c06c536a178c58c68aa7a10bd53e473748e41e47e245b23f"

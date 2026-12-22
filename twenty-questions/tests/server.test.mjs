@@ -809,8 +809,12 @@ test('leaderboard bypasses DO queue, reflects same-device rename across prior wi
     const h = harness({ secretWords: ['행복', '학교', '사과'] });
     const token = 'e'.repeat(64);
     const { game } = await h.start(token);
-    const winRes = await h.guess(game, '행복', crypto.randomUUID(), token);
+    const first = await h.guess(game, '사람', crypto.randomUUID(), token);
+    assert.equal(first.data.event.code, 'guess');
+    h.advanceMs(3000);
+    const winRes = await h.guess(first.data.game, h.answer(game.id), crypto.randomUUID(), token);
     assert.equal(winRes.data.event.code, 'won');
+    assert.equal(winRes.data.game.ranked, true);
 
     // Rename from 고독한늑대 -> 고독한여자 on the same device: previous win moves to the new name cleanly.
     const r1 = await h.call('profile', { name: '고독한늑대' }, 'PATCH', token);

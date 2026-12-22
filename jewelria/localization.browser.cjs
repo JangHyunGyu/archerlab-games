@@ -29,8 +29,15 @@ const server = http.createServer((req, res) => {
         : route.request().url().includes('game-api.') ? route.fulfill({ json: { ok: true, rankings: [], session_id: 'locale-test' }, headers: { 'access-control-allow-origin': '*' } })
           : route.fulfill({ status: 204 }));
       const page = await context.newPage(), errors = [];
+      const textures = Promise.withResolvers();
+      const firstGem = page.waitForRequest('**/assets/images/gems/**');
+      await page.route('**/assets/images/gems/**', async route => {
+        await textures.promise;
+        await route.continue();
+      });
       page.on('pageerror', error => errors.push(error.message));
-      await page.goto(`${base}/jewelria/${entry}`);
+      await page.goto(`${base}/jewelria/${entry}`, { waitUntil: 'domcontentloaded' });
+      await firstGem;
       await page.waitForFunction(lang => document.documentElement.lang === lang && document.querySelector('#board canvas'), lang);
       const check = async selector => {
         const text = await page.locator(selector).innerText();
@@ -43,6 +50,8 @@ const server = http.createServer((req, res) => {
       await check('#rank-modal');
       await page.locator('#rank-close').click();
       await page.locator('#play-btn').click();
+      assert.equal(await page.locator('#game-screen.is-active').count(), 0);
+      textures.resolve();
       await page.locator('#game-screen.is-active').waitFor();
       await check('#game-screen');
       await page.locator('#pause-btn').click();

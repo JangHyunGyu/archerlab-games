@@ -62,6 +62,18 @@ queueMicrotask(boot);
 async function boot() {
   ranking = new RankingClient();
   if (!checkBrowserSupport()) ui.showToast(ui.text('이 브라우저에서는 일부 기능이 제한될 수 있습니다.', 'Some features may be limited in this browser.', 'このブラウザでは一部の機能が制限される場合があります。'), 2600);
+  let startRequested = query.get('start') === '1';
+  on('play-btn', 'click', () => {
+    audio.play('button');
+    if (input) startGame();
+    else startRequested = true;
+  });
+  on('rank-open-title', 'click', () => {
+    startRequested = false;
+    openRanks();
+  });
+  on('rank-close', 'click', closeRanks);
+  on('sound-toggle-title', 'click', toggleSound);
   await ui.initBoard();
   input = ui.createInput({
     tap: handleTap,
@@ -85,7 +97,7 @@ async function boot() {
   };
   document.addEventListener('pointerdown', unlockFirstGesture, { capture: true, passive: true });
   document.addEventListener('keydown', unlockFirstGesture, { capture: true });
-  if (query.get('start') === '1') startGame();
+  if (startRequested) startGame();
   if ('serviceWorker' in navigator && location.protocol !== 'file:') {
     navigator.serviceWorker.register('./service-worker.js').catch(() => {});
   }
@@ -98,10 +110,6 @@ async function boot() {
 }
 
 function bindButtons() {
-  on('play-btn', 'click', () => {
-    audio.play('button');
-    startGame();
-  });
   on('home-btn', 'click', goTitle);
   on('pause-btn', 'click', () => {
     pauseGame();
@@ -120,10 +128,7 @@ function bindButtons() {
     audio.play('button');
     startGame();
   });
-  on('rank-open-title', 'click', openRanks);
   on('rank-open-game', 'click', openRanks);
-  on('rank-close', 'click', closeRanks);
-  on('sound-toggle-title', 'click', toggleSound);
   on('retry-btn', 'click', () => {
     audio.play('button');
     ui.hideResult();

@@ -80,7 +80,7 @@ const update = method("updateDefenderAnimations", "updateSpawning");
 sandbox.getAimPose = key => ({ key, angle: 0 });
 const blendFrame = method("blendDefenderFrame", "setDefenderPose");
 const getMuzzle = method("getDefenderMuzzle", "syncDefenderMuzzleFlash");
-const syncMuzzleFlash = method("syncDefenderMuzzleFlash", "createHud");
+const syncMuzzleFlash = method("syncDefenderMuzzleFlash", "_computeTopRightBadgeLogicalWidth");
 for (const id of "abcdefgh") for (const dt of [1 / 60, 0.1, 0.5]) {
   const defender = { id, sprite: sprite(), recruited: true, pose: "aim-1030" };
   let releases = 0;

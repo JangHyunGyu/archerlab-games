@@ -43,7 +43,7 @@ assert.doesNotMatch(main, /if \(!continuesRun\) this\.startRankSession\(\)/);
 assert.match(html, /js\/main\.js\?v=20261009-pointer-cancel-v1/);
 assert.match(main, /pointercancel/);
 assert.match(main, /cancelPointer\(event\)/);
-assert.match(html, /css\/style\.css\?v=20260904-ranked-run-v1/);
+assert.match(html, /css\/style\.css\?v=20261217-hud-v2&assets=20261124-v2/);
 
 const scripts = Array.from(html.matchAll(/<script[^>]+src="([^"]+)"/g), match => match[1]);
 const catalogIndex = scripts.findIndex(src => src.includes("PuzzleCatalog.js"));

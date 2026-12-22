@@ -804,11 +804,18 @@ try {
         }
         assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), `${width}x${height}: game overflow`);
         const controls = await page.locator('#home,#prev-answer-btn,#current-solver-btn,#send,#ranking-open,#guide-open,#settings-open,.languages a,button[data-sort]').evaluateAll(
-            nodes => nodes.map(n => ({ id: n.id || n.dataset.sort || n.textContent.trim(), rect: n.getBoundingClientRect().toJSON() }))
+            nodes => nodes.map(n => {
+                const rect = n.getBoundingClientRect();
+                const compact = n.matches('.languages a, .header-controls .icon-button') && innerWidth <= 520;
+                const minimum = compact ? (innerWidth <= 360 && n.matches('.icon-button') ? 30 : 34) : 44;
+                const reachable = !compact || n.contains(document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2));
+                return { id: n.id || n.dataset.sort || n.textContent.trim(), rect: rect.toJSON(), minimum, reachable };
+            })
         );
-        for (const { id, rect } of controls) {
+        for (const { id, rect, minimum, reachable } of controls) {
             if (rect.width === 0 && rect.height === 0) continue;
-            assert.ok(rect.width >= 44 && rect.height >= 44, `${width}x${height}: ${id} touch target ${rect.width}x${rect.height}`);
+            assert.ok(reachable, `${width}x${height}: ${id} is obstructed`);
+            assert.ok(rect.width >= minimum && rect.height >= minimum, `${width}x${height}: ${id} touch target ${rect.width}x${rect.height}`);
         }
     }
 

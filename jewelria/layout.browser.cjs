@@ -40,6 +40,9 @@ const server = http.createServer((req,res) => {
       await page.waitForTimeout(600);
       const shot=async state=>{if(out)await page.screenshot({path:path.join(out,`${width}x${height}-${state}.png`)});};
       await shot('title');
+      const titleLink=await page.locator('.archerlab-link').boundingBox();
+      assert.ok(titleLink && titleLink.width>=44 && titleLink.height>=(width<=520?36:44), 'title link must be reachable');
+      await page.locator('.archerlab-link').click({trial:true});
       await page.locator('#play-btn').click();
       await page.waitForFunction(()=>document.querySelector('#game-screen').classList.contains('is-active'));
       await page.waitForTimeout(500);
@@ -71,7 +74,9 @@ const server = http.createServer((req,res) => {
         assert.equal(state.overlap,false,`${width}x${height} ${name}: link covers HUD or board`);
         assert.equal(state.scroll,false);
         assert.ok(state.link.x>=0&&state.link.right<=width+1&&state.link.y>=0);
-        assert.ok(state.link.width>=44&&state.link.height>=44);
+        assert.deepEqual([state.link.width,state.link.height],[0,0], 'gameplay hides the title link');
+        assert.ok(state.hud.width>0 && state.board.width>0 &&
+          (state.hud.bottom<=state.board.y+1 || state.hud.right<=state.board.x+1), 'HUD must clear the board');
       }
       assert.equal(errors.length,0,errors.join('\n'));
       await context.close();db.sql.close();
