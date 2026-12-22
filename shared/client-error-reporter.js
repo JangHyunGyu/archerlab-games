@@ -616,6 +616,12 @@
             if (applyImageFallback(src, target)) return true;
             if (target && target.__archerlabImageFallbackApplied && target.naturalWidth > 0) return true;
         }
+        if (tag === 'LINK' && (
+            /^https?:\/\/[^/]+\/(?:adb_hide_css|via_inject_blocker\.css)(?:[?#]|$)/i.test(src) ||
+            safeString(target && target.id, '').toLowerCase() === 'via_inject_css_blocker'
+        )) {
+            return true;
+        }
         return tag === 'SCRIPT' && (
             src.indexOf('https://www.googletagmanager.com/gtag/js') === 0 ||
             src.indexOf('https://www.google-analytics.com/') === 0
@@ -674,6 +680,7 @@
 
     var pendingImageFailures = [];
     var imageFailureFlushTimer = null;
+    var sameOriginImageHeadersHealthy = false;
     var IMAGE_RESOURCE_REPROBE_DELAY_MS = 3000;
 
     function flushImageResourceErrors() {
@@ -702,14 +709,15 @@
     function queueImageResourceErrorAfterReprobe(source, payload, transportState) {
         window.setTimeout(function () {
             if (document.visibilityState === 'hidden' || (window.navigator && window.navigator.onLine === false)) return;
-            if (transportState && transportState.rejected) return;
+            if (sameOriginImageHeadersHealthy || (transportState && (transportState.rejected || transportState.headImageOk))) return;
+            probeSameOriginTransport(source, transportState);
             probeImageResource(source).then(function (reachableAfterDelay) {
-                if (transportState && transportState.rejected) return;
+                if (sameOriginImageHeadersHealthy || (transportState && (transportState.rejected || transportState.headImageOk))) return;
                 if (!reachableAfterDelay && document.visibilityState !== 'hidden') {
                     queueImageResourceError(source, payload);
                 }
             }).catch(function () {
-                if (transportState && transportState.rejected) return;
+                if (sameOriginImageHeadersHealthy || (transportState && (transportState.rejected || transportState.headImageOk))) return;
                 if (document.visibilityState !== 'hidden') queueImageResourceError(source, payload);
             });
         }, IMAGE_RESOURCE_REPROBE_DELAY_MS);
@@ -725,9 +733,17 @@
                 method: 'HEAD',
                 cache: 'no-store',
                 credentials: 'same-origin'
-            })).catch(function (err) {
+            })).then(function (response) {
+                if (response && response.ok && response.headers && typeof response.headers.get === 'function') {
+                    var contentType = safeString(response.headers.get('content-type'), '');
+                    if (/^image\//i.test(contentType)) {
+                        transportState.headImageOk = true;
+                        sameOriginImageHeadersHealthy = true;
+                    }
+                }
+            }).catch(function (err) {
                 var msg = safeString(err && err.message || err, '');
-                if (/Failed to fetch|Load failed|NetworkError|fetch failed/i.test(msg)) {
+                if (isNetworkFailure(err) || /Failed to fetch|Load failed|NetworkError|fetch failed/i.test(msg)) {
                     transportState.rejected = true;
                 }
             });
@@ -738,13 +754,14 @@
 
     function reportImageResourceErrorAfterProbe(source, payload) {
         if (document.visibilityState === 'hidden' || (window.navigator && window.navigator.onLine === false)) return;
-        var transportState = { rejected: false };
+        if (sameOriginImageHeadersHealthy) return;
+        var transportState = { rejected: false, headImageOk: false };
         probeSameOriginTransport(source, transportState);
         probeImageResource(source).then(function (reachable) {
-            if (reachable || transportState.rejected || document.visibilityState === 'hidden') return;
+            if (reachable || sameOriginImageHeadersHealthy || transportState.rejected || transportState.headImageOk || document.visibilityState === 'hidden') return;
             queueImageResourceErrorAfterReprobe(source, payload, transportState);
         }).catch(function () {
-            if (transportState.rejected || document.visibilityState === 'hidden') return;
+            if (sameOriginImageHeadersHealthy || transportState.rejected || transportState.headImageOk || document.visibilityState === 'hidden') return;
             queueImageResourceErrorAfterReprobe(source, payload, transportState);
         });
     }
