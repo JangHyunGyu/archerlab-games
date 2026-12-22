@@ -92,7 +92,7 @@ export function apply_skills(TEXTS) {
     "passives": {
       "magnet": {
         "name": "자석",
-        "desc": "픽업 범위 +25%"
+        "desc": "획득 범위 +25%"
       }
     }
   },

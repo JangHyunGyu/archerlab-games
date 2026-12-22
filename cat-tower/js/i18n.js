@@ -14,14 +14,14 @@
       'menu.how': '조작법 · 진화표',
       'menu.rank': '랭킹',
       'menu.archerlab': 'ArcherLab',
-      'rotate.title': '세로 모드로 돌려주세요',
+      'rotate.title': '세로 모드로 돌려 주세요',
       'rotate.body': '고양이 타워는 세로 화면에 맞춰져 있어요.',
 
       // HUD
       'hud.score': '점수',
       'hud.current': '현재',
       'hud.next': '다음',
-      'hud.hint': '좌우로 움직여 탭하면 드롭!',
+      'hud.hint': '좌우로 옮겨 탭하면 떨어져요!',
       'hud.soundAria': '사운드 켜기/끄기',
       'hud.homeAria': '메인 메뉴로',
       'hud.fieldAria': '고양이 게임판. 좌우 방향키로 움직이고 스페이스로 떨어뜨리세요.',
@@ -37,15 +37,15 @@
       'over.nicknamePh': '닉네임 (20자)',
       'over.submitting': '등록 중...',
       'over.submitOk': '등록 완료!',
-      'over.submitFail': '등록 실패 — 나중에 다시',
-      'over.submitPending': '기록을 보관했어요. 연결되면 자동으로 등록합니다.',
+      'over.submitFail': '등록에 실패했어요. 잠시 후 다시 시도해 주세요.',
+      'over.submitPending': '기록을 보관했어요. 연결되면 자동으로 등록돼요.',
 
       // 조작법
       'how.title': '조작법',
       'how.1': '드래그로 옮기고 탭해서 떨어뜨리세요. 키보드는 좌우 방향키와 스페이스를 사용해요.',
       'how.2': '같은 종류 둘이 닿으면 합쳐져요 (2마리 → 1마리, 공간 확보!)',
-      'how.3': '점수는 기하급수: 새끼 10점 → 사바나 10,000점',
-      'how.4': '10단계 <b>사바나</b> 둘이 만나면 <b>소멸 + 20,000점 보너스</b> (필드 청소 기술!)',
+      'how.3': '단계가 오를수록 점수가 크게 뛰어요 (새끼 10점 → 사바나 10,000점)',
+      'how.4': '10단계 <b>사바나</b> 둘이 만나면 <b>소멸 + 20,000점 보너스</b> (공간 확보!)',
       'how.5': '빨간 점선 위에 너무 오래 쌓이면 게임 오버',
       'how.tiers': '진화 단계',
       'how.close': '닫기',
@@ -77,7 +77,7 @@
       'cat.9': '사바나',
 
       // 메타
-      'title': '고양이 타워 - 무료 고양이 합성 물리 퍼즐 | ArcherLab Games',
+      'title': '고양이 타워 | 무료 고양이 합치기 퍼즐 - Cat Tower',
     },
     en: {
       'menu.title': 'Cat Tower',
@@ -145,7 +145,7 @@
       'cat.8': 'Maine Coon',
       'cat.9': 'Savannah',
 
-      'title': 'Cat Tower - Free Cat Merge Puzzle Game | ArcherLab Games',
+      'title': 'Cat Tower | Free Cat Merge Puzzle Game Online',
     },
   };
 

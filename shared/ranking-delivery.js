@@ -122,20 +122,20 @@
             if ((((__oc2 = global.navigator) === null || __oc2 === void 0 ? void 0 : __oc2.onLine)) !== false) {
                 return language === 'en' ? 'Saving your rewards. Please wait a moment.'
                     : language === 'ja' ? '報酬を保存しています。少々お待ちください。'
-                        : '보상을 정산하고 있어요. 잠시만 기다려 주세요.';
+                        : '보상을 정산하고 있습니다. 잠시만 기다려 주세요.';
             }
             return language === 'en' ? 'Rewards kept. They will sync automatically when connected.'
                 : language === 'ja' ? '報酬の記録を保存しました。接続が戻ると自動で反映します。'
-                    : '보상 기록을 보관했어요. 연결되면 자동으로 정산합니다.';
+                    : '보상 기록을 보관했습니다. 연결되면 자동으로 정산합니다.';
         }
         if ((((__oc3 = global.navigator) === null || __oc3 === void 0 ? void 0 : __oc3.onLine)) !== false) {
             return language === 'en' ? 'Saving your ranking. Please wait a moment.'
                 : language === 'ja' ? 'ランキングに登録しています。少々お待ちください。'
-                    : '랭킹에 등록하고 있어요. 잠시만 기다려 주세요.';
+                    : '랭킹에 등록하고 있습니다. 잠시만 기다려 주세요.';
         }
         return language === 'en' ? 'Record kept. Ranking will sync automatically.'
             : language === 'ja' ? '記録を保存しました。接続が戻ると自動でランキングに登録します。'
-                : '기록을 보관했어요. 연결되면 자동으로 등록합니다.';
+                : '기록을 보관했습니다. 연결되면 자동으로 등록합니다.';
     }
     function clone(value) { return JSON.parse(JSON.stringify(value)); }
     function key(entry) { return PREFIX + entry.id; }

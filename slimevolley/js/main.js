@@ -1019,7 +1019,7 @@ class SlimeVolleyGame {
             this._migrating = false;
             this._hideMigrationOverlay();
             if (this.renderer) {
-                this.renderer.showNotice(svt('migration.youAreHost', '당신이 새 호스트입니다'), 2500);
+                this.renderer.showNotice(svt('migration.youAreHost', '이제 새 호스트입니다'), 2500);
             }
         } catch (e) {
             console.error('[Migration] Failed to become P2P host:', e);
@@ -1244,7 +1244,7 @@ class SlimeVolleyGame {
                     this.startCountdown();
                 } catch (e) {
                     console.error('[P2P] Failed:', e);
-                    this.lobby.showError(svt('game.p2pFailed', 'P2P 연결 실패. 다시 시도해주세요.'));
+                    this.lobby.showError(svt('game.p2pFailed', 'P2P 연결 실패. 다시 시도해 주세요.'));
                     this.lobby.showScreen('room-screen');
                 }
             }

@@ -168,12 +168,12 @@ const bubblyEn = {
     { h2: 'Rules', html: `<ul><li>A bottle holds four doses.</li><li>Tap the bottle you pour from, then the bottle you pour into. You can also drag one bottle onto another.</li><li>The destination must be empty or topped with the same color, and it needs empty space.</li><li>A run of the same color on top moves together, and the pour stops when the destination is full.</li><li>The stage clears when every color sits full in its own bottle.</li></ul>` },
     { h2: '100 stages', html: `<p>There are 100 stages. The color count rises as you go. Every stage gives you two empty bottles.</p><table><thead><tr><th>Stages</th><th>Colors</th></tr></thead><tbody><tr><td>1-2</td><td>3</td></tr><tr><td>3-5</td><td>4</td></tr><tr><td>6-15</td><td>5</td></tr><tr><td>16-35</td><td>6</td></tr><tr><td>36-65</td><td>7</td></tr><tr><td>66-100</td><td>8</td></tr></tbody></table><p>Later stages inside the same band are deeper puzzles. The arrangement also changes from board to board.</p>` },
     { h2: 'The 60-second clock', html: `<ul><li>Time falls while a pour is still moving. Switching tabs or apps does not pause it.</li><li>Bottles that are not already pouring can pour at the same time. Two pairs that do not share a bottle run side by side.</li><li>If a bottle is busy, or an earlier reservation is waiting, the next pour is queued. The queue holds 5 pours. The number on a bottle is its place in line.</li><li>Choose the next pour against the board you will have after the earlier pours finish.</li><li>Picking the last queued pair again, in the same order, cancels that one reservation. Esc cancels every waiting pour.</li></ul><p>The last pour has to finish for the clear to count. Filling the colors while the final pour is still moving, and letting the clock hit zero, is not a clear.</p>` },
-    { h2: 'Dead ends and leaving the board', html: `<p>If the board can no longer be solved, the run ends even with time left, and you can submit the record. The game does not end a board early when it is only unsure.</p><p>The start screen pauses the clock. Continue resets that stage to its opening layout and restores 60 seconds. Score and pour count carry forward, but a stage you already cleared does not pay again.</p>` },
+    { h2: 'Dead ends and leaving the board', html: `<p>If the board can no longer be solved, the run ends even with time left, and you can submit the record. The game does not end a board early when it is only unsure.</p><p>Leaving for the home screen does not stop the clock. Continue returns to the same layout with only the remaining time. Score and pour count carry forward, but a stage you already cleared does not pay again.</p>` },
     { h2: 'Score and rank', html: `<p>Each clear pays 1,000 points, plus up to 200 for time left and up to 100 for move count. Rank is sorted by stages cleared, then by score. You can submit even if you never clear stage 1.</p><p>Because stage count comes first, finishing the stage beats spending the clock on a small bonus.</p>` }
   ],
   faqs: [
     ['Can I play with a keyboard?', 'Yes. Tab selects a bottle. Enter or Space confirms. Esc cancels the selection.'],
-    ['When does the clock stop?', 'On the start screen. During play it keeps running through pours and while you are in another tab.'],
+    ['When does the clock stop?', 'It does not pause. Time keeps running while pouring, in another tab, or on the home screen. through pours and while you are in another tab.'],
     ['What happens if I start over?', 'You cannot resume the old run or submit its record. Submit first if you still want that score.'],
     ['Do I need an install or an account?', 'No. A nickname is only for the ranking.']
   ],
@@ -214,7 +214,7 @@ const pages = [
         ['설치나 가입이 필요한가요?', '아니요. 브라우저에서 바로 시작합니다. 랭킹에 올릴 때만 닉네임을 입력합니다.']
       ],
       related: [
-        { href: '/seo/lumen-shift-guide', title: '루멘 시프트 공략', text: '100스테이지 낙하 블록과 줄 점수 계산.' },
+        { href: '/seo/lumen-shift-guide', title: '루멘 쉬프트 공략', text: '100스테이지 낙하 블록과 줄 점수 계산.' },
         { href: '/seo/cat-tower-guide', title: '고양이 타워 공략', text: '10단계 진화 점수와 연쇄 콤보.' },
         { href: '/seo/quick-browser-games', title: '쉬는 시간에 하는 브라우저 게임', text: '한 판 길이에 맞춰 고른 게임.' }
       ]
@@ -250,12 +250,12 @@ const pages = [
   ...pair(
     {
       slug: 'lumen-shift-guide', koSlug: 'lumen-shift-guide', enSlug: 'lumen-shift-guide-en', lang: 'ko',
-      title: '루멘 시프트 공략 | 100스테이지 낙하 블록',
-      h1: '루멘 시프트 공략: 줄을 지우고 스테이지를 넘기는 법',
-      crumb: '루멘 시프트 공략',
-      description: '루멘 시프트의 블록 종류, 여정 100스테이지, 줄 점수, 스프린트·울트라·마라톤·릴랙스, 터치 조작.',
-      intro: '루멘 시프트는 가로 10칸 보드에 블록을 떨어뜨려 가로줄을 지우는 퍼즐입니다. 플레이에 맞춰 빛과 음악이 바뀌고, 여정 모드는 스테이지가 100개입니다.',
-      play: '/lumen-shift/', cta: '루멘 시프트 플레이하기',
+      title: '루멘 쉬프트 공략 | 100스테이지 낙하 블록',
+      h1: '루멘 쉬프트 공략: 줄을 지우고 스테이지를 넘기는 법',
+      crumb: '루멘 쉬프트 공략',
+      description: '루멘 쉬프트의 블록 종류, 여정 100스테이지, 줄 점수, 스프린트·울트라·마라톤·릴랙스, 터치 조작.',
+      intro: '루멘 쉬프트는 가로 10칸 보드에 블록을 떨어뜨려 가로줄을 지우는 퍼즐입니다. 플레이에 맞춰 빛과 음악이 바뀌고, 여정 모드는 스테이지가 100개입니다.',
+      play: '/lumen-shift/', cta: '루멘 쉬프트 플레이하기',
       closing: '처음에는 여정보다 스프린트로 줄 지우기만 익히세요. 40줄이면 한 판이 짧습니다.',
       sections: [
         { h2: '블록', html: '<p>블록은 I, O, T, S, Z, J, L 일곱 가지입니다. 좌우로 옮기고, 회전하고, 소프트 드롭으로 천천히 내리거나 하드 드롭으로 한 번에 떨어뜨립니다. 가로로 가득 찬 줄은 지워집니다.</p>' },
@@ -323,7 +323,7 @@ const pages = [
       ],
       related: [
         { href: '/seo/bubbly-lab-guide', title: '보글보글 실험실 공략', text: '60초 스테이지와 붓기 예약.' },
-        { href: '/seo/lumen-shift-guide', title: '루멘 시프트 공략', text: '낙하 블록 모드와 줄 점수.' },
+        { href: '/seo/lumen-shift-guide', title: '루멘 쉬프트 공략', text: '낙하 블록 모드와 줄 점수.' },
         { href: '/seo/quick-browser-games', title: '쉬는 시간에 하는 브라우저 게임', text: '한 판이 짧은 게임을 모아 두었습니다.' }
       ]
     },
@@ -366,7 +366,7 @@ const pages = [
       sections: [
         { h2: '한 판의 흐름', html: '<p>출격하면 복도에 방어선이 서고, 웨이브마다 좀비가 위쪽에서 내려옵니다. 좀비를 쓰러뜨린 뒤 전술 카드를 고르면 공격이 바뀝니다. 판이 길어지면 석궁, 소총, 로켓, 저격, 화염병, 전격, 엔지니어가 합류합니다.</p><p>화면은 세로에 맞춰져 있습니다. 휴대폰을 가로로 돌리면 세로로 돌려 달라는 안내가 나옵니다.</p>' },
         { h2: '조작', html: `<ul><li>키보드: Enter로 출격, Esc로 일시정지 또는 뒤로, F로 전투 속도.</li><li>스킬 화면에서는 숫자 1부터 3, 또는 방향키와 Enter로 고릅니다. R은 리롤입니다.</li><li>게임패드: A로 출격 또는 선택, Start로 일시정지, RB로 속도, 방향 패드로 전술 선택, X로 리롤, B로 뒤로.</li></ul>` },
-        { h2: '암시장 정비소', html: '<p>런에서 모은 보급으로 캐릭터의 영구 강화를 삽니다. 정비소에서 캐릭터를 고르고, 부품을 올리거나 강화를 초기화해 보급을 되돌릴 수 있습니다. 강화는 그 브라우저에 남습니다.</p>' },
+        { h2: '암시장 정비소', html: '<p>출격에서 모은 보급으로 캐릭터의 영구 강화를 삽니다. 정비소에서 캐릭터를 고르고, 부품을 올리거나 강화를 초기화해 보급을 되돌릴 수 있습니다. 강화는 그 브라우저에 남습니다.</p>' },
         { h2: '랭킹', html: '<p>출격 기록은 랭킹에 남길 수 있습니다. 메뉴에서 랭킹을 열고, 한 판이 끝난 뒤 닉네임을 등록합니다.</p>' }
       ],
       faqs: [
@@ -376,7 +376,7 @@ const pages = [
       ],
       related: [
         { href: '/seo/slime-volley-guide', title: '슬라임 배구 공략', text: '봇 연습과 온라인 방의 세트 규칙.' },
-        { href: '/seo/lumen-shift-guide', title: '루멘 시프트 공략', text: '짧은 스프린트와 100스테이지 여정.' },
+        { href: '/seo/lumen-shift-guide', title: '루멘 쉬프트 공략', text: '짧은 스프린트와 100스테이지 여정.' },
         { href: '/seo/mobile-and-keyboard-web-games', title: '터치와 키보드', text: '키보드가 편한 액션과 터치가 편한 퍼즐.' }
       ]
     },
@@ -393,7 +393,7 @@ const pages = [
         { h2: 'A run', html: '<p>Deploy to set the line. Each wave sends zombies down from the top. Tactic cards chosen after the fighting change the attack, and longer runs bring allies: crossbow, rifle, rocket, sniper, molotov, shock, and engineer.</p><p>The game is built for a vertical screen. Turning a phone sideways asks you to rotate back to portrait.</p>' },
         { h2: 'Controls', html: `<ul><li>Keyboard: Enter deploys, Esc pauses or goes back, F changes combat speed.</li><li>On a skill screen, press 1 to 3, or use the arrow keys and Enter. R rerolls.</li><li>Gamepad: A deploys or confirms, Start pauses, RB changes speed, the D-pad picks a tactic, X rerolls, B goes back.</li></ul>` },
         { h2: 'Field armory', html: '<p>Supplies from runs buy permanent upgrades for a character. Pick the character in the armory, raise a part, or reset upgrades to refund supplies. Those upgrades stay in this browser.</p>' },
-        { h2: 'Ranking', html: '<p>A deploy can be submitted to the ranking. Open the ranking from the menu, and enter a nickname after the run.</p>' }
+        { h2: 'Ranking', html: '<p>Your run score can be submitted to the ranking. Open the ranking from the menu, and enter a nickname after the run.</p>' }
       ],
       faqs: [
         ['Can I play in landscape?', 'This game is portrait. A landscape phone is asked to rotate back.'],

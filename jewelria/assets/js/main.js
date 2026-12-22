@@ -467,7 +467,7 @@ function repairPlayableBoard({ announce = true } = {}) {
   if (state.board.findMatches().length > 0) return false;
   if (state.board.findPossibleMove()) return false;
 
-  if (announce) ui.showToast(ui.text('가능한 이동이 없어 보드를 섞었습니다.', 'No moves left. The board was shuffled.', '動かせるジュエルがないため、盤面をシャッフルしました。'));
+  if (announce) ui.showToast(ui.text('맞출 수 있는 보석이 없어 보드를 섞었습니다.', 'No moves left. The board was shuffled.', '動かせるジュエルがないため、盤面をシャッフルしました。'));
   for (let guard = 0; guard < 80; guard += 1) {
     state.board.shuffle();
     if (state.board.findMatches().length === 0 && state.board.findPossibleMove()) break;
@@ -571,9 +571,9 @@ async function submitRank() {
       time_limit: TIME_LIMIT
     });
     submitted = true;
-    ui.setSubmitStatus(((result === null || result === void 0 ? void 0 : result.pending)) ? ui.text('기록을 보관했어요. 연결되면 자동으로 등록합니다.', 'Score saved. It will submit automatically when connected.', 'スコアを保存しました。接続が戻ると自動で登録されます。') : `${ui.text('등록 완료', 'Submitted', '登録完了')}${((result === null || result === void 0 ? void 0 : result.rank)) ? ` (#${result.rank})` : ''}`, 'ok');
+    ui.setSubmitStatus(((result === null || result === void 0 ? void 0 : result.pending)) ? ui.text('기록을 보관했습니다. 연결되면 자동으로 등록합니다.', 'Score saved. It will submit automatically when connected.', 'スコアを保存しました。接続が戻ると自動で登録されます。') : `${ui.text('등록 완료', 'Submitted', '登録完了')}${((result === null || result === void 0 ? void 0 : result.rank)) ? ` (#${result.rank})` : ''}`, 'ok');
   } catch (_err) {
-    ui.setSubmitStatus(ui.text('등록 실패. 다시 시도해 주세요.', 'Submission failed. Please try again.', '登録できませんでした。もう一度お試しください。'), 'fail');
+    ui.setSubmitStatus(ui.text('등록에 실패했습니다. 다시 시도해 주세요.', 'Submission failed. Please try again.', '登録できませんでした。もう一度お試しください。'), 'fail');
   } finally {
     rankSubmitInFlight = false;
     ui.setRankSubmitLoading(false);

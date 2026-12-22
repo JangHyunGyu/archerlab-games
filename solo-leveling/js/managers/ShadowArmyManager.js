@@ -333,8 +333,10 @@ export class ShadowArmyManager {
                             try {
                                 if (!scene.scene.isActive()) { this._cleanupArise(); return; }
 
+                                const _lang = (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || 'ko';
+                                const _commandLabel = _lang === 'en' ? '"Become my soldier."' : _lang === 'ja' ? '「我が兵となれ」' : '"나의 병사가 되어라"';
                                 const commandText = this._trackElement(
-                                    padText(scene.add.text(0, 0, '"나의 병사가 되어라"', {
+                                    padText(scene.add.text(0, 0, _commandLabel, {
                                         fontSize: fs(22), fontFamily: UI_FONT_KR, fontStyle: 'bold italic',
                                         color: '#d4aaff', stroke: '#0a0020', strokeThickness: 3,
                                     }).setOrigin(0.5).setDepth(55).setScrollFactor(0).setAlpha(0), 4, 4, 4, 4)
@@ -466,8 +468,10 @@ export class ShadowArmyManager {
                                         }
 
                                         // "일어나라" text (epic entrance)
+                                        const _ariseLang = (typeof document !== 'undefined' && document.documentElement && document.documentElement.lang) || 'ko';
+                                        const _ariseLabel = _ariseLang === 'en' ? 'ARISE' : _ariseLang === 'ja' ? '起きろ' : '일어나라';
                                         const ariseText = this._trackElement(
-                                            padText(scene.add.text(0, 0, '일어나라', {
+                                            padText(scene.add.text(0, 0, _ariseLabel, {
                                                 fontSize: fs(74), fontFamily: UI_FONT_KR, fontStyle: 'bold',
                                                 color: '#b366ff', stroke: '#0a0020', strokeThickness: 8,
                                             }).setOrigin(0.5).setDepth(56).setScrollFactor(0).setAlpha(0).setScale(0.3), 6, 6, 6, 6)

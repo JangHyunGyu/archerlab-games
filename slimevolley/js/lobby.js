@@ -303,7 +303,7 @@ class LobbyManager {
         if (!input) return null;
         const name = input.value.trim();
         if (!name) {
-            this.showError(this.t('error.enterNickname', '닉네임을 입력해주세요'));
+            this.showError(this.t('error.enterNickname', '닉네임을 입력해 주세요'));
             input.focus();
             return null;
         }
@@ -350,7 +350,7 @@ class LobbyManager {
         const listEl = document.getElementById('room-list');
 
         if (rooms.length === 0) {
-            listEl.innerHTML = `<div class="room-list-empty">${this.t('lobby.empty', '열린 방이 없습니다. 새로 만들어보세요!')}</div>`;
+            listEl.innerHTML = `<div class="room-list-empty">${this.t('lobby.empty', '열린 방이 없습니다. 새로 만들어 보세요!')}</div>`;
             return;
         }
 
@@ -369,8 +369,8 @@ class LobbyManager {
             const playerCount = this.format('lobby.playerCount', `${room.playerCount}명`, { count: room.playerCount });
             const scoreLabel = this.format('room.points', `${score}점`, { score });
             const statusLabel = isPlaying
-                ? this.t('lobby.statusPlaying', '경기중')
-                : this.t('lobby.statusWaiting', '대기중');
+                ? this.t('lobby.statusPlaying', '경기 중')
+                : this.t('lobby.statusWaiting', '대기 중');
 
             item.innerHTML = `
                 <div class="room-info">
@@ -417,7 +417,7 @@ class LobbyManager {
     confirmPasswordJoin() {
         const pw = document.getElementById('join-password').value.trim();
         if (!pw || pw.length !== 4 || !/^\d{4}$/.test(pw)) {
-            this.showError(this.t('error.enterFourDigits', '숫자 4자리를 입력해주세요'));
+            this.showError(this.t('error.enterFourDigits', '숫자 4자리를 입력해 주세요'));
             return;
         }
         if (!this.pendingJoinRoom) return;
@@ -430,7 +430,7 @@ class LobbyManager {
     async createRoom() { var __oc5;
         const name = this.playerName;
         if (!name) {
-            this.showError(this.t('error.enterNicknameFirst', '닉네임을 먼저 입력해주세요'));
+            this.showError(this.t('error.enterNicknameFirst', '닉네임을 먼저 입력해 주세요'));
             return;
         }
 
@@ -439,7 +439,7 @@ class LobbyManager {
         if (isPrivate) {
             password = document.getElementById('create-password').value.trim();
             if (!password || password.length !== 4 || !/^\d{4}$/.test(password)) {
-                this.showError(this.t('error.passwordFourDigits', '비밀번호는 숫자 4자리로 입력해주세요'));
+                this.showError(this.t('error.passwordFourDigits', '비밀번호는 숫자 4자리로 입력해 주세요'));
                 document.getElementById('create-password').focus();
                 return;
             }
@@ -455,7 +455,7 @@ class LobbyManager {
             this.game.network.setMetadata({ sets, scorePerSet, deuce, password: !!password });
             this.stopRoomListRefresh();
         } catch (e) {
-            this.showError(this.t('error.serverRetry', '서버 연결 실패. 잠시 후 다시 시도해주세요.'));
+            this.showError(this.t('error.serverRetry', '서버 연결 실패. 잠시 후 다시 시도해 주세요.'));
         }
     }
 
@@ -619,7 +619,7 @@ class LobbyManager {
         const startBtn = document.getElementById('btn-start-game');
         const blockedReason = !bothTeamsHavePlayers
             ? this.t('start.reason.needTwoTeams', '양 팀 모두 최소 1명 이상 있어야 시작할 수 있습니다.')
-            : (!allReady ? this.t('start.reason.notReady', '아직 준비하지 않은 플레이어가 있습니다. 모든 플레이어가 Ready 상태여야 합니다.') : '');
+            : (!allReady ? this.t('start.reason.notReady', '아직 준비하지 않은 플레이어가 있습니다. 모든 플레이어가 준비 상태여야 합니다.') : '');
         startBtn.disabled = false;
         startBtn.classList.toggle('is-disabled', !!blockedReason);
         startBtn.setAttribute('aria-disabled', String(!!blockedReason));
@@ -635,7 +635,7 @@ class LobbyManager {
 
         const notReadyPlayers = players.filter(p => !p.isHost && !(p.ready || p.isBot));
         if (notReadyPlayers.length > 0) {
-            return this.t('start.reason.notReady', '아직 준비하지 않은 플레이어가 있습니다. 모든 플레이어가 Ready 상태여야 합니다.');
+            return this.t('start.reason.notReady', '아직 준비하지 않은 플레이어가 있습니다. 모든 플레이어가 준비 상태여야 합니다.');
         }
 
         return '';

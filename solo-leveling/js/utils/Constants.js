@@ -364,7 +364,7 @@ export const WAVE_CONFIG = {
 export const WEAPONS = {
     basicDagger: {
         name: '단검 공격',
-        description: '쌍단검으로 가까운 적을 베고 찌릅니다',
+        description: '쌍단검으로 가까운 적을 베고 찌릅니다.',
         type: 'melee',
         soundKey: 'shadowMonarchBasicDagger',
         unlockLevel: 1,
@@ -399,7 +399,7 @@ export const WEAPONS = {
     },
     shadowDagger: {
         name: '단검 투척',
-        description: '가장 가까운 적에게 그림자 단검을 빠르게 투척합니다',
+        description: '가장 가까운 적에게 그림자 단검을 빠르게 투척합니다.',
         type: 'projectile',
         soundKey: 'shadowMonarchShadowDagger',
         unlockLevel: 5,
@@ -425,7 +425,7 @@ export const WEAPONS = {
     },
     shadowSlash: {
         name: '그림자 베기',
-        description: '전방에 그림자 검기를 휘둘러 적을 벱니다',
+        description: '전방에 그림자 검기를 휘둘러 적을 벱니다.',
         type: 'melee',
         soundKey: 'shadowMonarchShadowSlash',
         unlockLevel: 10,
@@ -452,7 +452,7 @@ export const WEAPONS = {
     },
     rulersAuthority: {
         name: '지배자의 권능',
-        description: '텔레키네시스로 주변 적에게 범위 피해를 줍니다',
+        description: '텔레키네시스로 주변 적에게 범위 피해를 줍니다.',
         type: 'area',
         soundKey: 'shadowMonarchRulersAuthority',
         unlockLevel: 15,
@@ -478,7 +478,7 @@ export const WEAPONS = {
     },
     dragonFear: {
         name: '용의 공포',
-        description: '공포의 오라로 주변 적의 이동속도를 감소시킵니다',
+        description: '공포의 오라로 주변 적의 이동속도를 늦춥니다.',
         type: 'aura',
         soundKey: 'shadowMonarchDragonFear',
         unlockLevel: 20,
@@ -989,5 +989,5 @@ export const PASSIVES = {
     critMaster: { name: '치명타 확률 강화', description: '치명타 확률 +8%', stat: 'critRate', bonus: 0.08, icon: 0xffff44 },
     scholar:    { name: '학습 능력', description: '경험치 +12%', stat: 'xpMultiplier', bonus: 0.12, icon: 0x44aaff },
     hastening:  { name: '쿨타임 감소', description: '스킬 쿨타임 -4.5%', stat: 'cooldownReduction', bonus: 0.045, icon: 0xaa44ff },
-    magnet:     { name: '자석', description: '아이템 픽업 범위 +25%', stat: 'pickupRange', bonus: 0.25, icon: 0x66ccff },
+    magnet:     { name: '자석', description: '아이템 획득 범위 +25%', stat: 'pickupRange', bonus: 0.25, icon: 0x66ccff },
 };

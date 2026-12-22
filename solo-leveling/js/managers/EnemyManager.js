@@ -300,7 +300,7 @@ export class EnemyManager {
         if (scene.systemMessage) {
             scene.systemMessage.show('[경고]', [
                 '던전 브레이크가 발생했습니다!',
-                `${schedule.name} 돌파 - 다량의 마수가 출현합니다.`,
+                `${schedule.name} 돌파 - 수많은 마수가 몰려옵니다.`,
                 `${schedule.duration}초간 지속됩니다.`,
             ], { duration: 4000, type: 'warning' });
         }

@@ -42,7 +42,8 @@ function englishEntry(html, game, config) {
             '명예의 전당': 'Hall of Fame', '쥬얼리아 게임 화면': 'Jewelria game screen',
             '타이틀로 돌아가기': 'Back to title', '타이틀': 'Title', '일시정지': 'Pause',
             '게임 보드': 'Game board', '8 x 8 보석 보드': '8 x 8 jewel board',
-            '닉네임 (20자)': 'Nickname (20 characters)', '닫기': 'Close'
+            '닉네임 (20자)': 'Nickname (20 characters)', '닫기': 'Close',
+            '랭킹 등록 중': 'Submitting score'
         };
         for (const [ko, en] of Object.entries(attributes)) {
             for (const attr of ['title', 'aria-label', 'placeholder']) body = body.split(`${attr}="${ko}"`).join(`${attr}="${en}"`);

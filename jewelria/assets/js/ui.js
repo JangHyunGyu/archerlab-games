@@ -404,7 +404,7 @@ export class UI {
   }
 
   showRankError() {
-    this._setRankMessage('rank-error', this.text('랭킹을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.', 'Could not load rankings. Please try again later.', 'ランキングを読み込めませんでした。しばらくしてからお試しください。'));
+    this._setRankMessage('rank-error', this.text('랭킹을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.', 'Could not load rankings. Please try again later.', 'ランキングを読み込めませんでした。しばらくしてからお試しください。'));
   }
 
   _setRankMessage(className, message) {

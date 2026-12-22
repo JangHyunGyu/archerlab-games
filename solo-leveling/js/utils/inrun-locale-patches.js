@@ -24,7 +24,7 @@ function localizeToastLine(line) {
     if (line === '모든 능력치가 강화됩니다.') return t('rankUpStats');
     if (line === '"그림자의 군주"가 각성합니다.') return t('rankUpAwaken');
     if (line === '던전 브레이크가 발생했습니다!') return t('dungeonBreakWarn');
-    if ((m = line.match(/^(.+) 돌파 - 다량의 마수가 출현합니다\.$/))) {
+    if ((m = line.match(/^(.+) 돌파 - 수많은 마수가 몰려옵니다\.$/))) {
         const gateMap = { 'D급 게이트': t('gateD'), 'C급 게이트': t('gateC'), 'B급 게이트': t('gateB'), 'A급 게이트': t('gateA') };
         return tf('dungeonBreakDetail', { name: gateMap[m[1]] || m[1] });
     }

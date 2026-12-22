@@ -80,7 +80,7 @@
 | `tier_cool` | 차가움 | Cool |
 | `tier_cold` | 아주 멈 | Freezing |
 | `empty_title` | 첫 단어를 입력해 보세요. | Make your first guess. |
-| `empty_body` | 철자가 아니라 뜻과 문맥이 가까울수록 점수가 높아요. 막막하다면 아래 단어를 눌러 보세요. | Scores follow contextual meaning rather than letters. Try clicking a starter category below. |
+| `empty_body` | 철자 대신 뜻과 문맥이 가까울수록 점수가 높아요. 막막하다면 아래 단어를 눌러 보세요. | Scores follow contextual meaning rather than letters. Try clicking a starter category below. |
 | `starter_label` | 추천 시작 단어 | Starter words |
 | `unknown_word` | ‘{word}’은(는) 사전에 없는 단어예요. 기본형이나 다른 단어로 입력해 주세요. | "{word}" is not in the English dictionary. Try another common word. |
 | `duplicate_word` | ‘{word}’은(는) 이미 입력한 단어예요. 맨 위 기록에서 점수를 확인할 수 있어요. | You already guessed "{word}". Highlighted at the top row. |
@@ -90,7 +90,7 @@
 | `answer_label` | 정답 단어 | Secret Word |
 | `new_record` | 개인 최단 기록 경신! | New Personal Fastest Time! |
 | `unranked_single_guess` | 한 번의 추측으로 맞혀 이번 기록은 랭킹에 등록되지 않았어요 (2회 이상 추리부터 등록). | Single-guess solves do not enter the ranking (solve with 2+ guesses to qualify). |
-| `unranked_too_fast` | 너무 짧은 시간 안에 맞혀 공정성을 위해 랭킹 등록이 보류됐어요. | Solve was too fast to verify human play for the ranking. |
+| `unranked_too_fast` | 너무 빨리 맞혀 이번 기록은 랭킹에 등록되지 않았어요. | Solve was too fast to verify human play for the ranking. |
 | `stat_guesses` | 추측 | Guesses |
 | `stat_time` | 라운드 클리어 | Round Clear |
 | `stat_next_round` | 다음 문제까지 | Next Word In |
@@ -114,7 +114,7 @@
 | `ranking_rule_wins` | 정답을 맞힌 고유 회차 수가 많을수록 순위가 높아요. 정답 수가 같으면 회차 시작 시각(00·06·12·18시 KST) 기준 최단 경과 시간 순으로 정해져요. | Ranked by total unique rounds solved, with fastest elapsed time from round open (00/06/12/18 KST · 15/21/03/09 UTC) breaking ties. |
 | `ranking_rule_time` | 회차 시작 시각(00·06·12·18시 KST) 기준 최단 경과 시간 순으로 순위가 정해지며 누적 정답 회차도 함께 표시돼요. 같은 이름은 기록이 통합돼요. | Ranked by fastest elapsed time from round open (00/06/12/18 KST · 15/21/03/09 UTC), with total unique rounds solved shown alongside. Same names merge records. |
 | `no_records` | 아직 등록된 랭커가 없어요. | No ranked solvers yet. |
-| `no_records_desc` | 정답을 맞히고 첫 번째 랭커가 되어 보세요. | Solve the word to claim #1 on the leaderboard. |
+| `no_records_desc` | 첫 번째로 정답을 맞혀 랭킹에 이름을 올려 보세요. | Solve the word to claim #1 on the leaderboard. |
 | `rank_col` | 순위 | Rank |
 | `explorer_col` | 이름 | Player |
 | `solved_col` | 정답 | Solved |
@@ -140,9 +140,9 @@
 | `faq_q2` | 문제는 언제 바뀌고 시간은 어떻게 계산되나요? | When do rounds reset and how is time measured? |
 | `faq_a2` | 한국시간 00시·06시·12시·18시 정각마다 모든 플레이어가 같은 새 단어로 시작하고 이전 추측 기록은 초기화돼요. 랭킹은 최다 정답 순과 정각 기준 최단 시간 순으로 전환해 볼 수 있으며 같은 이름으로 등록하면 고유 회차 기록이 합쳐지고 가장 빠른 시간이 남아요. | Every 6 hours (00:00, 06:00, 12:00, 18:00 KST / 15:00, 21:00, 03:00, 09:00 UTC), everyone resets to the same new word and guess history clears. You can toggle the unified ranking between Most Solved and Fastest Time from round open (2+ guesses). Submitting the same name merges unique solved rounds and keeps your fastest time. |
 | `faq_q3` | 어떤 단어가 정답이 되나요? 왜 반대말도 점수가 높나요? | Why can antonyms score high? |
-| `faq_a3` | 정답은 한국어 빈도 어휘 중 2글자 이상 기본형(명사·동사·형용사·부사)에서 뽑힙니다. ‘사랑’과 ‘증오’처럼 반대되는 말이라도 같은 문맥에 자주 나오면 유사도가 높을 수 있고, ‘밤’처럼 뜻이 여러 개인 단어는 자주 쓰이는 문맥 쪽 점수가 높게 나와요. | Similarity reflects how often words appear in related contexts, so opposites used in the same situations (like "love" and "hate") can both score high. |
+| `faq_a3` | 정답은 한국어 빈도 어휘 중 2글자 이상 기본형(명사·동사·형용사·부사)에서 뽑혀요. ‘사랑’과 ‘증오’처럼 반대되는 말이라도 같은 문맥에 자주 나오면 유사도가 높을 수 있고, ‘밤’처럼 뜻이 여러 개인 단어는 자주 쓰이는 문맥 쪽 점수가 높게 나와요. | Similarity reflects how often words appear in related contexts, so opposites used in the same situations (like "love" and "hate") can both score high. |
 | `faq_q4` | 포기하기는 없나요? 이전 문제 정답은 어디서 보나요? | Can I give up? Where do I check previous answers? |
-| `faq_a4` | 진행 중인 라운드에서는 정답 유출을 막기 위해 포기하기를 제공하지 않습니다. 6시간 카운트다운이 끝나 새 라운드로 넘어가면 상단과 로비에서 직전 라운드 정답과 상위 1,000개 단어를 바로 확인할 수 있어요. | There is no give-up during a live round so everyone competes fairly. As soon as the 6-hour countdown finishes, the previous round’s answer and Top 1,000 words unlock at the top bar and lobby. |
+| `faq_a4` | 진행 중인 라운드에서는 정답 유출을 막으려고 포기 기능을 넣지 않았어요. 6시간 카운트다운이 끝나 새 라운드로 넘어가면 상단과 로비에서 직전 라운드 정답과 상위 1,000개 단어를 바로 확인할 수 있어요. | There is no give-up during a live round so everyone competes fairly. As soon as the 6-hour countdown finishes, the previous round’s answer and Top 1,000 words unlock at the top bar and lobby. |
 | `sound` | 효과음 | Sound Effects |
 | `volume` | 효과음 크기 | Effects Volume |
 | `dark_mode` | 다크 모드 | Dark Mode |
@@ -235,7 +235,7 @@
 | `rate_limited` | 요청이 너무 많아요. 잠시 뒤에 다시 시도해 주세요. | Too many requests. Please wait a moment. |
 | `invalid_name` | 이름은 한글·영문·숫자를 포함해 2~16자로 입력해 주세요. | Use 2–16 valid characters including at least 2 letters or numbers. |
 | `invalid_request` | 입력한 내용을 다시 확인해 주세요. | Please check your input. |
-| `input_too_long` | 입력한 단어가 너무 깁니다. | Input is too long. |
+| `input_too_long` | 입력한 단어가 너무 길어요. | Input is too long. |
 | `unauthorized` | 접속 정보를 확인하지 못했어요. 페이지를 새로고침해 주세요. | Session could not be verified. Please reload. |
 | `request_conflict` | 요청 순서가 어긋났어요. 새로고침 후 다시 시도해 주세요. | Request mismatch. Please reload. |
 | `storage_notice` | 브라우저 저장을 사용할 수 없어 창을 닫으면 내 기록이 이어지지 않을 수 있어요. | Browser storage is blocked; progress may not persist after closing. |

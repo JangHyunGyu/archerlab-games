@@ -20,7 +20,7 @@ export function apply_toasts(TEXTS) {
     "ariseJoined": "{name}이(가) 그림자 군단에 합류했습니다.",
     "ariseCount": "현재 그림자 병사: {cur}/{max}",
     "dungeonBreakWarn": "던전 브레이크가 발생했습니다!",
-    "dungeonBreakDetail": "{name} 돌파 - 다량의 마수가 출현합니다.",
+    "dungeonBreakDetail": "{name} 돌파 - 수많은 마수가 몰려옵니다.",
     "dungeonBreakDuration": "{n}초간 지속됩니다.",
     "dungeonBreakEnd": "던전 브레이크가 종료되었습니다.",
     "dungeonBreakBonus": "보상: 경험치 보너스 지급.",

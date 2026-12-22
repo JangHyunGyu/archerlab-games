@@ -51,7 +51,7 @@
     </script>
   <link rel="icon" href="../favicon.svg" type="image/svg+xml">
   <script>try{var m=localStorage.getItem('archerlab_semantle_themeMode');if(m!=='dark'&&m!=='light'&&m!=='excel'&&m!=='notepad'&&m!=='vscode'&&m!=='eclipse')m=localStorage.getItem('archerlab_semantle_darkMode')==='false'?'light':'dark';document.documentElement.dataset.theme=m;}catch(_e){}</script>
-  <link rel="stylesheet" href="css/style.css?v=20261218-theme-v2">
+  <link rel="stylesheet" href="css/style.css?v=20261126-v19">
   <link rel="stylesheet" href="css/light-mode.css?v=20261126-v19">
   <link rel="stylesheet" href="css/excel-mode.css?v=20261126-v19">
   <link rel="stylesheet" href="css/notepad-mode.css?v=20261126-v19">
@@ -60,9 +60,9 @@
   <link rel="preload" as="image" href="assets/backgrounds/study-mobile-828.webp?v=4" media="(max-width: 768px) and (orientation: portrait)">
   <link rel="preload" as="image" href="assets/backgrounds/study-desktop-1440.webp?v=4" media="(min-width: 769px), (orientation: landscape)">
   <script src="../shared/browser-check.js?v=20261005-env-guard-v1"></script>
-  <script src="../assets/js/archerlab-session.js" defer data-archerlab-account data-account-theme="auto"></script>
+  <script src="../assets/js/archerlab-session.js" defer data-archerlab-account data-account-position="top-left"></script>
   <script type="module" src="js/main.mjs?v=20261126-v19"></script>
-  <script src="../shared/immersive.js?v=20261217-fs-topbar" defer></script>
+  <script src="../shared/immersive.js?v=20261028" defer></script>
 
     <meta name="twitter:title" content="시맨틀 | 한국어 단어 유사도 추측 게임 - ArcherLab">
 
@@ -112,7 +112,6 @@
       <button class="icon-button" id="ranking-open" aria-label="랭킹"><img src="assets/ui/icon-trophy-48.webp?v=4" srcset="assets/ui/icon-trophy-48.webp?v=4 1x, assets/ui/icon-trophy-96.webp?v=4 2x" alt="" width="22" height="22" decoding="async"><span class="excel-btn-label">랭킹</span></button>
       <button class="icon-button" id="guide-open" aria-label="안내 및 기록"><img src="assets/ui/icon-guide-48.webp?v=4" srcset="assets/ui/icon-guide-48.webp?v=4 1x, assets/ui/icon-guide-96.webp?v=4 2x" alt="" width="22" height="22" decoding="async"><span class="excel-btn-label">안내 및 기록</span></button>
       <button class="icon-button" id="settings-open" aria-label="설정"><img src="assets/ui/icon-settings-48.webp?v=4" srcset="assets/ui/icon-settings-48.webp?v=4 1x, assets/ui/icon-settings-96.webp?v=4 2x" alt="" width="22" height="22" decoding="async"><span class="excel-btn-label">설정</span></button>
-          <span data-archerlab-account-slot></span>
     </div>
   </header>
   <div class="excel-ribbon-body" id="excel-ribbon-body" aria-hidden="true">
@@ -479,7 +478,7 @@
           </table>
           <div id="empty-history" class="empty-history">
             <h2>첫 단어를 입력해 보세요.</h2>
-            <p>철자가 아니라 뜻과 문맥이 가까울수록 점수가 높아요. 막막하다면 아래 단어를 눌러 보세요.</p>
+            <p>철자 대신 뜻과 문맥이 가까울수록 점수가 높아요. 막막하다면 아래 단어를 눌러 보세요.</p>
             <div id="starter-chips" class="starter-chips" aria-label="추천 시작 단어">
               <button type="button" class="starter-chip" data-word="사람">사람</button>
               <button type="button" class="starter-chip" data-word="음식">음식</button>
@@ -614,8 +613,8 @@
     <div class="faq-list">
       <div class="faq-item"><h3>시맨틀은 어떻게 푸나요?</h3><p>단어를 입력하면 정답과의 의미 유사도(-100 ~ +100점)를 알려줘요. 점수가 높고 상위 1,000위 안에 드는 단어를 따라 좁혀 가면 정답에 닿을 수 있어요.</p></div>
       <div class="faq-item"><h3>문제는 언제 바뀌고 시간은 어떻게 계산되나요?</h3><p>한국시간 00시·06시·12시·18시 정각마다 모든 플레이어가 같은 새 단어로 시작하고 이전 추측 기록은 초기화돼요. 랭킹은 최다 정답 순과 정각 기준 최단 시간 순으로 전환해 볼 수 있으며 같은 이름으로 등록하면 고유 회차 기록이 합쳐지고 가장 빠른 시간이 남아요.</p></div>
-      <div class="faq-item"><h3>어떤 단어가 정답이 되나요? 왜 반대말도 점수가 높나요?</h3><p>정답은 한국어 빈도 어휘 중 2글자 이상 기본형(명사·동사·형용사·부사)에서 뽑힙니다. ‘사랑’과 ‘증오’처럼 반대되는 말이라도 같은 문맥에 자주 나오면 유사도가 높을 수 있고, ‘밤’처럼 뜻이 여러 개인 단어는 자주 쓰이는 문맥 쪽 점수가 높게 나와요.</p></div>
-      <div class="faq-item"><h3>포기하기는 없나요? 이전 문제 정답은 어디서 보나요?</h3><p>진행 중인 라운드에서는 정답 유출을 막기 위해 포기하기를 제공하지 않습니다. 6시간 카운트다운이 끝나 새 라운드로 넘어가면 상단과 로비에서 직전 라운드 정답과 상위 1,000개 단어를 바로 확인할 수 있어요.</p></div>
+      <div class="faq-item"><h3>어떤 단어가 정답이 되나요? 왜 반대말도 점수가 높나요?</h3><p>정답은 한국어 빈도 어휘 중 2글자 이상 기본형(명사·동사·형용사·부사)에서 뽑혀요. ‘사랑’과 ‘증오’처럼 반대되는 말이라도 같은 문맥에 자주 나오면 유사도가 높을 수 있고, ‘밤’처럼 뜻이 여러 개인 단어는 자주 쓰이는 문맥 쪽 점수가 높게 나와요.</p></div>
+      <div class="faq-item"><h3>포기하기는 없나요? 이전 문제 정답은 어디서 보나요?</h3><p>진행 중인 라운드에서는 정답 유출을 막으려고 포기 기능을 넣지 않았어요. 6시간 카운트다운이 끝나 새 라운드로 넘어가면 상단과 로비에서 직전 라운드 정답과 상위 1,000개 단어를 바로 확인할 수 있어요.</p></div>
     </div>
   </dialog>
 

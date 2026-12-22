@@ -142,7 +142,7 @@ async function createBlockpangApplication(options) {
             PIXI.Assets.addBundle('blockpang-ui', manifest);
             window.BLOCKPANG_ASSETS = await PIXI.Assets.loadBundle(
                 'blockpang-ui',
-                progress => updateLoading(progress, currentLang === 'ko' ? '그래픽 준비 중…' : 'Preparing graphics…')
+                progress => updateLoading(progress, currentLang === 'ko' ? '그래픽 준비 중…' : currentLang === 'ja' ? 'グラフィック準備中…' : 'Preparing graphics…')
             );
         } catch (e) {
             console.warn('[Blockpang] WebP UI asset load failed; trying PNG fallback.', e);
@@ -153,7 +153,7 @@ async function createBlockpangApplication(options) {
                 PIXI.Assets.addBundle('blockpang-ui-png-fallback', fallbackManifest);
                 window.BLOCKPANG_ASSETS = await PIXI.Assets.loadBundle(
                     'blockpang-ui-png-fallback',
-                    progress => updateLoading(progress, currentLang === 'ko' ? '호환 그래픽 준비 중…' : 'Preparing compatible graphics…')
+                    progress => updateLoading(progress, currentLang === 'ko' ? '호환 그래픽 준비 중…' : currentLang === 'ja' ? '互換グラフィック準備中…' : 'Preparing compatible graphics…')
                 );
             } catch (fallbackError) {
                 console.warn('[Blockpang] UI asset load failed; using vector fallback.', fallbackError);
@@ -166,7 +166,7 @@ async function createBlockpangApplication(options) {
     const game = new Game(app);
     window.__blockpangGame = game;
     app.start();
-    updateLoading(1, currentLang === 'ko' ? '준비 완료' : 'Ready');
+    updateLoading(1, currentLang === 'ko' ? '준비 완료' : currentLang === 'ja' ? '準備完了' : 'Ready');
     requestAnimationFrame(() => { return (
 (loading === null || loading === void 0 ? void 0 : loading.classList.add('is-hidden'))
 ); });
@@ -277,7 +277,9 @@ async function createBlockpangApplication(options) {
     const loadingText = document.getElementById('game-loading-text');
     if (loadingText) loadingText.textContent = currentLang === 'ko'
         ? '게임을 불러오지 못했습니다. 새로고침해 주세요.'
-        : 'Could not load the game. Please refresh.';
+        : currentLang === 'ja'
+            ? 'ゲームを読み込めませんでした。再読み込みしてください。'
+            : 'Could not load the game. Please refresh.';
     if (loading) loading.classList.remove('is-hidden');
 });
 
