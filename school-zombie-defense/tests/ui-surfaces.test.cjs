@@ -3,6 +3,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const vm = require('node:vm');
 
+// 회전 후 가로 폭으로 축소된 채 남지 않도록 최소 배율 고정
+for (const page of ['index.html', 'index-en.html']) {
+  const viewport = fs.readFileSync(path.join(__dirname, '..', page), 'utf8').match(/<meta name="viewport" content="([^"]+)"/)[1];
+  assert.match(viewport, /(^|,\s*)minimum-scale=1(,|$)/, page);
+}
+
 const canvases = [];
 const cache = new Map();
 const context = {

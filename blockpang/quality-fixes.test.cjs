@@ -17,6 +17,7 @@ const main = read('js/main.js');
 
 assert.match(game, /const previousBestScore = this\.scoreManager\.bestScore;/);
 assert.match(game, /this\.scoreManager\.score > previousBestScore/);
+assert.match(ui, /if \(editionTouchesLang\) edition\.visible = false;/);
 assert.match(sound, /blockpang_sound_enabled/);
 assert.match(sound, /localStorage\.setItem\('blockpang_sound_enabled'/);
 assert.match(sound, /_rebuildLimiter/);

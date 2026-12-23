@@ -13,7 +13,9 @@ const sharedCss = fs.readFileSync(path.join(repoRoot, 'shared', 'start-screen-pr
 const game = fs.readFileSync(path.join(root, 'js', 'game.js'), 'utf8');
 const pixiRenderer = fs.readFileSync(path.join(root, 'js', 'pixi-renderer.js'), 'utf8');
 
-assert.match(html, /style\.css\?v=20260904-paper-path-v1/);
+assert.match(html, /style\.css\?v=20261223-fix-v1/);
+assert.match(htmlEn, /style\.css\?v=20261223-fix-v1/);
+assert.match(css, /\.icon-btn::before \{[^}]*flex:\s*0 0 24px/);
 assert.match(game, /const SAVE_KEY = 'cat-tower\.save\.v1'/);
 assert.match(game, /document\.addEventListener\('visibilitychange'/);
 assert.match(game, /function resumeGame\(\)/);

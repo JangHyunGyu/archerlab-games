@@ -66,6 +66,10 @@ body[data-game="lumen-shift"] :is(.primary-button,.secondary-button):active { tr
   body[data-game="lumen-shift"] .effect-stat span { font-size: clamp(8px, 2.2vw, 11px); }
   body[data-game="lumen-shift"] .effect-stat strong { font-size: clamp(13px, 3.8vw, 22px); line-height: 1.1; }
 }
+/* 두 자리 진행도(12/14)까지 카드 안에 표시 */
+@media (orientation:landscape) {
+  body[data-game="lumen-shift"] .effect-stat strong.effect-lines { font-size: 22px; }
+}
 @media (orientation:landscape) and (max-height:650px) {
   body[data-game="lumen-shift"] .menu-screen .menu-command { width: min(340px,52%); margin-top: 24px; }
   body[data-game="lumen-shift"] .menu-screen :is(.primary-button,.secondary-button) { min-height: 58px; }
@@ -74,6 +78,7 @@ body[data-game="lumen-shift"] :is(.primary-button,.secondary-button):active { tr
 @media (orientation:landscape) and (max-height:600px) {
   body[data-game="lumen-shift"] .hud-main { min-width: 98px; padding: 4px 16px; }
   body[data-game="lumen-shift"] #score-value { font-size: 24px; }
+  body[data-game="lumen-shift"] .effect-stat strong.effect-lines { font-size: 19px; }
   body[data-game="lumen-shift"] .effect-hud-right { top: calc(max(12px, var(--safe-top)) + 80px); right: max(12px, var(--safe-right)); left: auto; width: 108px; }
   body[data-game="lumen-shift"] .zone-button { min-height: 66px; }
 }

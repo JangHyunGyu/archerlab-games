@@ -51,6 +51,11 @@ class SlimeVolleyGame {
         this._flushStateSoon = false;
         this._ackScratch = {};
 
+        // 가로 회전 안내(#rotate-overlay)가 뜨는 조건. css/style.css와 동일
+        this._rotateQuery = window.matchMedia
+            ? window.matchMedia('(max-width: 768px) and (orientation: portrait), (hover: none) and (pointer: coarse) and (orientation: portrait)')
+            : null;
+
         this.setupInput();
         this.setupNetworkHandlers();
     }
@@ -274,6 +279,11 @@ class SlimeVolleyGame {
         this.startCountdown();
     }
 
+    // 회전 안내가 화면을 가리는 동안 연습 경기 정지. 멀티플레이는 계속 진행
+    isPracticeHeld() {
+        return this.mode === 'practice' && !!(this._rotateQuery && this._rotateQuery.matches);
+    }
+
     startCountdown() {
         if (this.countdownTimer) {
             clearInterval(this.countdownTimer);
@@ -301,6 +311,7 @@ class SlimeVolleyGame {
 
         let count = 3;
         this.countdownTimer = setInterval(() => {
+            if (this.isPracticeHeld()) return;
             count--;
             if (count > 0) {
                 this.renderer.showMessage(String(count), 800);
@@ -655,6 +666,12 @@ class SlimeVolleyGame {
                 return;
             }
 
+            if (this.isPracticeHeld()) {
+                this.physicsAccumulator = 0;
+                this.renderer.render(this.physics.getState());
+                return;
+            }
+
             // 호스트 또는 연습모드: 120Hz 물리 실행
             this.physicsAccumulator += ticker.deltaMS;
             if (this.physicsAccumulator > FIXED_DT * 4) {
@@ -928,7 +945,7 @@ class SlimeVolleyGame {
             this.renderer.clearSlimes();
             this.renderer.clearBall();
         }
-        if (this.mode === 'multiplayer' && !(opts && opts.keepConnection)) {
+        if (!(opts && opts.keepConnection)) {
             if (this.network.connected || this.network.roomId) {
                 this.network.leaveRoom();
                 this.network.disconnect();
@@ -1042,13 +1059,11 @@ class SlimeVolleyGame {
         });
 
         this.network.on('joined', async (msg) => {
-            this.lobby.showRoomScreen(msg.roomId, msg.players, false, msg.metadata);
             const hostPlayer = (msg.players || []).find(p => p.isHost);
             const hostPlayerId = hostPlayer ? hostPlayer.id : null;
-            if (!hostPlayerId) {
-                console.warn('[P2P] Cannot find host in player list');
-                return;
-            }
+            // 방장 없는 빈 방은 lobby.doJoinRoom에서 퇴장 처리
+            if (!hostPlayerId) return;
+            this.lobby.showRoomScreen(msg.roomId, msg.players, false, msg.metadata);
             try {
                 await this.network.initP2P(hostPlayerId);
             } catch (e) {
@@ -1068,7 +1083,8 @@ class SlimeVolleyGame {
         this.network.on('playerLeft', async (msg) => {
             this.lobby.updatePlayerList(msg.players);
 
-            if (this.running && this.mode === 'multiplayer') {
+            // 카운트다운과 P2P 연결 대기 중(running=false)의 퇴장도 경기 중으로 처리
+            if (this.mode === 'multiplayer' && (this.running || this.lobby.currentScreen === 'game-screen')) {
                 let leftName = null;
                 if (msg.slotIndex !== undefined) {
                     const slime = this.physics.slimes.find(s => s.id === msg.slotIndex);
@@ -1116,8 +1132,9 @@ class SlimeVolleyGame {
                         2500
                     );
                 }
-            } else if (this.lobby && this.lobby.currentScreen === 'room-screen') {
-                // 대기실 호스트 승계 처리
+            } else if (this.lobby.currentScreen === 'room-screen'
+                || (this.mode === 'multiplayer' && this.lobby.currentScreen === 'game-over')) {
+                // 대기실과 결과 화면의 호스트 승계 처리
                 if (msg.newHostId === this.network.playerId && !this.network.isHost) {
                     this.network.isHost = true;
                     this.lobby.setHost(true);
@@ -1226,26 +1243,50 @@ class SlimeVolleyGame {
                 this.startCountdown();
             } else {
                 this.renderer.showMessage(svt('game.p2pConnecting', 'P2P 연결 중...'), 8000);
+                // 대기 중 다른 사람이 모두 나가면 연결을 기다리지 않고 봇과 시작
+                let othersLeft = false;
+                let stopWaiting = null;
+                const onPlayerLeft = (left) => {
+                    if ((left.players || []).some(p => p.id !== this.network.playerId && !p.isBot)) return;
+                    othersLeft = true;
+                    if (stopWaiting) stopWaiting();
+                };
+                this.network.on('playerLeft', onPlayerLeft);
                 try {
                     if (!this.network.peerjs.peer) {
                         const hostPlayer = (msg.players || []).find(p => p.isHost);
                         const hostId = this.network.isHost ? this.network.playerId : (hostPlayer ? hostPlayer.id : null);
-                        await this.network.initP2P(hostId);
+                        try {
+                            await this.network.initP2P(hostId);
+                        } catch (e) {
+                            if (!othersLeft) throw e;
+                        }
                     }
                     await new Promise((resolve, reject) => {
-                        if (this.network.p2pReady) { resolve(); return; }
-                        const onReady = () => { clearTimeout(timeout); resolve(); };
-                        const timeout = setTimeout(() => {
+                        if (this.network.p2pReady || othersLeft) { resolve(); return; }
+                        const finish = (error) => {
+                            clearTimeout(timeout);
                             this.network.off('p2pReady', onReady);
-                            reject(new Error('P2P timeout'));
-                        }, 8000);
+                            if (error) reject(error);
+                            else resolve();
+                        };
+                        const onReady = () => finish();
+                        const timeout = setTimeout(() => finish(new Error('P2P timeout')), 8000);
                         this.network.on('p2pReady', onReady);
+                        stopWaiting = onReady;
                     });
+                    // 기다리는 동안 메뉴로 나간 경우 시작하지 않음
+                    if (this.lobby.currentScreen !== 'game-screen') return;
                     this.startCountdown();
                 } catch (e) {
+                    if (this.lobby.currentScreen !== 'game-screen') return;
                     console.error('[P2P] Failed:', e);
+                    // 릴레이의 경기 중 표시를 풀어 새 참가자 입장 허용
+                    if (this.network.isHost) this.network.endGame();
                     this.lobby.showError(svt('game.p2pFailed', 'P2P 연결 실패. 다시 시도해 주세요.'));
                     this.lobby.showScreen('room-screen');
+                } finally {
+                    this.network.off('playerLeft', onPlayerLeft);
                 }
             }
         });

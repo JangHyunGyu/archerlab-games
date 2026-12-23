@@ -47,6 +47,7 @@ class LobbyManager {
                 return;
             }
 
+            this.stopRoomListRefresh();
             this.showScreen('main-menu');
         });
 
@@ -348,6 +349,10 @@ class LobbyManager {
     renderRoomList(rooms) { var __oc1, __oc2, __oc3;
         this.lastRooms = rooms;
         const listEl = document.getElementById('room-list');
+        // 5초마다 목록을 다시 그려도 키보드 초점 유지
+        const focusedRoomId = listEl.contains(document.activeElement)
+            ? document.activeElement.dataset.roomId
+            : null;
 
         if (rooms.length === 0) {
             listEl.innerHTML = `<div class="room-list-empty">${this.t('lobby.empty', '열린 방이 없습니다. 새로 만들어 보세요!')}</div>`;
@@ -384,13 +389,25 @@ class LobbyManager {
 
             if (!isPlaying) {
                 item.style.cursor = 'pointer';
-                item.addEventListener('click', () => {
+                item.tabIndex = 0;
+                item.setAttribute('role', 'button');
+                item.dataset.roomId = room.roomId;
+                const join = () => {
                     this.game.sound.playUI('click');
                     this.tryJoinRoom(room);
+                };
+                item.addEventListener('click', join);
+                item.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Enter' && e.key !== ' ') return;
+                    e.preventDefault();
+                    if (!e.repeat) join();
                 });
             }
 
             listEl.appendChild(item);
+            if (focusedRoomId && item.dataset.roomId === focusedRoomId) {
+                item.focus({ preventScroll: true });
+            }
         }
     }
 
@@ -463,7 +480,13 @@ class LobbyManager {
     async doJoinRoom(roomId, password) {
         try {
             this.game.network.disconnect();
-            await this.game.network.joinRoom(this.game.relayUrl, roomId, this.playerName, password);
+            const joined = await this.game.network.joinRoom(this.game.relayUrl, roomId, this.playerName, password);
+            // 모두 나간 방은 방장이 없어 시작할 수 없으므로 바로 나와 목록 유지
+            if (!(joined.players || []).some(p => p.isHost)) {
+                this.game.network.leaveRoom();
+                this.game.network.disconnect();
+                throw new Error('Room has no host');
+            }
             this.stopRoomListRefresh();
         } catch (e) {
             const msg = e.message || '';

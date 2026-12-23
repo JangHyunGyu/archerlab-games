@@ -40,6 +40,16 @@ assert.match(main, /if \(!this\.rankEligible \|\| !this\.lastClear\) return/);
 assert.match(main, /this\.mode = "background-paused"/);
 assert.match(main, /this\.mode = "playing"/);
 assert.doesNotMatch(main, /if \(!continuesRun\) this\.startRankSession\(\)/);
+const assetPaths = new Map(Array.from(
+  main.match(/const ASSETS = \{([\s\S]*?)\};/)[1].matchAll(/(\w+):\s*"([^"]+)"/g),
+  match => [match[1], match[2]]
+));
+const loadedAssets = Array.from(main.match(/const texturePaths = \[([^\]]+)\]/)[1].matchAll(/ASSETS\.(\w+)/g), match => match[1]);
+assert.ok(loadedAssets.length > 0);
+for (const name of loadedAssets) {
+  assert.ok(assetPaths.has(name), `texturePaths uses undefined ASSETS.${name}`);
+  assert.ok(fs.existsSync(path.join(root, assetPaths.get(name))), `missing texture ${assetPaths.get(name)}`);
+}
 assert.match(html, /js\/main\.js\?v=20261009-pointer-cancel-v1/);
 assert.match(main, /pointercancel/);
 assert.match(main, /cancelPointer\(event\)/);

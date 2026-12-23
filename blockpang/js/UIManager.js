@@ -1387,6 +1387,13 @@ class UIManager {
         const langBtnW = Math.min(compactTopBar ? 68 : 110, maxLangW);
         const showLangIcon = !compactTopBar && langBtnW >= 96;
 
+        // 작은 화면에서 언어 버튼과 겹치면 로고 위 문구 숨김
+        const editionHalfW = edition.width / 2;
+        const editionTouchesLang = edition.y - edition.height < langY + langBtnH + 4
+            && edition.x - editionHalfW < langX + langBtnW + 4
+            && edition.x + editionHalfW > langX - 4;
+        if (editionTouchesLang) edition.visible = false;
+
         const langTrigger = new PIXI.Graphics();
         langTrigger.roundRect(0, 3, langBtnW, langBtnH, langBtnH / 2)
                    .fill({ color: THEME.shadow, alpha: 0.22 });

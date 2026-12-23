@@ -138,7 +138,7 @@
 
   let textures = {};
   let textureLoadPromise = null;
-  const texturePaths = [ASSETS.menu, ASSETS.board, ASSETS.cinematicBoard, ASSETS.asphaltTile, ...VEHICLE_ASSETS];
+  const texturePaths = [ASSETS.menu, ASSETS.cinematicBoard, ASSETS.asphaltTile, ...VEHICLE_ASSETS];
   const textureAssets = (preferWebP) => texturePaths.map((path) => ({
     alias: path,
     src: preferWebP ? imageAsset(path) : path

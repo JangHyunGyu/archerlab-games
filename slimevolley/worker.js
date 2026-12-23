@@ -7,6 +7,12 @@ const CORS_HEADERS = {
     'Access-Control-Allow-Headers': 'Content-Type, Upgrade',
 };
 
+// 빈 방에 다시 들어온 사람에게 방장을 돌려주는 게임. 입장자를 항상 손님으로
+// 처리하는 클라이언트(slimevolley)는 제외
+const REHOST_GAMES = new Set(['workchat']);
+const CHAT_MAX_LENGTH = 500;
+const CHAT_MSG_ID_MAX_LENGTH = 32;
+
 function generateRoomId() {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
     let id = '';
@@ -299,7 +305,13 @@ export class GameRoom {
         const [client, server] = Object.values(pair);
 
         const playerId = 'P' + (this.nextPlayerId++);
-        const isHost = action === 'create';
+        const isCreator = action === 'create';
+        // 만들어진 적 있는 방(hostId 존재)이 비었을 때만 승계. 로비처럼 만든 적 없는 방은 방장 없음 유지
+        const isRehost = !isCreator
+            && this.hostId !== null
+            && REHOST_GAMES.has(this.game)
+            && !this.players.some(p => !p.isBot);
+        const isHost = isCreator || isRehost;
 
         if (isHost) {
             this.hostId = playerId;
@@ -325,7 +337,7 @@ export class GameRoom {
         server.accept();
 
         this.sendTo(server, {
-            type: isHost ? 'roomCreated' : 'joined',
+            type: isCreator ? 'roomCreated' : 'joined',
             game: this.game,
             roomId: this.roomId,
             playerId,
@@ -333,7 +345,7 @@ export class GameRoom {
             metadata: this.metadata,
         });
 
-        if (!isHost) {
+        if (!isCreator) {
             this.broadcast({
                 type: 'playerJoined',
                 player: this.sanitizePlayer(playerData),
@@ -523,6 +535,17 @@ export class GameRoom {
                 }
                 break;
 
+            case 'hostTransfer':
+                if (player.id === this.hostId && msg.targetId && msg.targetId !== player.id) {
+                    this.transferHost(ws, player, msg.targetId);
+                }
+                break;
+
+            case 'reaction':
+            case 'typing':
+                this.broadcast({ ...msg, playerId: player.id }, ws);
+                break;
+
             case 'leaveRoom':
                 this.handleDisconnect(ws, player);
                 ws.close(1000, 'left');
@@ -562,14 +585,19 @@ export class GameRoom {
                 }
                 break;
 
-            case 'chat':
-                this.broadcast({
+            case 'chat': {
+                const chat = {
                     type: 'chat',
                     playerId: player.id,
                     name: player.name,
-                    message: String(msg.message || '').slice(0, 200),
-                });
+                    message: String(msg.message || '').slice(0, CHAT_MAX_LENGTH),
+                };
+                if (typeof msg.msgId === 'string' && msg.msgId && msg.msgId.length <= CHAT_MSG_ID_MAX_LENGTH) {
+                    chat.msgId = msg.msgId;
+                }
+                this.broadcast(chat);
                 break;
+            }
 
             default:
                 if (player.id !== this.hostId) {
@@ -582,6 +610,18 @@ export class GameRoom {
                 }
                 break;
         }
+    }
+
+    // 방장이 고른 접속자에게 권한 이전 후 전체에 알림. 대상이 없으면 변경 없음
+    transferHost(ws, player, targetId) {
+        const target = this.players.find(p => p.id === targetId && !p.isBot);
+        if (!target) return;
+        player.isHost = false;
+        target.isHost = true;
+        target.ready = true;
+        this.hostId = target.id;
+        this.broadcast({ type: 'hostTransfer', targetId: target.id }, ws);
+        this.broadcastRoomState();
     }
 
     async handleDisconnect(ws, player) {

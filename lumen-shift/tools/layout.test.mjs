@@ -2,6 +2,13 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import vm from 'node:vm';
 
+// The LINES value needs its own size so that two-digit progress fits the card.
+const imageUi = fs.readFileSync(new URL('../css/image-ui.css', import.meta.url), 'utf8');
+for (const page of ['index.html', 'index-en.html']) {
+  assert.match(fs.readFileSync(new URL(`../${page}`, import.meta.url), 'utf8'), /<strong class="effect-lines"><b id="area-lines-value">/);
+}
+assert.deepEqual(Array.from(imageUi.matchAll(/strong\.effect-lines \{ font-size: (\d+)px/g), match => match[1]), ['22', '19']);
+
 // Exercise the real renderer layout without starting WebGL or audio.
 const source = fs.readFileSync(new URL('../js/main.js', import.meta.url), 'utf8');
 const start = source.indexOf('  layout() {');

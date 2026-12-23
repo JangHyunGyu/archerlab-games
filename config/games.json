@@ -87,7 +87,9 @@
       "tests": [
         "node slimevolley/validate.js",
         "node --test slimevolley/input-lifecycle.test.cjs",
-        "node --test slimevolley/multiplayer-latency.test.cjs"
+        "node --test slimevolley/multiplayer-latency.test.cjs",
+        "node --test slimevolley/session-recovery.test.cjs",
+        "node --test slimevolley/relay.test.cjs"
       ]
     },
     {
