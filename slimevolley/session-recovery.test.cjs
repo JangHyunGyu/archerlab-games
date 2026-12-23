@@ -164,3 +164,32 @@ test('slimevolley: room list polling stops on header back, and rooms work from t
   assert.match(lobby, /e\.key !== 'Enter' && e\.key !== ' '/);
   assert.match(lobby, /item\.focus\(\{ preventScroll: true \}\)/);
 });
+
+test('slimevolley: header back from game-over disconnects the multiplayer room before returning home', () => {
+  const listeners = new Map();
+  const calls = [];
+  const makeEl = id => ({
+    id, value: '', style: {}, dataset: {}, classList: { add() {}, remove() {} },
+    addEventListener(type, fn) { listeners.set(`${id}:${type}`, fn); },
+    focus() {},
+  });
+  const context = {
+    window: { addEventListener() {} },
+    document: {
+      body: { dataset: {} },
+      getElementById: id => makeEl(id),
+      querySelectorAll: () => [],
+    },
+    localStorage: { getItem: () => '', setItem() {} },
+  };
+  vm.runInNewContext(`${read('js/lobby.js')}\nglobalThis.Lobby = LobbyManager;`, context);
+  const game = {
+    sound: { playUI: () => {} },
+    backToLobby: opts => calls.push(['backToLobby', opts]),
+  };
+  const lobby = new context.Lobby(game);
+  lobby.currentScreen = 'game-over';
+  lobby.showScreen = name => { lobby.currentScreen = name; calls.push(['showScreen', name]); };
+  listeners.get('header-back:click')({ preventDefault() {} });
+  assert.deepEqual(calls, [['backToLobby', undefined], ['showScreen', 'main-menu']]);
+});

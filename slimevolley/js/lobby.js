@@ -47,6 +47,13 @@ class LobbyManager {
                 return;
             }
 
+            // 결과 화면에서도 멀티플레이어 방 연결을 정리하고 메뉴로 이동
+            if (this.currentScreen === 'game-over') {
+                this.game.backToLobby();
+                this.showScreen('main-menu');
+                return;
+            }
+
             this.stopRoomListRefresh();
             this.showScreen('main-menu');
         });
