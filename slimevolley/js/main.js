@@ -32,20 +32,11 @@ class SlimeVolleyGame {
         this.relayUrl = 'wss://relay.archerlab.dev';
         this._migrating = false;
 
-        // Client-side prediction & reconciliation state
-        this._pendingInputs = [];
-        this._pendingInputPool = [];
-        this._latestSentInputSeq = 0;
-        this._predAccumulator = 0;
-        this._visualOffsets = this._createPositions();
-        this._visualScratch = this._createPositions();
-        this._track = [];
-        this._trackLength = 0;
-        this._history = [];
-        this._localFxAt = {};
-        this._flushStateSoon = false;
-        this._ackScratch = {};
-        this._heldScratch = {};
+        // 멀티플레이 롤백 세션과 화면 보정
+        this.rollback = null;
+        this._hostId = null;
+        this._pendingGameOver = null;
+        this._resetVisuals();
 
         // 가로 회전 안내(#rotate-overlay)가 뜨는 조건. css/style.css와 동일
         this._rotateQuery = window.matchMedia
@@ -86,11 +77,9 @@ class SlimeVolleyGame {
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'Space'].includes(e.code)) {
                 if (this.running) e.preventDefault();
             }
-            this._sendInputNow();
         };
         this._onKeyUp = (e) => {
             this.keys[e.code] = false;
-            this._sendInputNow();
         };
         window.addEventListener('keydown', this._onKeyDown);
         window.addEventListener('keyup', this._onKeyUp);
@@ -110,7 +99,6 @@ class SlimeVolleyGame {
     resetInput() {
         this.keys = {};
         if (this._resetTouchInput) this._resetTouchInput();
-        this._sendInputNow();
     }
 
     setupMobileControls() {
@@ -173,7 +161,6 @@ class SlimeVolleyGame {
             const dx = touch.clientX - moveStartX;
             this.keys['ArrowLeft'] = dx < -DEAD_ZONE;
             this.keys['ArrowRight'] = dx > DEAD_ZONE;
-            this._sendInputNow();
             if (joystickKnob) {
                 const clampedDx = Math.max(-MAX_DRAG, Math.min(MAX_DRAG, dx));
                 joystickKnob.style.transform = `translateX(${clampedDx}px)`;
@@ -187,7 +174,6 @@ class SlimeVolleyGame {
             moveTouchId = null;
             this.keys['ArrowLeft'] = false;
             this.keys['ArrowRight'] = false;
-            this._sendInputNow();
             moveZone.classList.remove('active');
             if (joystickKnob) joystickKnob.style.transform = '';
         };
@@ -203,7 +189,6 @@ class SlimeVolleyGame {
             if (!touch) return;
             jumpTouchId = touch.identifier !== undefined ? touch.identifier : 'default';
             this.keys['ArrowUp'] = true;
-            this._sendInputNow();
             jumpZone.classList.add('active');
         };
         this._onJumpEnd = (e) => {
@@ -212,7 +197,6 @@ class SlimeVolleyGame {
             if (!touch && jumpTouchId !== null) return;
             jumpTouchId = null;
             this.keys['ArrowUp'] = false;
-            this._sendInputNow();
             jumpZone.classList.remove('active');
         };
         jumpZone.addEventListener('touchstart', this._onJumpStart, { passive: false });
@@ -226,13 +210,6 @@ class SlimeVolleyGame {
         this._myInput.right = this.keys['ArrowRight'] || this.keys['KeyD'] || false;
         this._myInput.jump = this.keys['ArrowUp'] || this.keys['KeyW'] || this.keys['Space'] || false;
         return this._myInput;
-    }
-
-    _sendInputNow() {
-        if (this.running && this.mode === 'multiplayer' && !this.network.isHost) {
-            const seq = this.network.sendInput(this.getMyInput());
-            if (seq) this._latestSentInputSeq = seq;
-        }
     }
 
     // === Practice Mode ===
@@ -323,316 +300,189 @@ class SlimeVolleyGame {
         }, 1000);
     }
 
-    // === 비호스트 예측 ===
-    // 호스트 상태에 미처리 입력을 재생하고 틱별 좌표를 _track에 기록
-    // 내 슬라임: 예측(입력이 반영되는 시점)
-    // 상대: 엔티티 보간(이미 받은 스냅샷 사이를 재생, 추측 없음)
-    // 공: 내 쪽으로 올수록 예측, 상대 쪽에서는 상대와 같은 시점
-    _createPositions() {
-        return { ball: { x: 0, y: 0 }, slimes: [] };
+    // === 멀티플레이 롤백 ===
+    _resetVisuals() {
+        this._offsets = { ball: { x: 0, y: 0 }, slimes: [] };
+        this._shown = { ball: { x: 0, y: 0 }, slimes: [] };
+        this._fxTicks = {};
+        this._syncRequestedAt = -Infinity;
     }
 
-    _resetPrediction() {
-        this._clearPendingInputs();
-        this._latestSentInputSeq = 0;
-        this._predAccumulator = 0;
-        this._visualOffsets = this._createPositions();
-        this._localFxAt = {};
-        this._interpPrev = null;
-        this._trackLength = 0;
-        this._history = [];
-        this._leadTicks = 0;
-        this._leadJitter = 0;
-        this._ballLead = 0;
-        this._lastPredictedFrameAt = 0;
-    }
-
-    _recordTrack(restart = false) {
-        if (restart) this._trackLength = 0;
-        let entry = this._track[this._trackLength];
-        if (!entry) entry = this._track[this._trackLength] = this._createPositions();
-        this._trackLength++;
-        entry.ball.x = this.physics.ball.x;
-        entry.ball.y = this.physics.ball.y;
-        this.physics.slimes.forEach((slime, i) => {
-            if (!entry.slimes[i]) entry.slimes[i] = { x: 0, y: 0 };
-            entry.slimes[i].x = slime.x;
-            entry.slimes[i].y = slime.y;
+    _createRollback(startTick = 0) {
+        this._resetVisuals();
+        this.rollback = new RollbackSession({
+            physics: this.physics,
+            slot: this.mySlimeId,
+            authority: this.network.isHost,
+            matchId: `${this._gameSeed}:${this._hostId}`,
+            startTick,
+            onFx: (result, tick, resimulating) => this._playRollbackFx(result, tick, resimulating),
+            onConfirmed: result => this._handleConfirmedResult(result),
         });
     }
 
-    // 틱 사이 보간을 포함한 내 슬라임의 _track 위치
-    _fullLead() {
-        return Math.max(0, this._trackLength - 2 + this._predAccumulator / (1000 / 120));
-    }
-
-    // 상대 표시 시점(최신 스냅샷 기준 틱, 음수는 과거). 스냅샷 간격 2틱에 지터만큼 더 늦춤
-    _remoteLead(full) {
-        if (this.physics.phase !== 'playing') return 0;
-        const delay = 2 + this._leadJitter * 1.5;
-        return Math.max(-12, Math.min(full, full - this._leadTicks - delay));
-    }
-
-    _rememberSnapshot(tick) {
-        const history = this._history;
-        // 틱 번호가 없는 이전 버전 호스트는 최신 스냅샷만 사용
-        if (!Number.isSafeInteger(tick)) {
-            history.length = 0;
-            return;
-        }
-        const entry = history.length >= 12 ? history.shift() : this._createPositions();
-        const latest = this._track[0];
-        entry.tick = tick;
-        entry.ball.x = latest.ball.x;
-        entry.ball.y = latest.ball.y;
-        latest.slimes.forEach((slime, i) => {
-            entry.slimes[i] = Object.assign(entry.slimes[i] || {}, slime);
-        });
-        history.push(entry);
-    }
-
-    // lead 시점의 앞뒤 기록과 비율. 0 이상은 예측 틱, 음수는 지난 스냅샷
-    _findTrackSpan(lead) {
-        const span = { a: this._track[0], b: this._track[0], t: 0 };
-        if (lead >= 0) {
-            const i = Math.min(this._trackLength - 1, Math.floor(lead));
-            span.a = this._track[i];
-            span.b = this._track[Math.min(this._trackLength - 1, i + 1)];
-            span.t = lead - i;
-            return span;
-        }
-        const history = this._history;
-        if (history.length === 0) return span;
-        const tick = history[history.length - 1].tick + lead;
-        let i = history.length - 1;
-        while (i > 0 && history[i].tick > tick) i--;
-        span.a = history[i];
-        span.b = history[Math.min(history.length - 1, i + 1)];
-        const gap = span.b.tick - span.a.tick;
-        span.t = gap > 0 ? Math.max(0, Math.min(1, (tick - span.a.tick) / gap)) : 0;
-        return span;
-    }
-
-    // 공이 내 쪽에 있거나 곧 넘어오면 1, 상대 쪽이면 0
-    _updateBallLead(deltaMS) {
-        const { ball } = this.physics;
-        const toward = this.myTeam === 0 ? -1 : 1;
-        const depth = (ball.x + ball.vx * 25 - CONFIG.NET_X) * toward;
-        const target = Math.max(0, Math.min(1, (depth + 200) / 180));
-        const maxStep = 0.06 * Math.min(2.5, deltaMS / 16.667);
-        this._ballLead += Math.max(-maxStep, Math.min(maxStep, target - this._ballLead));
-    }
-
-    _pushPendingInput(seq, input) {
-        const last = this._pendingInputs[this._pendingInputs.length - 1];
-        const nth = last && last.seq === seq ? last.nth + 1
-            : (this._lastPendingSeq === seq ? this._lastPendingNth + 1 : 0);
-        const entry = this._pendingInputPool.pop()
-            || { seq: 0, nth: 0, time: 0, left: false, right: false, jump: false };
-        entry.seq = seq;
-        entry.nth = nth; // 같은 seq로 계산한 몇 번째 틱인지
-        entry.time = performance.now();
-        entry.left = !!input.left;
-        entry.right = !!input.right;
-        entry.jump = !!input.jump;
-        this._lastPendingSeq = seq;
-        this._lastPendingNth = nth;
-        this._pendingInputs.push(entry);
-    }
-
-    _clearPendingInputs() {
-        while (this._pendingInputs.length > 0) {
-            this._pendingInputPool.push(this._pendingInputs.pop());
-        }
-        this._lastPendingSeq = -1;
-        this._lastPendingNth = 0;
-    }
-
-    // 호스트가 이미 계산에 넣은 입력 제거. held가 없는 이전 버전 호스트는 RTT로 추정
-    _dropConsumedInputs(msg) {
-        const ack = msg.ack ? msg.ack[this.mySlimeId] : undefined;
-        const held = msg.held ? msg.held[this.mySlimeId] : undefined;
-        const hasAck = Number.isSafeInteger(ack);
-        const hasHeld = hasAck && Number.isSafeInteger(held);
-        const rtt = this.network.smoothedRtt || this.network.myPing || 0;
-        const cutoff = rtt > 0 ? performance.now() - rtt : Infinity;
-        while (this._pendingInputs.length > 0) {
-            const head = this._pendingInputs[0];
-            let consumed;
-            if (!hasAck) consumed = head.time <= cutoff;
-            else if (head.seq !== ack) consumed = head.seq < ack;
-            else consumed = hasHeld ? head.nth < held : head.time <= cutoff;
-            if (!consumed) break;
-            this._pendingInputPool.push(this._pendingInputs.shift());
-        }
-    }
-
-    // 현재 화면에 그려지는 좌표(_track 보간 + 보정 잔량)를 out에 기록
-    _writeVisualPositions(out, withOffsets) {
-        const offsets = this._visualOffsets;
-        const full = this._fullLead();
-        const remote = this._remoteLead(full);
-        const write = (target, offset, lead, pick) => {
-            const span = this._findTrackSpan(lead);
-            const a = pick(span.a);
-            const b = pick(span.b);
-            target.x = a.x + (b.x - a.x) * span.t + (withOffsets ? offset.x : 0);
-            target.y = a.y + (b.y - a.y) * span.t + (withOffsets ? offset.y : 0);
+    // 재계산 때 같은 효과가 다시 나지 않도록 직전에 재생한 틱과 비교
+    _playRollbackFx(result, tick, resimulating) {
+        const fresh = (key) => {
+            const last = this._fxTicks[key];
+            if (last !== undefined && Math.abs(tick - last) < (resimulating ? 40 : 12)) return false;
+            this._fxTicks[key] = tick;
+            return true;
         };
-        write(out.ball, offsets.ball, remote + (full - remote) * this._ballLead, entry => entry.ball);
-        this.physics.slimes.forEach((slime, i) => {
+        const hit = result.type === 'hit' && fresh('hit' + result.slime.id);
+        this.handlePhysicsResult({
+            type: hit ? 'hit' : 'bounce',
+            slime: result.slime,
+            jumped: (result.jumped || []).filter(id => fresh('jump' + id)),
+            wallBounce: !!result.wallBounce && fresh('wall'),
+            netBounce: !!result.netBounce && fresh('net'),
+        });
+    }
+
+    _handleConfirmedResult(result) {
+        if (result.type === 'gameOver') {
+            // 손님은 방장의 종료 통보로 끝냄. 통보 전에 방장이 나가면 1.5초 뒤 직접 마무리
+            if (!this.network.isHost) {
+                this._pendingGameOver = result;
+                const session = this.rollback;
+                setTimeout(() => {
+                    if (!this.running || !this._pendingGameOver || this.mode !== 'multiplayer') return;
+                    if (this.rollback !== session && !this.network.isHost) return;
+                    this._pendingGameOver = null;
+                    if (this.network.isHost) this._handleConfirmedResult(result);
+                    else this.handlePhysicsResult({ ...result, jumped: null, wallBounce: false, netBounce: false });
+                }, 1500);
+                return;
+            }
+            this.network.sendGameEvent({
+                event: 'gameOver',
+                winner: result.winner,
+                setsWon: result.setsWon,
+                setScores: result.setScores,
+                mvp: result.mvp,
+            });
+            this.network.endGame();
+        }
+        this.handlePhysicsResult({ ...result, jumped: null, wallBounce: false, netBounce: false });
+    }
+
+    // 화면 좌표 = 직전 틱과 현재 틱 사이 + 보정 잔량
+    _writeShown(withOffsets) {
+        const { rollback, physics, _shown: out, _offsets: offsets } = this;
+        const alpha = rollback.accumulator;
+        const prev = rollback.tick > rollback.oldestState
+            ? physics._statePool[(rollback.tick - 1) % RollbackSession.STATE_RING] : null;
+        const write = (target, from, to, offset) => {
+            target.x = from.x + (to.x - from.x) * alpha + (withOffsets ? offset.x : 0);
+            target.y = from.y + (to.y - from.y) * alpha + (withOffsets ? offset.y : 0);
+        };
+        // 서브로 공이 옮겨진 틱은 두 위치 사이를 그리지 않음
+        const served = prev && prev.phase !== 'playing' && physics.phase === 'playing';
+        write(out.ball, prev && !served ? prev.ball : physics.ball, physics.ball, offsets.ball);
+        physics.slimes.forEach((slime, i) => {
             if (!out.slimes[i]) out.slimes[i] = { x: 0, y: 0 };
             if (!offsets.slimes[i]) offsets.slimes[i] = { x: 0, y: 0 };
-            write(out.slimes[i], offsets.slimes[i], slime.id === this.mySlimeId ? full : remote, entry => entry.slimes[i]);
+            write(out.slimes[i], prev ? prev.slimes[i] : slime, slime, offsets.slimes[i]);
         });
     }
 
-    // 스냅샷 수신: 화면 좌표 기억 -> 호스트 상태로 교체 -> 미처리 입력 재생 -> 차이를 보정 잔량으로 저장
-    _applyHostState(msg) {
-        const seen = this._visualScratch;
-        // 탭 전환 등으로 화면이 멈춰 있었다면 이어 붙일 좌표가 없으므로 바로 교체
-        const hadVisual = this._trackLength > 0 && performance.now() - this._lastPredictedFrameAt < 300;
-        if (hadVisual) this._writeVisualPositions(seen, true);
-
-        const wasPlaying = this.physics.phase === 'playing';
-        this.physics.setState(msg.state);
-        this._recordTrack(true);
-        // 서브로 공이 새 위치에 놓일 때만 즉시 이동
-        const served = !wasPlaying && this.physics.phase === 'playing';
-        if (served) this._history.length = 0;
-        this._rememberSnapshot(msg.tick);
-        if (this.physics.phase === 'playing') {
-            this._dropConsumedInputs(msg);
-            for (const input of this._pendingInputs) {
-                this.physics.predictStep(this.mySlimeId, input);
-                this._recordTrack();
-            }
-            const full = this._fullLead();
-            const deviation = Math.abs(full - this._leadTicks);
-            // 서브 직후에는 선행 틱이 0에서 차오르므로 큰 쪽을 빠르게 반영
-            this._leadTicks += (full - this._leadTicks) * (full > this._leadTicks ? 0.1 : 0.03);
-            this._leadJitter += (Math.min(4, deviation) - this._leadJitter) * 0.05;
-        } else {
-            this._clearPendingInputs();
-            this._predAccumulator = 0;
-        }
-
-        const offsets = this._visualOffsets;
-        if (!hadVisual) {
-            this._visualOffsets = this._createPositions();
-            return;
-        }
-        const before = { ball: { ...seen.ball }, slimes: seen.slimes.map(s => ({ ...s })) };
-        this._writeVisualPositions(seen, false);
-        offsets.ball.x = served ? 0 : before.ball.x - seen.ball.x;
-        offsets.ball.y = served ? 0 : before.ball.y - seen.ball.y;
-        this.physics.slimes.forEach((slime, i) => {
-            offsets.slimes[i].x = before.slimes[i].x - seen.slimes[i].x;
-            offsets.slimes[i].y = before.slimes[i].y - seen.slimes[i].y;
+    // 상태를 고치는 작업 전후의 화면 좌표 차이를 보정 잔량으로 남겨 순간이동 방지
+    _keepVisuals(change) {
+        this._writeShown(true);
+        const ball = { ...this._shown.ball };
+        const slimes = this._shown.slimes.map(s => ({ ...s }));
+        change();
+        this._writeShown(false);
+        this._offsets.ball.x = ball.x - this._shown.ball.x;
+        this._offsets.ball.y = ball.y - this._shown.ball.y;
+        this.physics.slimes.forEach((_slime, i) => {
+            this._offsets.slimes[i].x = slimes[i].x - this._shown.slimes[i].x;
+            this._offsets.slimes[i].y = slimes[i].y - this._shown.slimes[i].y;
         });
     }
 
-    // 보정 잔량을 프레임마다 일부씩 소진. 한 프레임 보정 거리를 제한해 순간이동 방지
-    _decayVisualOffsets(deltaMS) {
+    _decayOffsets(deltaMS) {
         const frames = Math.min(2.5, deltaMS / 16.667);
-        const shrink = (offset, rate, maxStep) => {
+        const shrink = (offset, maxStep) => {
             const size = Math.hypot(offset.x, offset.y);
             if (size < 0.2) {
                 offset.x = 0;
                 offset.y = 0;
                 return;
             }
-            const step = Math.min(size * (1 - Math.pow(rate, frames)), maxStep * frames);
+            const step = Math.min(size * (1 - Math.pow(0.8, frames)), maxStep * frames);
             offset.x *= 1 - step / size;
             offset.y *= 1 - step / size;
         };
-        shrink(this._visualOffsets.ball, 0.85, 6);
-        this.physics.slimes.forEach((slime, i) => {
-            const offset = this._visualOffsets.slimes[i];
-            if (offset) shrink(offset, slime.id === this.mySlimeId ? 0.72 : 0.8, 8);
-        });
+        shrink(this._offsets.ball, 8);
+        this._offsets.slimes.forEach(offset => shrink(offset, 8));
     }
 
-    _getPredictedState() {
-        const state = this.physics.getState();
-        if (this._trackLength === 0) return state;
-        const shown = this._visualScratch;
-        this._writeVisualPositions(shown, true);
-        state.ball.x = shown.ball.x;
-        state.ball.y = Math.min(CONFIG.GROUND_Y - CONFIG.BALL_RADIUS, shown.ball.y);
-        for (let i = 0; i < state.slimes.length; i++) {
-            state.slimes[i].x = shown.slimes[i].x;
-            state.slimes[i].y = Math.min(CONFIG.GROUND_Y, shown.slimes[i].y);
-        }
-        return state;
+    _requestSync(now) {
+        if (now - this._syncRequestedAt < 500) return;
+        this._syncRequestedAt = now;
+        this.network.sendRollbackSync({ type: 'rbSyncRequest', m: this.rollback.matchId, s: this.mySlimeId });
     }
 
-    // 예측 효과음 기록. 잇따른 틱에서 같은 효과가 겹치면 false
-    _markLocalFx(kind) {
+    // 늦은 입력 반영 -> 이번 프레임 틱 계산 -> 확정 득점 통보 -> 입력 전송 -> 화면 표시
+    _runRollbackFrame(deltaMS) {
+        const session = this.rollback;
         const now = performance.now();
-        if (now - (this._localFxAt[kind] || -Infinity) < 200) return false;
-        this._localFxAt[kind] = now;
-        return true;
-    }
-
-    // 방금 직접 재생한 효과의 호스트 이벤트인지 확인. 이벤트는 RTT만큼 늦게 도착
-    _wasPlayedLocally(kind) {
-        const windowMs = Math.max(220, (this.network.smoothedRtt || 0) + 150);
-        return performance.now() - (this._localFxAt[kind] || -Infinity) < windowMs;
-    }
-
-    _playPredictedFx(result) {
-        const ball = this.physics.ball;
-        if (result.jumped && this._markLocalFx('jump')) this.sound.playJump();
-        if (result.hitSlimeId === this.mySlimeId && this._markLocalFx('hit')) {
-            const intensity = Math.hypot(ball.vx, ball.vy) / CONFIG.BALL_MAX_SPEED;
-            this.sound.playHit(intensity);
-            this.renderer.triggerSlimeBounce(this.mySlimeId, -0.18);
-            this.renderer.spawnHitParticles(
-                ball.x, ball.y, CONFIG.TEAM_COLORS[this.myTeam][0], intensity, ball.vx, ball.vy
-            );
-            if (intensity > 0.6) this.renderer.shake(intensity * 6);
+        const isHost = this.network.isHost;
+        const bots = isHost ? this.physics.slimes.filter(s => s.isBot && s.id !== this.mySlimeId) : [];
+        if (isHost) {
+            const humans = this.physics.slimes.filter(s => !s.isBot && s.id !== this.mySlimeId).map(s => s.id);
+            // 사람이 모두 나가 봇만 남으면 입력 지연 해제
+            session.delay = humans.length > 0 ? RollbackSession.INPUT_DELAY : 0;
+            session.enforceDeadline(humans, now);
         }
-        // 상대 쪽 공은 앞당겨 그리지 않으므로 벽·네트 효과도 호스트 이벤트에 맡김
-        if (this._ballLead < 0.5) return;
-        if (result.wallBounce && this._markLocalFx('wallBounce')) {
-            this.sound.playWallBounce();
-            this.renderer.spawnWallBounce(ball.x, ball.y);
-        }
-        if (result.netBounce && this._markLocalFx('netBounce')) {
-            this.sound.playNetBounce();
-            this.renderer.triggerNetRipple(ball.y);
-        }
-    }
+        this._decayOffsets(deltaMS);
+        if (session.dirty < session.tick) this._keepVisuals(() => session.resolve());
 
-    _runPredictedFrame(deltaMS) {
-        const FIXED_DT = 1000 / 120;
-        const myInput = this.getMyInput();
-        const sentSeq = this.network.sendInput(myInput);
-        if (sentSeq) this._latestSentInputSeq = sentSeq;
-
-        if (this.physics.phase === 'playing') {
-            this._predAccumulator += Math.min(FIXED_DT * 8, deltaMS);
-            while (this._predAccumulator >= FIXED_DT) {
-                // 호스트 응답이 끊기면 예측을 멈추고 다음 스냅샷 대기
-                if (this._pendingInputs.length >= CONFIG.MAX_PREDICT_TICKS) {
-                    this._predAccumulator = 0;
-                    break;
+        const ticks = session.planTicks(deltaMS, now);
+        const advance = () => {
+            const bits = RollbackSession.encode(this.getMyInput());
+            for (let i = 0; i < ticks; i++) {
+                session.addLocalInput(bits);
+                for (const slime of bots) {
+                    const bot = this.botMap.get(slime.id);
+                    if (!bot) continue;
+                    session.addBotInput(slime.id, RollbackSession.encode(
+                        bot.getInput(slime, this.physics.ball, this.physics.slimes, this.physics)
+                    ));
                 }
-                const result = this.physics.predictStep(this.mySlimeId, myInput);
-                this._recordTrack();
-                this._pushPendingInput(this._latestSentInputSeq, myInput);
-                this._predAccumulator -= FIXED_DT;
-                this._playPredictedFx(result);
+                session.step();
             }
+            session.resolve();
+        };
+        // 탭 복귀 등으로 한꺼번에 따라잡을 때는 이동을 나눠서 표시
+        if (ticks > 14) this._keepVisuals(advance);
+        else advance();
+
+        session.dispatchConfirmed();
+        // 종료 처리에서 세션이 정리된 경우
+        if (this.rollback !== session) return;
+        session.verify();
+        if (isHost) {
+            this.network.sendRollback(session.buildFramePacket(now));
         } else {
-            this._predAccumulator = 0;
-            this._clearPendingInputs();
+            this.network.sendRollback(session.buildInputPacket());
+            if (session.needsSync) this._requestSync(now);
         }
-        this._updateBallLead(deltaMS);
-        this._decayVisualOffsets(deltaMS);
-        this._lastPredictedFrameAt = performance.now();
-        this.renderer.render(this._getPredictedState());
+        this._renderRollback();
+    }
+
+    _renderRollback(score = this.rollback.getConfirmedScore()) {
+        const state = this.physics.getState();
+        this._writeShown(true);
+        state.ball.x = this._shown.ball.x;
+        state.ball.y = Math.min(CONFIG.GROUND_Y - CONFIG.BALL_RADIUS, this._shown.ball.y);
+        state.slimes.forEach((slime, i) => {
+            slime.x = this._shown.slimes[i].x;
+            slime.y = Math.min(CONFIG.GROUND_Y, this._shown.slimes[i].y);
+        });
+        Object.assign(state, score);
+        this.renderer.render(state);
     }
 
     startGameLoop() {
@@ -641,18 +491,13 @@ class SlimeVolleyGame {
         this.physics.phase = 'serving';
         this.physics.freezeTimer = 60;
         this.physicsAccumulator = 0;
-        this._flushStateSoon = false;
-        this._resetPrediction();
+        this._interpPrev = null;
 
         if (this.gameLoop) {
             this.renderer.app.ticker.remove(this.gameLoop);
         }
 
         const FIXED_DT = 1000 / 120; // 120fps 고정 물리 스텝
-        this._remotePlayerInputs = new Map();
-        this._remoteInputSeqs = new Map();
-        this._remoteInputHeld = new Map();
-
         this.gameLoop = (ticker) => {
             if (!this.running) return;
             if (this._migrating) {
@@ -660,8 +505,8 @@ class SlimeVolleyGame {
                 return;
             }
 
-            if (this.mode === 'multiplayer' && !this.network.isHost) {
-                this._runPredictedFrame(ticker.deltaMS || 16.667);
+            if (this.mode === 'multiplayer') {
+                if (this.rollback) this._runRollbackFrame(ticker.deltaMS || 16.667);
                 return;
             }
 
@@ -671,7 +516,7 @@ class SlimeVolleyGame {
                 return;
             }
 
-            // 호스트 또는 연습모드: 120Hz 물리 실행
+            // 연습모드: 120Hz 물리 실행
             this.physicsAccumulator += ticker.deltaMS;
             if (this.physicsAccumulator > FIXED_DT * 4) {
                 this.physicsAccumulator = FIXED_DT * 4;
@@ -724,25 +569,10 @@ class SlimeVolleyGame {
         }
     }
 
-    _getDelayedHostInput() {
-        return this.getMyInput();
-    }
-
     update() {
         const mySlime = this.physics.slimes.find(s => s.id === this.mySlimeId);
         if (mySlime && !mySlime.isBot) {
-            mySlime.input = this._getDelayedHostInput();
-        }
-
-        if (this.mode === 'multiplayer' && this._remotePlayerInputs) {
-            for (const slime of this.physics.slimes) {
-                if (slime.id !== this.mySlimeId && !slime.isBot) {
-                    const ri = this._remotePlayerInputs.get(slime.id);
-                    if (ri) {
-                        slime.input = ri;
-                    }
-                }
-            }
+            mySlime.input = this.getMyInput();
         }
 
         for (const slime of this.physics.slimes) {
@@ -756,88 +586,7 @@ class SlimeVolleyGame {
             }
         }
 
-        const wasPlaying = this.physics.phase === 'playing';
-        const result = this.physics.update();
-        this.handlePhysicsResult(result);
-
-        // 호스트: 게임 상태를 클라이언트에 전송 (60fps + 입력 변화/임팩트 즉시 플러시)
-        if (this.mode === 'multiplayer' && this.network.isHost) {
-            if (wasPlaying && this._remoteInputHeld) {
-                for (const [slotIdx, ticks] of this._remoteInputHeld) {
-                    this._remoteInputHeld.set(slotIdx, ticks + 1);
-                }
-            }
-            if (!this._netSendCounter) this._netSendCounter = 0;
-            this._netSendCounter++;
-            this._hostTick = (this._hostTick || 0) + 1;
-            if (this._flushStateSoon || (result && result.type && result.type !== 'jump')) {
-                this._netSendCounter = 2;
-                this._flushStateSoon = false;
-            }
-            if (this._netSendCounter >= 2) {
-                this._netSendCounter = 0;
-                let ackMap = null;
-                let heldMap = null;
-                if (this._remoteInputSeqs && this._remoteInputSeqs.size > 0) {
-                    ackMap = this._ackScratch;
-                    heldMap = this._heldScratch;
-                    for (const key in ackMap) delete ackMap[key];
-                    for (const key in heldMap) delete heldMap[key];
-                    for (const [slotIdx, seqVal] of this._remoteInputSeqs) {
-                        ackMap[slotIdx] = seqVal;
-                        heldMap[slotIdx] = this._remoteInputHeld.get(slotIdx) || 0;
-                    }
-                }
-                this.network.sendGameState(this.physics.getState(), ackMap, heldMap, this._hostTick);
-            }
-
-            if (result) {
-                if (result.jumped && result.jumped.length > 0) {
-                    this.network.sendGameEvent({ event: 'jump', slimeIds: result.jumped });
-                }
-                if (result.wallBounce) {
-                    this.network.sendGameEvent({ event: 'wallBounce' });
-                }
-                if (result.netBounce) {
-                    this.network.sendGameEvent({ event: 'netBounce' });
-                }
-                if (result.type === 'hit') {
-                    const intensity = Math.sqrt(
-                        this.physics.ball.vx ** 2 + this.physics.ball.vy ** 2
-                    ) / CONFIG.BALL_MAX_SPEED;
-                    this.network.sendGameEvent({
-                        event: 'hit',
-                        intensity,
-                        x: this.physics.ball.x,
-                        y: this.physics.ball.y,
-                        color: CONFIG.TEAM_COLORS[result.slime.team][0],
-                        slimeId: result.slime.id,
-                    });
-                } else if (result.type === 'score') {
-                    this.network.sendGameEvent({
-                        event: 'scored',
-                        team: result.team,
-                        scores: result.scores,
-                    });
-                } else if (result.type === 'setWon') {
-                    this.network.sendGameEvent({
-                        event: 'setWon',
-                        setWinner: result.setWinner,
-                        setNumber: result.setNumber,
-                        setsWon: result.setsWon,
-                    });
-                } else if (result.type === 'gameOver') {
-                    this.network.sendGameEvent({
-                        event: 'gameOver',
-                        winner: result.winner,
-                        setsWon: result.setsWon,
-                        setScores: result.setScores,
-                        mvp: result.mvp,
-                    });
-                    this.network.endGame();
-                }
-            }
-        }
+        this.handlePhysicsResult(this.physics.update());
     }
 
     handlePhysicsResult(result) {
@@ -934,6 +683,7 @@ class SlimeVolleyGame {
     backToLobby(opts) {
         this.resetInput();
         this.running = false;
+        this.rollback = null;
         this._migrating = false;
         this._hideMigrationOverlay();
         if (this.gameLoop && this.renderer && this.renderer.app) {
@@ -1023,17 +773,13 @@ class SlimeVolleyGame {
             }
         }
 
-        this.physicsAccumulator = 0;
-        this._netSendCounter = 0;
-        this._resetPrediction();
-        this._remotePlayerInputs = new Map();
-        this._remoteInputSeqs = new Map();
-        this._remoteInputHeld = new Map();
-
-        for (const slime of this.physics.slimes) {
-            if (slime.isBot) {
-                slime.input = { left: false, right: false, jump: false };
-            }
+        // 확정된 마지막 상태에서 새 세션 시작. 다른 손님은 연결 후 이 상태를 받아 이어감
+        if (this.rollback) {
+            const session = this.rollback;
+            session.resolve();
+            const { t, state } = session.exportSync(true);
+            this.physics.loadFullState(state);
+            this._createRollback(t);
         }
 
         this._showMigrationOverlay(svt('migration.switching', '새 호스트로 전환 중...'), svt('migration.switchingBody', '게임이 곧 재개됩니다'));
@@ -1106,6 +852,7 @@ class SlimeVolleyGame {
                     }
                 }
 
+                if (msg.newHostId) this._hostId = msg.newHostId;
                 if (msg.newHostId === this.network.playerId && !this.network.isHost) {
                     await this.becomeHost();
                 } else if (msg.newHostId && !this.network.isHost && msg.newHostId !== this.network.playerId) {
@@ -1117,7 +864,10 @@ class SlimeVolleyGame {
                         this._showMigrationOverlay(svt('migration.title', '호스트 이전 중...'), svt('migration.reconnecting', '새 호스트에 연결하고 있습니다'));
                         try {
                             await this.network.migrateP2P(msg.newHostId);
-                            this._resetPrediction();
+                            if (this.rollback) {
+                                this._createRollback(this.rollback.tick);
+                                this.rollback.needsSync = true;
+                            }
                             this._migrating = false;
                             this._hideMigrationOverlay();
                             if (this.renderer) {
@@ -1226,6 +976,11 @@ class SlimeVolleyGame {
                 }
             }
             this._gameSeed = gameSeed;
+            this._pendingGameOver = null;
+            const currentHost = (msg.players || []).find(p => p.isHost);
+            this._hostId = currentHost ? currentHost.id : null;
+            // 방장이 먼저 시작해도 입력을 놓치지 않도록 화면 준비 전에 세션 생성
+            this._createRollback();
 
             if (!this.renderer.initialized) {
                 await this.renderer.init();
@@ -1238,9 +993,6 @@ class SlimeVolleyGame {
             this.lobby.showScreen('game-screen');
 
             this.network.mySlotIndex = msg.mySlotIndex;
-            this._remotePlayerInputs = new Map();
-            this._remoteInputSeqs = new Map();
-            this._remoteInputHeld = new Map();
 
             const humanPeers = msg.players.filter(p => p.id !== this.network.playerId && !p.isBot);
             if (humanPeers.length === 0) {
@@ -1300,96 +1052,55 @@ class SlimeVolleyGame {
             }
         });
 
-        this.network.on('gameState', (msg) => {
-            if (!this.network.isHost && msg.state) this._applyHostState(msg);
+        const sessionFor = msg => (this.rollback && msg.m === this.rollback.matchId ? this.rollback : null);
+
+        // 손님 -> 방장: 내 입력과 수신 확인
+        this.network.on('rbInput', (msg) => {
+            const session = sessionFor(msg);
+            if (session && this.network.isHost) session.receiveInputPacket(msg, performance.now());
         });
 
-        this.network.on('input', (msg) => {
-            if (this.network.isHost && msg.input && msg.slotIndex !== undefined) {
-                if (this._remotePlayerInputs) {
-                    if (!this._remoteInputSeqs) this._remoteInputSeqs = new Map();
-                    if (!this._remoteInputHeld) this._remoteInputHeld = new Map();
-                    const hasSequence = Number.isSafeInteger(msg.seq);
-                    const lastSequence = this._remoteInputSeqs.get(msg.slotIndex);
-                    if (!hasSequence || lastSequence === undefined || msg.seq > lastSequence) {
-                        const prev = this._remotePlayerInputs.get(msg.slotIndex);
-                        if (!prev || prev.left !== msg.input.left || prev.right !== msg.input.right || prev.jump !== msg.input.jump) {
-                            this._flushStateSoon = true;
-                        }
-                        this._remotePlayerInputs.set(msg.slotIndex, msg.input);
-                        if (hasSequence) this._remoteInputSeqs.set(msg.slotIndex, msg.seq);
-                        this._remoteInputHeld.set(msg.slotIndex, 0);
-                    }
-                }
+        // 방장 -> 손님: 전원의 확정 입력과 방장 시각
+        this.network.on('rbFrame', (msg) => {
+            const session = sessionFor(msg);
+            if (session && !this.network.isHost) {
+                session.receiveFramePacket(msg, this.network.smoothedRtt || 0, performance.now());
             }
         });
 
+        this.network.on('rbSyncRequest', (msg) => {
+            const session = sessionFor(msg);
+            if (!session || !this.network.isHost || !this.running) return;
+            session.resolve();
+            this.network.sendRollbackSync({ type: 'rbSync', m: msg.m, to: msg.s, ...session.exportSync() });
+        });
+
+        this.network.on('rbSync', (msg) => {
+            const session = sessionFor(msg);
+            if (!session || this.network.isHost || !this.running || msg.to !== this.mySlimeId || !session.needsSync) return;
+            this._keepVisuals(() => session.importSync(msg));
+        });
+
+        // 득점과 효과는 각자 계산. 경기 종료만 방장이 통보
         this.network.on('gameEvent', (msg) => {
-            if (!this.network.isHost) {
-                const ballPosX = this.renderer.ballSprite ? this.renderer.ballSprite.x : CONFIG.COURT_WIDTH / 2;
-                const ballPosY = this.renderer.ballSprite ? this.renderer.ballSprite.y : CONFIG.COURT_HEIGHT / 2;
-                if (msg.event === 'jump') {
-                    const ids = Array.isArray(msg.slimeIds) ? msg.slimeIds : [];
-                    const onlySelfRecent = ids.length === 1 && ids[0] === this.mySlimeId &&
-                        this._wasPlayedLocally('jump');
-                    if (!onlySelfRecent && this.sound && typeof this.sound.playJump === 'function') {
-                        this.sound.playJump();
-                    }
-                } else if (msg.event === 'wallBounce') {
-                    if (this._wasPlayedLocally('wallBounce')) return;
-                    this.sound.playWallBounce();
-                    this.renderer.spawnWallBounce(ballPosX < CONFIG.COURT_WIDTH / 2 ? 0 : CONFIG.COURT_WIDTH, ballPosY);
-                } else if (msg.event === 'netBounce') {
-                    if (this._wasPlayedLocally('netBounce')) return;
-                    this.sound.playNetBounce();
-                    this.renderer.triggerNetRipple(ballPosY);
-                } else if (msg.event === 'hit') {
-                    const isLocalRecentHit = msg.slimeId === this.mySlimeId && this._wasPlayedLocally('hit');
-                    if (!isLocalRecentHit) {
-                        this.sound.playHit(msg.intensity || 0.5);
-                        if (msg.slimeId !== undefined) {
-                            this.renderer.triggerSlimeBounce(msg.slimeId, -0.18);
-                        }
-                        this.renderer.spawnHitParticles(msg.x, msg.y, msg.color, msg.intensity || 0.5);
-                        if (msg.intensity > 0.6) this.renderer.shake(msg.intensity * 6);
-                    }
-                } else if (msg.event === 'scored') {
-                    this.sound.playFloorBounce();
-                    this.sound.playScore(msg.team);
-                    const impactX = msg.team === 0 ? CONFIG.COURT_WIDTH * 3 / 4 : CONFIG.COURT_WIDTH / 4;
-                    this.renderer.spawnFloorBounce(impactX);
-                    this.renderer.spawnScoreParticles(msg.team, impactX);
-                    this.renderer.shake(8);
-                    this.renderer.showMessage(`${msg.scores[0]} - ${msg.scores[1]}`, CONFIG.POINT_FREEZE);
-                } else if (msg.event === 'setWon') {
-                    this.sound.playFloorBounce();
-                    this.sound.playScore(msg.setWinner);
-                    this.renderer.spawnCelebrationBurst(msg.setWinner);
-                    this.renderer.shake(10);
-                    this.renderer.showMessage(
-                        svtf('game.setScoreBanner', `Set ${msg.setNumber}! (${msg.setsWon[0]}-${msg.setsWon[1]})`, {
-                            n: msg.setNumber,
-                            a: msg.setsWon[0],
-                            b: msg.setsWon[1],
-                        }),
-                        1800
-                    );
-                } else if (msg.event === 'gameOver') {
-                    this.sound.playFloorBounce();
-                    this.running = false;
-                    const won = msg.winner === this.myTeam;
-                    this.sound.playGameOver(won);
-                    this.renderer.spawnCelebrationBurst(msg.winner);
-                    this.renderer.shake(12);
-                    // 호스트와 같이 타이머를 보관한다. 1.5초 안에 나가거나 다음 경기가
-                    // 시작되면 backToLobby / startCountdown 이 이 연출을 취소한다.
-                    if (this.gameOverTimer) clearTimeout(this.gameOverTimer);
-                    this.gameOverTimer = setTimeout(() => {
-                        this.gameOverTimer = null;
-                        this.lobby.showGameOver(msg.winner, msg.setsWon, this.myTeam, msg.setScores, msg.mvp);
-                    }, 1500);
-                }
+            if (this.network.isHost || msg.event !== 'gameOver' || !this.running) return;
+            this._pendingGameOver = null;
+            // 통보가 마지막 득점 표시보다 먼저 오므로 점수판을 최종 점수로 맞춤
+            if (this.rollback && Array.isArray(msg.setScores) && msg.setScores.length > 0) {
+                this._renderRollback({
+                    scores: [...msg.setScores[msg.setScores.length - 1]],
+                    setsWon: [...msg.setsWon],
+                    currentSet: msg.setScores.length,
+                });
             }
+            this.handlePhysicsResult({
+                type: 'gameOver',
+                winner: msg.winner,
+                setsWon: msg.setsWon,
+                setScores: msg.setScores,
+                mvp: msg.mvp,
+                floorBounce: true,
+            });
         });
 
         this.network.on('error', () => {

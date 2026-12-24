@@ -16,13 +16,7 @@ class NetworkClient {
         this.myPing = 0;
         this.smoothedRtt = 0;
         this.playerPings = {};
-        this.lastSentInput = null;
         this.mySlotIndex = 0;
-        this._stateSeq = 0;
-        this._lastReceivedStateSeq = -1;
-        this._inputSeq = 0;
-        this._lastInputSentAt = 0;
-        this._inputBurstRemaining = 0;
         this._eventId = 0;
         this._seenEventIds = new Set();
         this._seenEventOrder = [];
@@ -151,71 +145,6 @@ class NetworkClient {
 
     // === 게임 데이터: PeerJS P2P 전용 (WS 안 씀) ===
 
-    static _round2(n) {
-        return Math.round(n * 100) / 100;
-    }
-
-    _quantizeState(state) {
-        if (!this._wireState) {
-            this._wireState = {
-                ball: { x: 0, y: 0, vx: 0, vy: 0, lastHitBy: -1, lastHitSlimeId: -1 },
-                slimes: [],
-                scores: [0, 0],
-                phase: '',
-                servingTeam: 0,
-                setsWon: [0, 0],
-                currentSet: 0,
-            };
-        }
-        const ws = this._wireState;
-        const round2 = NetworkClient._round2;
-        ws.ball.x = round2(state.ball.x);
-        ws.ball.y = round2(state.ball.y);
-        ws.ball.vx = round2(state.ball.vx);
-        ws.ball.vy = round2(state.ball.vy);
-        ws.ball.lastHitBy = state.ball.lastHitBy;
-        ws.ball.lastHitSlimeId = state.ball.lastHitSlimeId;
-
-        while (ws.slimes.length < state.slimes.length) {
-            ws.slimes.push({ id: 0, team: 0, x: 0, y: 0, vx: 0, vy: 0, onGround: true, colorIdx: 0 });
-        }
-        ws.slimes.length = state.slimes.length;
-        for (let i = 0; i < state.slimes.length; i++) {
-            const s = state.slimes[i];
-            const c = ws.slimes[i];
-            c.id = s.id;
-            c.team = s.team;
-            c.x = round2(s.x);
-            c.y = round2(s.y);
-            c.vx = round2(s.vx);
-            c.vy = round2(s.vy);
-            c.onGround = !!s.onGround;
-            c.colorIdx = s.colorIdx;
-        }
-
-        ws.scores[0] = state.scores[0];
-        ws.scores[1] = state.scores[1];
-        ws.phase = state.phase;
-        ws.servingTeam = state.servingTeam;
-        ws.setsWon[0] = state.setsWon ? state.setsWon[0] : 0;
-        ws.setsWon[1] = state.setsWon ? state.setsWon[1] : 0;
-        ws.currentSet = state.currentSet || 0;
-        return ws;
-    }
-
-    // heldTicks: 호스트가 ack 입력을 이미 적용한 물리 틱 수. 비호스트의 정확한 재계산 기준
-    // tick: 호스트 물리 틱 번호. 비호스트가 스냅샷 사이를 보간하는 시간축
-    sendGameState(state, ackInputs = null, heldTicks = null, tick = undefined) {
-        this.peerjs.broadcastRealtime({
-            type: 'gameState',
-            state: this._quantizeState(state),
-            seq: ++this._stateSeq,
-            ack: ackInputs || undefined,
-            held: heldTicks || undefined,
-            tick,
-        });
-    }
-
     sendGameEvent(eventData) {
         this.peerjs.broadcast({
             type: 'gameEvent',
@@ -224,38 +153,14 @@ class NetworkClient {
         });
     }
 
-    sendInput(input) {
-        const last = this.lastSentInput;
-        const changed = !last || last.left !== input.left || last.right !== input.right || last.jump !== input.jump;
-        const now = performance.now();
+    // 매 프레임 보내는 롤백 입력. 유실분은 다음 패킷에 다시 포함
+    sendRollback(packet) {
+        this.peerjs.broadcastRealtime(packet);
+    }
 
-        if (changed) {
-            if (!this.lastSentInput) this.lastSentInput = { left: false, right: false, jump: false };
-            this.lastSentInput.left = !!input.left;
-            this.lastSentInput.right = !!input.right;
-            this.lastSentInput.jump = !!input.jump;
-            // Repeat an input edge on the next three render frames so unordered low-latency
-            // delivery recovers within a frame or two even when packets are lost back to back.
-            this._inputBurstRemaining = 3;
-        }
-
-        const heartbeatDue = now - this._lastInputSentAt >= 33;
-        if (!changed && !heartbeatDue && this._inputBurstRemaining <= 0) {
-            return null;
-        }
-
-        if (!changed && this._inputBurstRemaining > 0) {
-            this._inputBurstRemaining--;
-        }
-        this._lastInputSentAt = now;
-        const seq = ++this._inputSeq;
-        this.peerjs.broadcastRealtime({
-            type: 'input',
-            input: { left: !!input.left, right: !!input.right, jump: !!input.jump },
-            slotIndex: this.mySlotIndex,
-            seq,
-        }, changed);
-        return seq;
+    // 상태 복구 요청과 응답. 유실되면 안 되므로 신뢰 채널 사용
+    sendRollbackSync(packet) {
+        this.peerjs.broadcast(packet);
     }
 
     // === PeerJS P2P 연결 ===
@@ -381,14 +286,6 @@ class NetworkClient {
                 this.emit('gameStart', msg);
                 break;
 
-            case 'gameState':
-                if (Number.isSafeInteger(msg.seq)) {
-                    if (msg.seq <= this._lastReceivedStateSeq) return;
-                    this._lastReceivedStateSeq = msg.seq;
-                }
-                this.emit('gameState', msg);
-                break;
-
             case 'gameEvent':
                 if (Number.isSafeInteger(msg.eventId)) {
                     if (this._seenEventIds.has(msg.eventId)) return;
@@ -487,15 +384,9 @@ class NetworkClient {
     }
 
     resetRealtimeState() {
-        this._stateSeq = 0;
-        this._lastReceivedStateSeq = -1;
-        this._inputSeq = 0;
-        this._lastInputSentAt = 0;
-        this._inputBurstRemaining = 0;
         this._eventId = 0;
         this._seenEventIds.clear();
         this._seenEventOrder.length = 0;
-        this.lastSentInput = null;
     }
 
     clearAllHandlers() {

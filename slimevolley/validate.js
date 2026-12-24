@@ -80,7 +80,7 @@ const htmlIds = new Set([...html.matchAll(/id="([^"]+)"/g)].map(m => m[1]));
 
 const jsFiles = [
     'js/main.js', 'js/renderer.js', 'js/sound.js', 'js/network.js',
-    'js/physics.js', 'js/lobby.js', 'js/webrtc.js', 'js/bot.js', 'js/config.js',
+    'js/physics.js', 'js/rollback.js', 'js/lobby.js', 'js/webrtc.js', 'js/bot.js', 'js/config.js',
 ];
 
 const allJsContent = {};
@@ -211,7 +211,7 @@ for (const [file, content] of Object.entries(allJsContent)) {
     }
     for (const m of content.matchAll(/new\s+(\w+)\s*\(/g)) {
         // 내장 클래스 제외
-        const builtins = new Set(['Map', 'Set', 'Array', 'Object', 'Promise', 'Error', 'Date',
+        const builtins = new Set(['Int8Array', 'Map', 'Set', 'Array', 'Object', 'Promise', 'Error', 'Date',
             'WebSocket', 'Audio', 'Peer', 'DataView', 'Uint8Array', 'Int32Array', 'Function']);
         if (!builtins.has(m[1]) && !m[1].startsWith('PIXI') && !m[1].startsWith('Tone')) {
             classInstantiations.add(m[1]);
@@ -377,11 +377,6 @@ if (mainContent.includes("window.addEventListener('keydown'")) {
     }
 }
 
-// 10d. 예측 입력 풀링 여부
-if (!mainContent.includes('_pendingInputPool')) {
-    warnings.push(`[MEMORY] main.js: pending inputs should reuse pooled entries`);
-}
-
 // ═══════════════════════════════════════════
 // 11. PIXI 리소스 정리 완전성
 // ═══════════════════════════════════════════
@@ -438,23 +433,15 @@ if (webrtcContent.includes('class PeerJSManager')) {
     }
 }
 
-if (!networkContent.includes('_lastReceivedStateSeq') || !networkContent.includes('_inputSeq')) {
-    errors.push(`[P2P_LATENCY] Unordered state/input traffic requires monotonic sequence guards`);
-}
 if (!networkContent.includes('this.handleMessage(data)')) {
-    errors.push(`[P2P_LATENCY] P2P packets must pass through sequence-aware message handling`);
+    errors.push(`[P2P_LATENCY] P2P packets must pass through shared message handling`);
 }
-if (!networkContent.includes('_inputBurstRemaining') || !networkContent.includes('>= 33')) {
-    errors.push(`[P2P_LATENCY] Input changes need redundant delivery and a short heartbeat`);
+const rollbackContent = allJsContent['js/rollback.js'] || '';
+if (!rollbackContent.includes('loadStatePooled') || !rollbackContent.includes('INPUT_DELAY')) {
+    errors.push(`[ROLLBACK] Late inputs must rewind and resimulate behind a fixed input delay`);
 }
-if (!mainContent.includes('this._netSendCounter >= 2')) {
-    errors.push(`[P2P_LATENCY] Host snapshots must be sent at 60fps from the 120fps simulation`);
-}
-if (!mainContent.includes('predictStep') || !mainContent.includes('_heldScratch') || !mainContent.includes('CONFIG.MAX_PREDICT_TICKS')) {
-    errors.push(`[P2P_LATENCY] Client must replay unconsumed inputs on host snapshots within a bounded window`);
-}
-if (!mainContent.includes('_sendInputNow()') || !mainContent.includes('_remoteInputSeqs')) {
-    errors.push(`[P2P_LATENCY] Input edges must send immediately and reject stale packets`);
+if (/Math\.random|Date\.now|performance\./.test(rollbackContent + (allJsContent['js/physics.js'] || ''))) {
+    errors.push(`[ROLLBACK] Physics and rollback must stay deterministic (no clock or random)`);
 }
 
 // NetworkClient disconnect에서 peerjs.destroy 호출 확인
@@ -1181,10 +1168,10 @@ if (CONFIG.COURT_WIDTH) {
         }
     }
 
-    // Check P2P-specific types: gameState, gameEvent, input
-    const p2pRequired = ['gameState', 'gameEvent', 'input'];
-    for (const t of p2pRequired) {
-        if (!allSentTypes.has(t)) {
+    // P2P 필수 메시지: 입력 교환, 상태 복구, 종료 통보
+    if (!allSentTypes.has('gameEvent')) errors.push(`[NET_ROUNDTRIP] Required P2P type "gameEvent" is never sent`);
+    for (const t of ['rbInput', 'rbFrame', 'rbSyncRequest', 'rbSync']) {
+        if (!(rollbackContent + mainContent).includes(`type: '${t}'`)) {
             errors.push(`[NET_ROUNDTRIP] Required P2P type "${t}" is never sent`);
         }
         if (!allHandledTypes.has(t)) {

@@ -209,63 +209,6 @@ class PhysicsEngine {
         }
     }
 
-    // 비호스트 예측용 1틱: 내 입력 적용 -> 상대는 현재 속도 유지 -> 공 이동·충돌
-    // 득점과 MVP 기록은 호스트 전용. 바닥에 닿은 공은 판정이 올 때까지 정지
-    predictStep(mySlimeId, input) {
-        this._jumpedThisFrame = [];
-        for (const slime of this.slimes) {
-            if (slime.id === mySlimeId) {
-                slime.input.left = !!input.left;
-                slime.input.right = !!input.right;
-                slime.input.jump = !!input.jump;
-                this.updateSlime(slime);
-                continue;
-            }
-            slime.x += slime.vx;
-            if (!slime.onGround) {
-                slime.vy += CONFIG.GRAVITY;
-                slime.y += slime.vy;
-                if (slime.y >= CONFIG.GROUND_Y) {
-                    slime.y = CONFIG.GROUND_Y;
-                    slime.vy = 0;
-                    slime.onGround = true;
-                }
-            }
-            this.clampSlimeX(slime);
-        }
-
-        const ball = this.ball;
-        const floorY = CONFIG.GROUND_Y - CONFIG.BALL_RADIUS;
-        const resting = ball.y >= floorY && ball.vx === 0 && ball.vy === 0;
-        if (!resting) this.updateBall();
-        this.resolveSlimeCollisions();
-
-        const result = {
-            jumped: this._jumpedThisFrame.length > 0,
-            hitSlimeId: -1,
-            netBounce: false,
-            wallBounce: false,
-        };
-        if (resting) return result;
-
-        let best = null;
-        for (const slime of this.slimes) {
-            const collision = this.getBallSlimeCollision(slime);
-            if (collision && (!best || collision.penetration > best.penetration)) best = collision;
-        }
-        if (best && this.checkBallSlimeCollision(best.slime, false)) result.hitSlimeId = best.slime.id;
-        result.netBounce = this.checkBallNetCollision();
-        result.wallBounce = this.checkBallWallCollision();
-        this.clampBallSpeed();
-
-        if (ball.y >= floorY) {
-            ball.y = floorY;
-            ball.vx = 0;
-            ball.vy = 0;
-        }
-        return result;
-    }
-
     resolveSlimeCollisions() {
         // 같은 팀 슬라임끼리는 최소 간격을 유지한다.
         const minSpacing = CONFIG.SLIME_RADIUS * 2;
@@ -366,7 +309,7 @@ class PhysicsEngine {
         return null;
     }
 
-    checkBallSlimeCollision(slime, trackStats = true) {
+    checkBallSlimeCollision(slime) {
         const collision = this.getBallSlimeCollision(slime);
 
         if (collision) {
@@ -397,13 +340,13 @@ class PhysicsEngine {
             }
             this.clampBallSpeed();
 
-            if (trackStats && this.ball.lastHitBy !== -1 && this.ball.lastHitBy !== slime.team) {
+            if (this.ball.lastHitBy !== -1 && this.ball.lastHitBy !== slime.team) {
                 slime.receiveCount++;
             }
 
             this.ball.lastHitBy = slime.team;
             this.ball.lastHitSlimeId = slime.id;
-            if (trackStats) slime.hitCount++;
+            slime.hitCount++;
             return true;
         }
         return false;
@@ -681,6 +624,8 @@ class PhysicsEngine {
         this.freezeTimer = st.freezeTimer;
         this.setsWon[0] = st.setsWon0; this.setsWon[1] = st.setsWon1;
         this.currentSet = st.currentSet;
+        // 되돌린 시점 이후에 끝난 세트 기록 제거
+        if (this.setScores.length > st.setScoresSnapshot) this.setScores.length = st.setScoresSnapshot;
     }
 
     saveFullState() {

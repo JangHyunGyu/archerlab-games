@@ -20,6 +20,7 @@ function fixture() {
     setInterval: fn => { timers.push(fn); return timers.length; }, clearInterval() {},
     setTimeout: fn => { context.pendingTimeout = fn; return 1; }, clearTimeout() {},
     CONFIG: { COURT_WIDTH: 800 }, BotAI: class {},
+    RollbackSession: class { resolve() {} exportSync() { return { t: 0, state: {} }; } },
     PeerJSManager: { makeHostPeerId: (room, id) => `${room}-${id}` },
   };
   const source = read('js/main.js');
@@ -36,8 +37,8 @@ globalThis.Game = SlimeVolleyGame; globalThis.svt = (_key, text) => text; global
   };
   const slimes = [{ id: 0, nickname: 'Host', isBot: false }, { id: 1, nickname: 'Me', isBot: false }];
   Object.assign(game, {
-    network, mode: null, running: false, keys: {}, _pendingInputs: [], _pendingInputPool: [], botMap: new Map(),
-    physics: { slimes, servingTeam: 0, ball: {}, reset() {}, configure() {}, initSlimes() {}, getState: () => ({}) },
+    network, mode: null, running: false, keys: {}, botMap: new Map(),
+    physics: { slimes, servingTeam: 0, ball: {}, reset() {}, configure() {}, initSlimes() {}, getState: () => ({}), loadFullState() {} },
     renderer: { initialized: true, clearSlimes() {}, clearBall() {}, clearMessages() {}, setNetworkPing() {}, showMessage() {}, showNotice() {}, render: log('render'), app: { ticker: { add() {}, remove() {} } } },
     sound: { stopAll() {}, playCountdown() {} },
     lobby: {
@@ -132,9 +133,11 @@ test('slimevolley: practice waits behind the rotate overlay, multiplayer does no
   frame({ deltaMS: 16 });
   assert.equal(updates, 0);
   f.game.mode = 'multiplayer';
-  f.network.isHost = true;
+  let rollbackFrames = 0;
+  f.game.rollback = {};
+  f.game._runRollbackFrame = () => { rollbackFrames++; };
   frame({ deltaMS: 16 });
-  assert.ok(updates > 0);
+  assert.equal(rollbackFrames, 1);
   const css = read('css/style.css').replace(/\s+/g, ' ');
   const query = read('js/main.js').match(/matchMedia\('([^']+)'\)/)[1];
   assert.ok(css.includes(`@media ${query} { body[data-screen="game-screen"] #rotate-overlay`));

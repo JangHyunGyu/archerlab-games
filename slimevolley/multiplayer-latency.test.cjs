@@ -64,6 +64,7 @@ function createRuntime() {
         'js/bot.js',
         'js/webrtc.js',
         'js/network.js',
+        'js/rollback.js',
         'js/main.js',
     ];
     for (const rel of files) {
@@ -71,7 +72,7 @@ function createRuntime() {
         vm.runInContext(src, context, { filename: rel });
     }
     vm.runInContext(
-        'Object.assign(globalThis, { CONFIG, PhysicsEngine, BotAI, PeerJSManager, NetworkClient, SlimeVolleyGame });',
+        'Object.assign(globalThis, { CONFIG, PhysicsEngine, BotAI, PeerJSManager, NetworkClient, RollbackSession, SlimeVolleyGame });',
         context
     );
 
@@ -123,23 +124,6 @@ test('slimevolley physics: exposes net/wall/floor bounce flags and steps ball in
     assert.equal(netRes.type, 'bounce');
     assert.equal(netRes.netBounce, true);
     assert.ok(physics.ball.vx < 0);
-
-    // 예측 틱은 점수·MVP 기록을 건드리지 않고 바닥에 닿은 공을 멈춤
-    const initialScores = [...physics.scores];
-    Object.assign(physics.ball, { x: 200, y: CONFIG.GROUND_Y - CONFIG.BALL_RADIUS - 3, vx: 3, vy: 5 });
-    physics.slimes[0].x = 60;
-    const idle = { left: false, right: false, jump: false };
-    for (let i = 0; i < 4; i++) physics.predictStep(1, idle);
-    assert.equal(physics.ball.y, CONFIG.GROUND_Y - CONFIG.BALL_RADIUS);
-    assert.equal(physics.ball.vy, 0);
-    assert.equal(physics.phase, 'playing');
-    assert.deepEqual(Array.from(physics.scores), initialScores);
-
-    Object.assign(physics.ball, { x: physics.slimes[1].x, y: 370, vx: 0, vy: 4 });
-    let hitId = -1;
-    for (let i = 0; i < 6 && hitId < 0; i++) hitId = physics.predictStep(1, idle).hitSlimeId;
-    assert.equal(hitId, 1);
-    assert.equal(physics.slimes[1].hitCount, 0);
 });
 
 test('slimevolley bot: distributes multiple bots across defensive zones instead of clumping', () => {
@@ -253,37 +237,9 @@ test('slimevolley webrtc: uses 4KB congestion threshold and negotiated zero-retr
     assert.equal(mockDc.readyState, 'closed');
 });
 
-test('slimevolley network: quantizes snapshots, deduplicates events, tracks EMA RTT', () => {
+test('slimevolley network: deduplicates events, tracks EMA RTT', () => {
     const rt = createRuntime();
     const client = new rt.NetworkClient('slimevolley');
-    const sentRealtime = [];
-    client.peerjs.connections.set('p1', { open: true });
-    client.peerjs.broadcastRealtime = (packet, force) => {
-        sentRealtime.push({ packet, force });
-        return true;
-    };
-
-    client.sendGameState(
-        {
-            ball: { x: 123.4567, y: 234.5678, vx: 3.14159, vy: -2.71828, lastHitSlimeId: 1 },
-            slimes: [{ x: 100.129, y: 449.999, vx: 1.555, vy: -0.444 }],
-            scores: [5, 3],
-            phase: 'playing',
-            servingTeam: 0,
-            setsWon: [1, 0],
-            currentSet: 1,
-        },
-        { 1: 42 }
-    );
-
-    assert.equal(sentRealtime.length, 1);
-    const snap = sentRealtime[0].packet;
-    assert.equal(snap.type, 'gameState');
-    assert.equal(snap.ball, undefined);
-    assert.equal(snap.state.ball.x, 123.46);
-    assert.equal(snap.state.ball.vx, 3.14);
-    assert.equal(snap.state.slimes[0].x, 100.13);
-    assert.deepEqual({ ...snap.ack }, { 1: 42 });
 
     // Event deduplication
     let receivedEvents = 0;
@@ -292,14 +248,6 @@ test('slimevolley network: quantizes snapshots, deduplicates events, tracks EMA 
     client.handleMessage({ type: 'gameEvent', eventId: 9, event: 'hit' });
     client.handleMessage({ type: 'gameEvent', eventId: 10, event: 'wallBounce' });
     assert.equal(receivedEvents, 2);
-
-    // Out-of-order state snapshots dropped
-    let receivedStates = 0;
-    client.on('gameState', () => { receivedStates++; });
-    client.handleMessage({ type: 'gameState', seq: 5, state: {} });
-    client.handleMessage({ type: 'gameState', seq: 4, state: {} });
-    client.handleMessage({ type: 'gameState', seq: 6, state: {} });
-    assert.equal(receivedStates, 2);
 
     // Smoothed RTT EMA (0.75/0.25) & localPing emission
     let latestLocalPing = null;
@@ -312,173 +260,250 @@ test('slimevolley network: quantizes snapshots, deduplicates events, tracks EMA 
     assert.equal(latestLocalPing, 50);
 });
 
-// 가상 시계와 지연 회선으로 연결한 호스트·손님 경기
-function createMatch(oneWayMs, { jitterMs = 0, loss = 0, random = () => 1 } = {}) {
-    const make = (isHost) => {
+function seededRandom(seed) {
+    return () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
+}
+
+// 방장 중심으로 연결한 경기. 가상 시계, 지연·지터·손실 회선 사용
+function createMatch({ teams = [1, 1], bots = [], oneWayMs = 40, jitterMs = 0, loss = 0, seed = 5, scorePerSet = 25 } = {}) {
+    const random = seededRandom(seed);
+    const count = teams[0] + teams[1];
+    const queue = [];
+    let now = 1000;
+    const peers = [];
+    for (let id = 0; id < count; id++) {
+        if (bots.includes(id)) continue;
         const rt = createRuntime();
         const game = new rt.SlimeVolleyGame();
+        const view = { hits: [], over: null, scores: [] };
         game.mode = 'multiplayer';
-        game.mySlimeId = isHost ? 0 : 1;
-        game.myTeam = game.mySlimeId;
+        game.mySlimeId = id;
+        game.myTeam = id < teams[0] ? 0 : 1;
+        game.network.isHost = id === 0;
+        game.network.smoothedRtt = oneWayMs * 2 + jitterMs;
+        game.network.endGame = () => {};
         game.lobby = { showGameOver() {} };
-        game.network.isHost = isHost;
-        game.network.mySlotIndex = game.mySlimeId;
-        game.network.smoothedRtt = oneWayMs * 2;
-        game.physics.configure({ sets: 1, scorePerSet: 3, deuce: false });
-        game.physics.initSlimes([1, 1]);
-        const view = { hits: [] };
+        game.sound = new Proxy({}, { get: (_o, key) => (key === 'playScore' ? team => view.scores.push(team) : () => {}) });
         game.renderer = new Proxy({
             app: { ticker: { add: (fn) => { view.tick = fn; }, remove() {} } },
             render: (state) => { view.state = JSON.parse(JSON.stringify(state)); },
-            triggerSlimeBounce: (id) => view.hits.push({ t: rt.__now, id }),
+            triggerSlimeBounce: (slime) => view.hits.push(slime),
+            spawnCelebrationBurst: (team) => { view.over = team; },
         }, { get: (obj, key) => (key in obj ? obj[key] : () => {}) });
-        return { rt, game, view };
+        game.physics.configure({ sets: 1, scorePerSet, deuce: false });
+        game.physics.initSlimes(teams);
+        for (const bot of bots) {
+            game.physics.slimes[bot].isBot = true;
+            game.botMap.set(bot, new rt.BotAI('hard', 100 + bot));
+        }
+        game._gameSeed = 77;
+        game._hostId = 'P1';
+        game._createRollback();
+        game.startGameLoop();
+        peers.push({ id, rt, game, view, paused: false, extraMs: 0 });
+    }
+    const host = peers[0];
+    const guests = peers.slice(1);
+    const send = (from, targets, reliable) => (data) => {
+        const raw = JSON.stringify(data);
+        for (const to of targets) {
+            if (!reliable && random() < loss) continue;
+            queue.push({ at: now + oneWayMs + from.extraMs + to.extraMs + random() * jitterMs, to, raw });
+        }
     };
-    const host = make(true);
-    const guest = make(false);
-    const queue = [];
-    let now = 1000;
-    const wire = (to, reliable) => (data) => {
-        if (!reliable && random() < loss) return;
-        queue.push({ at: now + oneWayMs + random() * jitterMs, to, raw: JSON.stringify(data) });
-    };
-    for (const [from, to] of [[host, guest], [guest, host]]) {
-        from.game.network.peerjs.broadcastRealtime = wire(to, false);
-        from.game.network.peerjs.broadcast = wire(to, true);
-        from.game.startGameLoop();
+    for (const peer of peers) {
+        const targets = peer === host ? guests : [host];
+        peer.game.network.peerjs.broadcastRealtime = send(peer, targets, false);
+        peer.game.network.peerjs.broadcast = send(peer, targets, true);
     }
     const frame = 1000 / 60;
     const step = () => {
         now += frame;
-        host.rt.__now = guest.rt.__now = now;
+        for (const peer of peers) peer.rt.__now = now;
         queue.sort((a, b) => a.at - b.at);
         while (queue.length && queue[0].at <= now) {
             const packet = queue.shift();
             packet.to.game.network.handleMessage(JSON.parse(packet.raw));
         }
-        host.view.tick({ deltaMS: frame });
-        guest.view.tick({ deltaMS: frame });
+        for (const peer of peers) if (!peer.paused) peer.view.tick({ deltaMS: frame });
     };
-    return { host, guest, step };
+    // 사람 조작: 공을 따라가다 가까우면 점프, 주기적으로 방향 전환
+    const play = (i) => {
+        for (const { id, game } of peers) {
+            const me = game.physics.slimes[id];
+            const ball = game.physics.ball;
+            const wander = (i + id * 13) % 50 < 8;
+            const right = wander ? (i + id) % 4 < 2 : ball.x + 8 > me.x + 4;
+            const left = wander ? !right : ball.x + 8 < me.x - 4;
+            game.keys = { ArrowLeft: left, ArrowRight: right, ArrowUp: Math.abs(ball.x - me.x) < 50 && ball.y > 250 };
+        }
+    };
+    return { peers, host, guests, step, play };
 }
 
-test('slimevolley client latency: guest ball and own slime match the host at the moment inputs land', () => {
-    const { host, guest, step } = createMatch(50);
-    host.game.physics.servingTeam = 1;
-    const hostFrames = [];
-    const guestFrames = [];
-    for (let i = 0; i < 170; i++) {
-        guest.game.keys.ArrowLeft = i % 40 < 18;
-        guest.game.keys.ArrowUp = i % 70 < 4;
-        step();
-        hostFrames.push(host.view.state);
-        guestFrames.push({ ...guest.view.state, ballLead: guest.game._ballLead });
-    }
-    // 어느 한 시차에서 공과 내 슬라임이 동시에 일치해야 같은 시점의 화면
-    let best = null;
-    let bestShift = -1;
-    for (let shift = 0; shift <= 12; shift++) {
-        const errors = [];
-        for (let i = 60; i + shift < hostFrames.length; i++) {
-            const g = guestFrames[i];
-            const h = hostFrames[i + shift];
-            if (g.phase !== 'playing' || h.phase !== 'playing') continue;
-            if (g.ballLead < 1) continue; // 상대 쪽 공은 상대와 같은 시점으로 표시
-            errors.push(Math.max(
-                Math.hypot(g.ball.x - h.ball.x, g.ball.y - h.ball.y),
-                Math.hypot(g.slimes[1].x - h.slimes[1].x, g.slimes[1].y - h.slimes[1].y)));
+// 두 기기가 모두 확정한 같은 틱의 상태 비교
+function assertSameState(a, b, label) {
+    const [x, y] = [a.game.rollback, b.game.rollback];
+    const settled = s => Math.min(s.tick - 1, Math.min(...s.known) + 1);
+    const tick = Math.min(settled(x), settled(y));
+    assert.ok(tick > 60 && tick >= x.oldestState && tick >= y.oldestState, `${label}: comparable tick ${tick}`);
+    const hash = s => s._hash(s.physics._statePool[s._stateIndex(tick)]);
+    assert.equal(hash(x), hash(y), `${label}: state differs at tick ${tick}`);
+}
+
+test('slimevolley rollback: every peer computes the identical match under jitter and loss', () => {
+    const cases = [
+        { teams: [1, 1], oneWayMs: 15, jitterMs: 5 },
+        { teams: [1, 1], oneWayMs: 80, jitterMs: 30, loss: 0.05 },
+        { teams: [1, 1], oneWayMs: 130, jitterMs: 40, loss: 0.05 },
+        { teams: [2, 2], bots: [3], oneWayMs: 50, jitterMs: 20, loss: 0.03 },
+        { teams: [4, 4], oneWayMs: 40, jitterMs: 20, loss: 0.03 },
+    ];
+    let totalScores = 0;
+    for (const config of cases) {
+        const label = JSON.stringify(config);
+        const match = createMatch(config);
+        let syncs = 0;
+        for (const guest of match.guests) {
+            const original = guest.game.rollback.importSync;
+            guest.game.rollback.importSync = function (...args) { syncs++; return original.apply(this, args); };
         }
-        if (errors.length < 30) continue;
-        errors.sort((a, b) => a - b);
-        const result = { median: errors[errors.length >> 1], worst: errors[errors.length - 1] };
-        if (!best || result.median < best.median) { best = result; bestShift = shift; }
+        for (let i = 0; i < 1200; i++) {
+            match.play(i);
+            match.step();
+            if (i % 100 === 99) match.guests.forEach(g => assertSameState(match.host, g, `${label} frame ${i}`));
+        }
+        assert.equal(syncs, 0, `${label}: recovery must not be needed in normal play`);
+        for (const guest of match.guests) {
+            const shared = Math.min(guest.view.scores.length, match.host.view.scores.length);
+            totalScores += shared;
+            assert.ok(Math.abs(guest.view.scores.length - match.host.view.scores.length) <= 1, label);
+            assert.deepEqual(guest.view.scores.slice(0, shared), match.host.view.scores.slice(0, shared), label);
+        }
     }
-    assert.ok(bestShift >= 3, `guest view must lead by the uplink delay, got shift ${bestShift}`);
-    assert.ok(best.median < 1, `guest prediction drifted ${best.median}px from the host`);
-    // 물리 1틱에 공이 움직이는 최대 거리
-    assert.ok(best.worst <= host.rt.CONFIG.BALL_MAX_SPEED, `worst drift ${best.worst}px exceeds one tick`);
+    assert.ok(totalScores > 0, 'at least one rally must finish');
 });
 
-test('slimevolley client latency: opponents and ball never teleport under jitter and loss', () => {
-    for (const oneWayMs of [40, 80, 130]) {
-        let seed = 11;
-        const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
-        const { host, guest, step } = createMatch(oneWayMs, { jitterMs: 30, loss: 0.05, random });
+test('slimevolley rollback: both screens show the same moment and never teleport', () => {
+    for (const [oneWayMs, jitterMs, syncLimit] of [[15, 5, 24], [40, 5, 24], [80, 30, 120], [130, 40, 160]]) {
+        const match = createMatch({ oneWayMs, jitterMs, loss: oneWayMs > 50 ? 0.05 : 0 });
+        const apart = [];
         let prev = null;
         let maxOpponent = 0;
         let maxBall = 0;
-        let compared = 0;
-        for (let i = 0; i < 1500; i++) {
-            // 방장은 수시로 방향을 바꾸고 점프, 손님은 공을 따라감
-            host.game.keys = { ArrowLeft: i % 34 < 15, ArrowRight: i % 34 >= 19, ArrowUp: i % 90 < 5 };
-            const mine = guest.game.physics.slimes[1];
-            const ballX = guest.game.physics.ball.x + 8;
-            guest.game.keys = { ArrowLeft: ballX < mine.x - 4, ArrowRight: ballX > mine.x + 4 };
-            step();
-            const cur = guest.view.state;
-            if (prev && prev.phase === 'playing' && cur.phase === 'playing') {
-                compared++;
-                maxOpponent = Math.max(maxOpponent,
-                    Math.hypot(cur.slimes[0].x - prev.slimes[0].x, cur.slimes[0].y - prev.slimes[0].y));
-                maxBall = Math.max(maxBall, Math.hypot(cur.ball.x - prev.ball.x, cur.ball.y - prev.ball.y));
+        for (let i = 0; i < 2400; i++) {
+            match.play(i);
+            match.step();
+            const a = match.host.view.state;
+            const b = match.guests[0].view.state;
+            const rally = a.phase === 'playing' && b.phase === 'playing';
+            if (i > 120 && rally) apart.push(Math.hypot(a.ball.x - b.ball.x, a.ball.y - b.ball.y));
+            if (i > 120 && prev && prev.phase === 'playing' && b.phase === 'playing') {
+                maxOpponent = Math.max(maxOpponent, Math.hypot(b.slimes[0].x - prev.slimes[0].x, b.slimes[0].y - prev.slimes[0].y));
+                maxBall = Math.max(maxBall, Math.hypot(b.ball.x - prev.ball.x, b.ball.y - prev.ball.y));
             }
-            prev = cur;
-            if (!host.game.running) break;
+            prev = b;
         }
-        assert.ok(compared > 200, `rally frames ${compared}`);
-        // 정상 최고 속도는 프레임당 상대 약 18px, 공 24px(+충돌 밀림)
-        assert.ok(maxOpponent < 30, `opponent moved ${maxOpponent}px in one frame at ${oneWayMs}ms`);
-        assert.ok(maxBall < 50, `ball moved ${maxBall}px in one frame at ${oneWayMs}ms`);
+        apart.sort((x, y) => x - y);
+        const report = `${oneWayMs}ms: median ${apart[apart.length >> 1].toFixed(2)} p95 ${apart[Math.floor(apart.length * 0.95)].toFixed(2)} opponent ${maxOpponent.toFixed(1)} ball ${maxBall.toFixed(1)}`;
+        if (process.env.REPORT) console.log(report);
+        assert.ok(apart[Math.floor(apart.length * 0.95)] < syncLimit, report);
+        assert.ok(maxOpponent < 32, report);
+        assert.ok(maxBall < 50, report);
     }
 });
 
-test('slimevolley client latency: own hits play before the host and never twice', () => {
-    const { host, guest, step } = createMatch(60);
-    host.game.physics.servingTeam = 1;
-    host.game.physics.slimes[1].x = guest.game.physics.slimes[1].x = 480;
-    for (let i = 0; i < 400 && host.view.hits.length === 0; i++) step();
-    for (let i = 0; i < 12; i++) step();
-    const hostHit = host.view.hits.find(h => h.id === 1);
-    const guestHits = guest.view.hits.filter(h => h.id === 1);
-    assert.ok(hostHit, 'the serve must land on the guest slime');
-    assert.equal(guestHits.length, 1);
-    assert.ok(guestHits[0].t < hostHit.t, 'local hit feedback must not wait for the host');
+test('slimevolley rollback: scores, hits and game over are reported once on both sides', () => {
+    const match = createMatch({ oneWayMs: 70, jitterMs: 20, loss: 0.03, scorePerSet: 3 });
+    for (let i = 0; i < 6000 && match.guests[0].view.over === null; i++) {
+        match.play(i);
+        match.step();
+    }
+    const { host, guests: [guest] } = match;
+    assert.notEqual(host.view.over, null);
+    assert.equal(guest.view.over, host.view.over);
+    assert.deepEqual(guest.view.state.scores, host.view.state.scores);
+    assert.equal(Math.max(...host.view.state.scores), 3);
 });
 
-test('slimevolley client latency: consumed inputs are dropped by exact tick count with an RTT fallback', () => {
-    const rt = createRuntime();
-    const game = new rt.SlimeVolleyGame();
-    game.mySlimeId = 1;
-    const left = { left: true, right: false, jump: false };
-    const fill = () => {
-        game._clearPendingInputs();
-        for (const [seq, t] of [[10, 2000], [11, 2008], [11, 2016], [11, 2024], [12, 2032]]) {
-            rt.__now = t;
-            game._pushPendingInput(seq, left);
-        }
-        rt.__now = 2056;
-    };
-    fill();
-    game._dropConsumedInputs({ ack: { 1: 11 }, held: { 1: 2 } });
-    assert.deepEqual(Array.from(game._pendingInputs, p => [p.seq, p.nth]), [[11, 2], [12, 0]]);
-    // 같은 ack가 다시 와도 이미 제거한 틱을 중복 제거하지 않음
-    game._dropConsumedInputs({ ack: { 1: 11 }, held: { 1: 2 } });
-    assert.equal(game._pendingInputs.length, 2);
-
-    // held를 보내지 않는 이전 버전 호스트: RTT 40ms -> 2016 이전 제거
-    fill();
-    game.network.smoothedRtt = 40;
-    game._dropConsumedInputs({ ack: { 1: 11 } });
-    assert.equal(game._pendingInputs.length, 2);
+test('slimevolley rollback: a frozen guest does not stop the match and recovers on return', () => {
+    const match = createMatch({ teams: [2, 1], oneWayMs: 40, jitterMs: 10 });
+    const run = (frames, from = 0) => { for (let i = from; i < from + frames; i++) { match.play(i); match.step(); } };
+    run(200);
+    const before = match.host.game.rollback.tick;
+    match.guests[0].paused = true;
+    run(900, 200);
+    assert.ok(match.host.game.rollback.tick - before > 1700, 'host keeps running');
+    assertSameState(match.host, match.guests[1], 'other guest');
+    match.guests[0].paused = false;
+    run(200, 1100);
+    assertSameState(match.host, match.guests[0], 'returned guest');
+    assert.ok(Math.abs(match.host.game.rollback.tick - match.guests[0].game.rollback.tick) < 12);
 });
 
-test('slimevolley client latency: prediction stops at the cap when the host goes silent', () => {
-    const { guest, step } = createMatch(20);
-    for (let i = 0; i < 60; i++) step();
-    const { game, view } = guest;
-    for (let i = 0; i < 120; i++) view.tick({ deltaMS: 1000 / 60 });
-    assert.equal(game._pendingInputs.length, guest.rt.CONFIG.MAX_PREDICT_TICKS);
-    assert.ok(Number.isFinite(view.state.ball.x) && Number.isFinite(view.state.ball.y));
+test('slimevolley rollback: a diverged guest is detected and repaired', () => {
+    const match = createMatch({ oneWayMs: 40, jitterMs: 10 });
+    for (let i = 0; i < 200; i++) { match.play(i); match.step(); }
+    match.guests[0].game.physics.scores[0] += 5;
+    for (let i = 200; i < 500; i++) { match.play(i); match.step(); }
+    assertSameState(match.host, match.guests[0], 'repaired');
+});
+
+test('slimevolley rollback: a slow player only affects their own inputs', () => {
+    const match = createMatch({ teams: [2, 1], oneWayMs: 20, jitterMs: 10 });
+    match.guests[0].extraMs = 400;
+    match.guests[0].game.network.smoothedRtt = 850;
+    for (let i = 0; i < 900; i++) { match.play(i); match.step(); }
+    assertSameState(match.host, match.guests[1], 'fast guest');
+    assert.ok(match.host.game.rollback.tick > 1700);
+    assertSameState(match.host, match.guests[0], 'slow guest');
+});
+
+test('slimevolley rollback: input lands after the same fixed delay for host and guest', () => {
+    const match = createMatch({ oneWayMs: 20 });
+    for (let i = 0; i < 90; i++) match.step();
+    for (const peer of match.peers) {
+        const startX = peer.game.physics.slimes[peer.id].x;
+        const pressedAt = peer.game.rollback.tick;
+        peer.game.keys = { ArrowLeft: true };
+        while (peer.game.physics.slimes[peer.id].x === startX) match.step();
+        const delay = peer.game.rollback.tick - pressedAt;
+        assert.ok(delay >= 7 && delay <= 10, `peer ${peer.id} moved after ${delay} ticks`);
+        peer.game.keys = {};
+    }
+});
+
+test('slimevolley rollback: a new host resumes the confirmed match and others rejoin it', () => {
+    const match = createMatch({ teams: [2, 1], oneWayMs: 40, jitterMs: 10 });
+    for (let i = 0; i < 400; i++) { match.play(i); match.step(); }
+    const [next, other] = match.guests;
+    const session = next.game.rollback;
+    const { t, state } = session.exportSync(true);
+    for (const peer of [next, other]) {
+        peer.game.physics.slimes[0].isBot = true;
+        peer.game.botMap.set(0, new peer.rt.BotAI('normal', 1));
+        peer.game._hostId = 'P2';
+    }
+    next.game.network.isHost = true;
+    next.game.physics.loadFullState(state);
+    next.game._createRollback(t);
+    other.game._createRollback(other.game.rollback.tick);
+    other.game.rollback.needsSync = true;
+    match.host.paused = true;
+    const queue = [];
+    const wire = to => data => queue.push([to, JSON.stringify(data)]);
+    for (const [from, to] of [[next, other], [other, next]]) {
+        from.game.network.peerjs.broadcastRealtime = wire(to);
+        from.game.network.peerjs.broadcast = wire(to);
+    }
+    for (let i = 400; i < 800; i++) {
+        match.play(i);
+        const batch = queue.splice(0);
+        match.step();
+        for (const [to, raw] of batch) to.game.network.handleMessage(JSON.parse(raw));
+    }
+    assert.ok(next.game.rollback.tick - t > 700, 'match continues');
+    assertSameState(next, other, 'after migration');
 });
 
 test('slimevolley room options: 3, 5 and 10 point sets are selectable and end at the target', () => {
