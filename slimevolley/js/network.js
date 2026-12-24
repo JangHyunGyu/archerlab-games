@@ -204,13 +204,15 @@ class NetworkClient {
     }
 
     // heldTicks: 호스트가 ack 입력을 이미 적용한 물리 틱 수. 비호스트의 정확한 재계산 기준
-    sendGameState(state, ackInputs = null, heldTicks = null) {
+    // tick: 호스트 물리 틱 번호. 비호스트가 스냅샷 사이를 보간하는 시간축
+    sendGameState(state, ackInputs = null, heldTicks = null, tick = undefined) {
         this.peerjs.broadcastRealtime({
             type: 'gameState',
             state: this._quantizeState(state),
             seq: ++this._stateSeq,
             ack: ackInputs || undefined,
             held: heldTicks || undefined,
+            tick,
         });
     }
 

@@ -39,6 +39,9 @@ class SlimeVolleyGame {
         this._predAccumulator = 0;
         this._visualOffsets = this._createPositions();
         this._visualScratch = this._createPositions();
+        this._track = [];
+        this._trackLength = 0;
+        this._history = [];
         this._localFxAt = {};
         this._flushStateSoon = false;
         this._ackScratch = {};
@@ -321,7 +324,10 @@ class SlimeVolleyGame {
     }
 
     // === 비호스트 예측 ===
-    // 호스트 상태에 미처리 입력을 재생해 공·상대·내 슬라임을 같은 시점으로 표시
+    // 호스트 상태에 미처리 입력을 재생하고 틱별 좌표를 _track에 기록
+    // 내 슬라임: 예측(입력이 반영되는 시점)
+    // 상대: 엔티티 보간(이미 받은 스냅샷 사이를 재생, 추측 없음)
+    // 공: 내 쪽으로 올수록 예측, 상대 쪽에서는 상대와 같은 시점
     _createPositions() {
         return { ball: { x: 0, y: 0 }, slimes: [] };
     }
@@ -333,6 +339,88 @@ class SlimeVolleyGame {
         this._visualOffsets = this._createPositions();
         this._localFxAt = {};
         this._interpPrev = null;
+        this._trackLength = 0;
+        this._history = [];
+        this._leadTicks = 0;
+        this._leadJitter = 0;
+        this._ballLead = 0;
+        this._lastPredictedFrameAt = 0;
+    }
+
+    _recordTrack(restart = false) {
+        if (restart) this._trackLength = 0;
+        let entry = this._track[this._trackLength];
+        if (!entry) entry = this._track[this._trackLength] = this._createPositions();
+        this._trackLength++;
+        entry.ball.x = this.physics.ball.x;
+        entry.ball.y = this.physics.ball.y;
+        this.physics.slimes.forEach((slime, i) => {
+            if (!entry.slimes[i]) entry.slimes[i] = { x: 0, y: 0 };
+            entry.slimes[i].x = slime.x;
+            entry.slimes[i].y = slime.y;
+        });
+    }
+
+    // 틱 사이 보간을 포함한 내 슬라임의 _track 위치
+    _fullLead() {
+        return Math.max(0, this._trackLength - 2 + this._predAccumulator / (1000 / 120));
+    }
+
+    // 상대 표시 시점(최신 스냅샷 기준 틱, 음수는 과거). 스냅샷 간격 2틱에 지터만큼 더 늦춤
+    _remoteLead(full) {
+        if (this.physics.phase !== 'playing') return 0;
+        const delay = 2 + this._leadJitter * 1.5;
+        return Math.max(-12, Math.min(full, full - this._leadTicks - delay));
+    }
+
+    _rememberSnapshot(tick) {
+        const history = this._history;
+        // 틱 번호가 없는 이전 버전 호스트는 최신 스냅샷만 사용
+        if (!Number.isSafeInteger(tick)) {
+            history.length = 0;
+            return;
+        }
+        const entry = history.length >= 12 ? history.shift() : this._createPositions();
+        const latest = this._track[0];
+        entry.tick = tick;
+        entry.ball.x = latest.ball.x;
+        entry.ball.y = latest.ball.y;
+        latest.slimes.forEach((slime, i) => {
+            entry.slimes[i] = Object.assign(entry.slimes[i] || {}, slime);
+        });
+        history.push(entry);
+    }
+
+    // lead 시점의 앞뒤 기록과 비율. 0 이상은 예측 틱, 음수는 지난 스냅샷
+    _findTrackSpan(lead) {
+        const span = { a: this._track[0], b: this._track[0], t: 0 };
+        if (lead >= 0) {
+            const i = Math.min(this._trackLength - 1, Math.floor(lead));
+            span.a = this._track[i];
+            span.b = this._track[Math.min(this._trackLength - 1, i + 1)];
+            span.t = lead - i;
+            return span;
+        }
+        const history = this._history;
+        if (history.length === 0) return span;
+        const tick = history[history.length - 1].tick + lead;
+        let i = history.length - 1;
+        while (i > 0 && history[i].tick > tick) i--;
+        span.a = history[i];
+        span.b = history[Math.min(history.length - 1, i + 1)];
+        const gap = span.b.tick - span.a.tick;
+        span.t = gap > 0 ? Math.max(0, Math.min(1, (tick - span.a.tick) / gap)) : 0;
+        return span;
+    }
+
+    // 공이 내 쪽에 있거나 곧 넘어오면 1, 상대 쪽이면 0
+    _updateBallLead(deltaMS) {
+        const { ball } = this.physics;
+        const toward = this.myTeam === 0 ? -1 : 1;
+        const depth = (ball.x + ball.vx * 25 - CONFIG.NET_X) * toward;
+        const target = Math.max(0, Math.min(1, (depth + 200) / 180));
+        const maxStep = 0.06 * Math.min(2.5, deltaMS / 16.667);
+        this._ballLead += Math.max(-maxStep, Math.min(maxStep, target - this._ballLead));
     }
 
     _pushPendingInput(seq, input) {
@@ -379,76 +467,95 @@ class SlimeVolleyGame {
         }
     }
 
-    // 현재 화면에 그려지는 좌표(틱 사이 보간 + 보정 잔량)를 out에 기록
+    // 현재 화면에 그려지는 좌표(_track 보간 + 보정 잔량)를 out에 기록
     _writeVisualPositions(out, withOffsets) {
-        const alpha = this._predAccumulator / (1000 / 120);
-        const prev = this._interpPrev;
         const offsets = this._visualOffsets;
-        const { ball, slimes } = this.physics;
-        out.ball.x = prev.ball.x + (ball.x - prev.ball.x) * alpha + (withOffsets ? offsets.ball.x : 0);
-        out.ball.y = prev.ball.y + (ball.y - prev.ball.y) * alpha + (withOffsets ? offsets.ball.y : 0);
-        for (let i = 0; i < slimes.length; i++) {
+        const full = this._fullLead();
+        const remote = this._remoteLead(full);
+        const write = (target, offset, lead, pick) => {
+            const span = this._findTrackSpan(lead);
+            const a = pick(span.a);
+            const b = pick(span.b);
+            target.x = a.x + (b.x - a.x) * span.t + (withOffsets ? offset.x : 0);
+            target.y = a.y + (b.y - a.y) * span.t + (withOffsets ? offset.y : 0);
+        };
+        write(out.ball, offsets.ball, remote + (full - remote) * this._ballLead, entry => entry.ball);
+        this.physics.slimes.forEach((slime, i) => {
             if (!out.slimes[i]) out.slimes[i] = { x: 0, y: 0 };
             if (!offsets.slimes[i]) offsets.slimes[i] = { x: 0, y: 0 };
-            const p = prev.slimes[i];
-            out.slimes[i].x = p.x + (slimes[i].x - p.x) * alpha + (withOffsets ? offsets.slimes[i].x : 0);
-            out.slimes[i].y = p.y + (slimes[i].y - p.y) * alpha + (withOffsets ? offsets.slimes[i].y : 0);
-        }
+            write(out.slimes[i], offsets.slimes[i], slime.id === this.mySlimeId ? full : remote, entry => entry.slimes[i]);
+        });
     }
 
     // 스냅샷 수신: 화면 좌표 기억 -> 호스트 상태로 교체 -> 미처리 입력 재생 -> 차이를 보정 잔량으로 저장
     _applyHostState(msg) {
         const seen = this._visualScratch;
-        const hadVisual = !!this._interpPrev;
+        // 탭 전환 등으로 화면이 멈춰 있었다면 이어 붙일 좌표가 없으므로 바로 교체
+        const hadVisual = this._trackLength > 0 && performance.now() - this._lastPredictedFrameAt < 300;
         if (hadVisual) this._writeVisualPositions(seen, true);
 
+        const wasPlaying = this.physics.phase === 'playing';
         this.physics.setState(msg.state);
-        this._saveInterpState();
+        this._recordTrack(true);
+        // 서브로 공이 새 위치에 놓일 때만 즉시 이동
+        const served = !wasPlaying && this.physics.phase === 'playing';
+        if (served) this._history.length = 0;
+        this._rememberSnapshot(msg.tick);
         if (this.physics.phase === 'playing') {
             this._dropConsumedInputs(msg);
             for (const input of this._pendingInputs) {
-                this._saveInterpState();
                 this.physics.predictStep(this.mySlimeId, input);
+                this._recordTrack();
             }
+            const full = this._fullLead();
+            const deviation = Math.abs(full - this._leadTicks);
+            // 서브 직후에는 선행 틱이 0에서 차오르므로 큰 쪽을 빠르게 반영
+            this._leadTicks += (full - this._leadTicks) * (full > this._leadTicks ? 0.1 : 0.03);
+            this._leadJitter += (Math.min(4, deviation) - this._leadJitter) * 0.05;
         } else {
             this._clearPendingInputs();
             this._predAccumulator = 0;
         }
-        if (!hadVisual) return;
 
-        const setOffset = (offset, from, to, limit) => {
-            const dx = from.x - to.x;
-            const dy = from.y - to.y;
-            const snap = Math.hypot(dx, dy) > limit;
-            offset.x = snap ? 0 : dx;
-            offset.y = snap ? 0 : dy;
-        };
         const offsets = this._visualOffsets;
+        if (!hadVisual) {
+            this._visualOffsets = this._createPositions();
+            return;
+        }
         const before = { ball: { ...seen.ball }, slimes: seen.slimes.map(s => ({ ...s })) };
         this._writeVisualPositions(seen, false);
-        setOffset(offsets.ball, before.ball, seen.ball, 160);
-        for (let i = 0; i < this.physics.slimes.length; i++) {
-            setOffset(offsets.slimes[i], before.slimes[i], seen.slimes[i], 120);
-        }
+        offsets.ball.x = served ? 0 : before.ball.x - seen.ball.x;
+        offsets.ball.y = served ? 0 : before.ball.y - seen.ball.y;
+        this.physics.slimes.forEach((slime, i) => {
+            offsets.slimes[i].x = before.slimes[i].x - seen.slimes[i].x;
+            offsets.slimes[i].y = before.slimes[i].y - seen.slimes[i].y;
+        });
     }
 
+    // 보정 잔량을 프레임마다 일부씩 소진. 한 프레임 보정 거리를 제한해 순간이동 방지
     _decayVisualOffsets(deltaMS) {
         const frames = Math.min(2.5, deltaMS / 16.667);
-        const shrink = (offset, rate) => {
-            const keep = Math.pow(rate, frames);
-            offset.x = Math.abs(offset.x) < 0.2 ? 0 : offset.x * keep;
-            offset.y = Math.abs(offset.y) < 0.2 ? 0 : offset.y * keep;
+        const shrink = (offset, rate, maxStep) => {
+            const size = Math.hypot(offset.x, offset.y);
+            if (size < 0.2) {
+                offset.x = 0;
+                offset.y = 0;
+                return;
+            }
+            const step = Math.min(size * (1 - Math.pow(rate, frames)), maxStep * frames);
+            offset.x *= 1 - step / size;
+            offset.y *= 1 - step / size;
         };
-        shrink(this._visualOffsets.ball, 0.78);
-        for (let i = 0; i < this.physics.slimes.length; i++) {
+        shrink(this._visualOffsets.ball, 0.85, 6);
+        this.physics.slimes.forEach((slime, i) => {
             const offset = this._visualOffsets.slimes[i];
-            if (offset) shrink(offset, this.physics.slimes[i].id === this.mySlimeId ? 0.72 : 0.8);
-        }
+            if (offset) shrink(offset, slime.id === this.mySlimeId ? 0.72 : 0.8, 8);
+        });
     }
 
     _getPredictedState() {
         const state = this.physics.getState();
-        if (!this._interpPrev) return state;
+        if (this._trackLength === 0) return state;
         const shown = this._visualScratch;
         this._writeVisualPositions(shown, true);
         state.ball.x = shown.ball.x;
@@ -486,6 +593,8 @@ class SlimeVolleyGame {
             );
             if (intensity > 0.6) this.renderer.shake(intensity * 6);
         }
+        // 상대 쪽 공은 앞당겨 그리지 않으므로 벽·네트 효과도 호스트 이벤트에 맡김
+        if (this._ballLead < 0.5) return;
         if (result.wallBounce && this._markLocalFx('wallBounce')) {
             this.sound.playWallBounce();
             this.renderer.spawnWallBounce(ball.x, ball.y);
@@ -508,11 +617,10 @@ class SlimeVolleyGame {
                 // 호스트 응답이 끊기면 예측을 멈추고 다음 스냅샷 대기
                 if (this._pendingInputs.length >= CONFIG.MAX_PREDICT_TICKS) {
                     this._predAccumulator = 0;
-                    this._saveInterpState();
                     break;
                 }
-                this._saveInterpState();
                 const result = this.physics.predictStep(this.mySlimeId, myInput);
+                this._recordTrack();
                 this._pushPendingInput(this._latestSentInputSeq, myInput);
                 this._predAccumulator -= FIXED_DT;
                 this._playPredictedFx(result);
@@ -521,7 +629,9 @@ class SlimeVolleyGame {
             this._predAccumulator = 0;
             this._clearPendingInputs();
         }
+        this._updateBallLead(deltaMS);
         this._decayVisualOffsets(deltaMS);
+        this._lastPredictedFrameAt = performance.now();
         this.renderer.render(this._getPredictedState());
     }
 
@@ -659,6 +769,7 @@ class SlimeVolleyGame {
             }
             if (!this._netSendCounter) this._netSendCounter = 0;
             this._netSendCounter++;
+            this._hostTick = (this._hostTick || 0) + 1;
             if (this._flushStateSoon || (result && result.type && result.type !== 'jump')) {
                 this._netSendCounter = 2;
                 this._flushStateSoon = false;
@@ -677,7 +788,7 @@ class SlimeVolleyGame {
                         heldMap[slotIdx] = this._remoteInputHeld.get(slotIdx) || 0;
                     }
                 }
-                this.network.sendGameState(this.physics.getState(), ackMap, heldMap);
+                this.network.sendGameState(this.physics.getState(), ackMap, heldMap, this._hostTick);
             }
 
             if (result) {

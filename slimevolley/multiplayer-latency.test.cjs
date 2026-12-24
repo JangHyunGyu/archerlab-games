@@ -313,13 +313,14 @@ test('slimevolley network: quantizes snapshots, deduplicates events, tracks EMA 
 });
 
 // 가상 시계와 지연 회선으로 연결한 호스트·손님 경기
-function createMatch(oneWayMs) {
+function createMatch(oneWayMs, { jitterMs = 0, loss = 0, random = () => 1 } = {}) {
     const make = (isHost) => {
         const rt = createRuntime();
         const game = new rt.SlimeVolleyGame();
         game.mode = 'multiplayer';
         game.mySlimeId = isHost ? 0 : 1;
         game.myTeam = game.mySlimeId;
+        game.lobby = { showGameOver() {} };
         game.network.isHost = isHost;
         game.network.mySlotIndex = game.mySlimeId;
         game.network.smoothedRtt = oneWayMs * 2;
@@ -337,16 +338,20 @@ function createMatch(oneWayMs) {
     const guest = make(false);
     const queue = [];
     let now = 1000;
-    const wire = (to) => (data) => queue.push({ at: now + oneWayMs, to, raw: JSON.stringify(data) });
+    const wire = (to, reliable) => (data) => {
+        if (!reliable && random() < loss) return;
+        queue.push({ at: now + oneWayMs + random() * jitterMs, to, raw: JSON.stringify(data) });
+    };
     for (const [from, to] of [[host, guest], [guest, host]]) {
-        from.game.network.peerjs.broadcastRealtime = wire(to);
-        from.game.network.peerjs.broadcast = wire(to);
+        from.game.network.peerjs.broadcastRealtime = wire(to, false);
+        from.game.network.peerjs.broadcast = wire(to, true);
         from.game.startGameLoop();
     }
     const frame = 1000 / 60;
     const step = () => {
         now += frame;
         host.rt.__now = guest.rt.__now = now;
+        queue.sort((a, b) => a.at - b.at);
         while (queue.length && queue[0].at <= now) {
             const packet = queue.shift();
             packet.to.game.network.handleMessage(JSON.parse(packet.raw));
@@ -359,6 +364,7 @@ function createMatch(oneWayMs) {
 
 test('slimevolley client latency: guest ball and own slime match the host at the moment inputs land', () => {
     const { host, guest, step } = createMatch(50);
+    host.game.physics.servingTeam = 1;
     const hostFrames = [];
     const guestFrames = [];
     for (let i = 0; i < 170; i++) {
@@ -366,7 +372,7 @@ test('slimevolley client latency: guest ball and own slime match the host at the
         guest.game.keys.ArrowUp = i % 70 < 4;
         step();
         hostFrames.push(host.view.state);
-        guestFrames.push(guest.view.state);
+        guestFrames.push({ ...guest.view.state, ballLead: guest.game._ballLead });
     }
     // 어느 한 시차에서 공과 내 슬라임이 동시에 일치해야 같은 시점의 화면
     let best = null;
@@ -377,11 +383,12 @@ test('slimevolley client latency: guest ball and own slime match the host at the
             const g = guestFrames[i];
             const h = hostFrames[i + shift];
             if (g.phase !== 'playing' || h.phase !== 'playing') continue;
+            if (g.ballLead < 1) continue; // 상대 쪽 공은 상대와 같은 시점으로 표시
             errors.push(Math.max(
                 Math.hypot(g.ball.x - h.ball.x, g.ball.y - h.ball.y),
                 Math.hypot(g.slimes[1].x - h.slimes[1].x, g.slimes[1].y - h.slimes[1].y)));
         }
-        if (errors.length < 40) continue;
+        if (errors.length < 30) continue;
         errors.sort((a, b) => a - b);
         const result = { median: errors[errors.length >> 1], worst: errors[errors.length - 1] };
         if (!best || result.median < best.median) { best = result; bestShift = shift; }
@@ -390,6 +397,39 @@ test('slimevolley client latency: guest ball and own slime match the host at the
     assert.ok(best.median < 1, `guest prediction drifted ${best.median}px from the host`);
     // 물리 1틱에 공이 움직이는 최대 거리
     assert.ok(best.worst <= host.rt.CONFIG.BALL_MAX_SPEED, `worst drift ${best.worst}px exceeds one tick`);
+});
+
+test('slimevolley client latency: opponents and ball never teleport under jitter and loss', () => {
+    for (const oneWayMs of [40, 80, 130]) {
+        let seed = 11;
+        const random = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 2 ** 32; };
+        const { host, guest, step } = createMatch(oneWayMs, { jitterMs: 30, loss: 0.05, random });
+        let prev = null;
+        let maxOpponent = 0;
+        let maxBall = 0;
+        let compared = 0;
+        for (let i = 0; i < 1500; i++) {
+            // 방장은 수시로 방향을 바꾸고 점프, 손님은 공을 따라감
+            host.game.keys = { ArrowLeft: i % 34 < 15, ArrowRight: i % 34 >= 19, ArrowUp: i % 90 < 5 };
+            const mine = guest.game.physics.slimes[1];
+            const ballX = guest.game.physics.ball.x + 8;
+            guest.game.keys = { ArrowLeft: ballX < mine.x - 4, ArrowRight: ballX > mine.x + 4 };
+            step();
+            const cur = guest.view.state;
+            if (prev && prev.phase === 'playing' && cur.phase === 'playing') {
+                compared++;
+                maxOpponent = Math.max(maxOpponent,
+                    Math.hypot(cur.slimes[0].x - prev.slimes[0].x, cur.slimes[0].y - prev.slimes[0].y));
+                maxBall = Math.max(maxBall, Math.hypot(cur.ball.x - prev.ball.x, cur.ball.y - prev.ball.y));
+            }
+            prev = cur;
+            if (!host.game.running) break;
+        }
+        assert.ok(compared > 200, `rally frames ${compared}`);
+        // 정상 최고 속도는 프레임당 상대 약 18px, 공 24px(+충돌 밀림)
+        assert.ok(maxOpponent < 30, `opponent moved ${maxOpponent}px in one frame at ${oneWayMs}ms`);
+        assert.ok(maxBall < 50, `ball moved ${maxBall}px in one frame at ${oneWayMs}ms`);
+    }
 });
 
 test('slimevolley client latency: own hits play before the host and never twice', () => {
