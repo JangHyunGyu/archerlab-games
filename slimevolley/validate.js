@@ -377,9 +377,9 @@ if (mainContent.includes("window.addEventListener('keydown'")) {
     }
 }
 
-// 10d. _stateBuffer .map() 할당 (풀링 미사용 시)
-if (mainContent.includes('.map(s =>') && mainContent.includes('_stateBuffer') && !mainContent.includes('_stateBufferPool')) {
-    warnings.push(`[MEMORY] main.js: _pushRemoteState uses .map() creating new arrays every network frame (30fps)`);
+// 10d. 예측 입력 풀링 여부
+if (!mainContent.includes('_pendingInputPool')) {
+    warnings.push(`[MEMORY] main.js: pending inputs should reuse pooled entries`);
 }
 
 // ═══════════════════════════════════════════
@@ -444,14 +444,14 @@ if (!networkContent.includes('_lastReceivedStateSeq') || !networkContent.include
 if (!networkContent.includes('this.handleMessage(data)')) {
     errors.push(`[P2P_LATENCY] P2P packets must pass through sequence-aware message handling`);
 }
-if (!networkContent.includes('_inputBurstRemaining') || !networkContent.includes('>= 50')) {
+if (!networkContent.includes('_inputBurstRemaining') || !networkContent.includes('>= 33')) {
     errors.push(`[P2P_LATENCY] Input changes need redundant delivery and a short heartbeat`);
 }
 if (!mainContent.includes('this._netSendCounter >= 2')) {
     errors.push(`[P2P_LATENCY] Host snapshots must be sent at 60fps from the 120fps simulation`);
 }
-if (!mainContent.includes('_stateJitterMs') || !mainContent.includes('CONFIG.INTERPOLATION_DELAY')) {
-    errors.push(`[P2P_LATENCY] Client interpolation must adapt to measured snapshot jitter`);
+if (!mainContent.includes('predictStep') || !mainContent.includes('_heldScratch') || !mainContent.includes('CONFIG.MAX_PREDICT_TICKS')) {
+    errors.push(`[P2P_LATENCY] Client must replay unconsumed inputs on host snapshots within a bounded window`);
 }
 if (!mainContent.includes('_sendInputNow()') || !mainContent.includes('_remoteInputSeqs')) {
     errors.push(`[P2P_LATENCY] Input edges must send immediately and reject stale packets`);
@@ -1515,16 +1515,6 @@ if (rendererContent.includes('this.ballSprite') && rendererContent.includes('thi
 if (networkContent.includes('this.ws.send(')) {
     if (!networkContent.includes('try') || !networkContent.match(/try\s*\{[\s\S]*?ws\.send/)) {
         warnings.push(`[NULL_GUARD] network.js: ws.send() without try-catch — WebSocket close race condition possible`);
-    }
-}
-
-// main.js: _getInterpolatedState s0/s1 slimes array bounds
-if (mainContent.includes('s0.slimes[i]') && mainContent.includes('s1.slimes[i]')) {
-    if (!mainContent.includes('s0.slimes[i] &&') && !mainContent.includes('s1.slimes[i] &&')) {
-        // Check if there's a guard
-        if (!mainContent.match(/if\s*\(\s*s0\.slimes\[i\]/)) {
-            warnings.push(`[NULL_GUARD] main.js: interpolation accesses s0/s1.slimes[i] without bounds check`);
-        }
     }
 }
 

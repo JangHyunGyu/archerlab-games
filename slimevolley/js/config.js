@@ -75,7 +75,7 @@ const CONFIG = {
 
     // Network
     TICK_RATE: 60,
-    INTERPOLATION_DELAY: 10,
+    MAX_PREDICT_TICKS: 60, // 비호스트가 앞서 계산하는 최대 물리 틱 (500ms)
 
     // TURN (metered.ca)
     METERED_TURN_ENABLED: false,

@@ -209,29 +209,61 @@ class PhysicsEngine {
         }
     }
 
-    // Advance an independent ball state (used by client forward lead) without mutating scores/slimes.
-    stepBallOnly(ballState, wholeFrames = 1, fracFrame = 0) {
-        for (let i = 0; i < wholeFrames; i++) {
-            this.updateBall(ballState);
-            this.checkBallNetCollision(ballState);
-            this.checkBallWallCollision(ballState);
-            this.clampBallSpeed(ballState);
-            if (ballState.y + CONFIG.BALL_RADIUS >= CONFIG.GROUND_Y) {
-                ballState.y = CONFIG.GROUND_Y - CONFIG.BALL_RADIUS;
-                ballState.vy = 0;
-                return;
+    // 비호스트 예측용 1틱: 내 입력 적용 -> 상대는 현재 속도 유지 -> 공 이동·충돌
+    // 득점과 MVP 기록은 호스트 전용. 바닥에 닿은 공은 판정이 올 때까지 정지
+    predictStep(mySlimeId, input) {
+        this._jumpedThisFrame = [];
+        for (const slime of this.slimes) {
+            if (slime.id === mySlimeId) {
+                slime.input.left = !!input.left;
+                slime.input.right = !!input.right;
+                slime.input.jump = !!input.jump;
+                this.updateSlime(slime);
+                continue;
             }
-        }
-        if (fracFrame > 0) {
-            ballState.vy += CONFIG.BALL_GRAVITY * fracFrame;
-            ballState.x += ballState.vx * fracFrame;
-            ballState.y += ballState.vy * fracFrame;
-            this.checkBallNetCollision(ballState);
-            this.checkBallWallCollision(ballState);
-            if (ballState.y + CONFIG.BALL_RADIUS > CONFIG.GROUND_Y) {
-                ballState.y = CONFIG.GROUND_Y - CONFIG.BALL_RADIUS;
+            slime.x += slime.vx;
+            if (!slime.onGround) {
+                slime.vy += CONFIG.GRAVITY;
+                slime.y += slime.vy;
+                if (slime.y >= CONFIG.GROUND_Y) {
+                    slime.y = CONFIG.GROUND_Y;
+                    slime.vy = 0;
+                    slime.onGround = true;
+                }
             }
+            this.clampSlimeX(slime);
         }
+
+        const ball = this.ball;
+        const floorY = CONFIG.GROUND_Y - CONFIG.BALL_RADIUS;
+        const resting = ball.y >= floorY && ball.vx === 0 && ball.vy === 0;
+        if (!resting) this.updateBall();
+        this.resolveSlimeCollisions();
+
+        const result = {
+            jumped: this._jumpedThisFrame.length > 0,
+            hitSlimeId: -1,
+            netBounce: false,
+            wallBounce: false,
+        };
+        if (resting) return result;
+
+        let best = null;
+        for (const slime of this.slimes) {
+            const collision = this.getBallSlimeCollision(slime);
+            if (collision && (!best || collision.penetration > best.penetration)) best = collision;
+        }
+        if (best && this.checkBallSlimeCollision(best.slime, false)) result.hitSlimeId = best.slime.id;
+        result.netBounce = this.checkBallNetCollision();
+        result.wallBounce = this.checkBallWallCollision();
+        this.clampBallSpeed();
+
+        if (ball.y >= floorY) {
+            ball.y = floorY;
+            ball.vx = 0;
+            ball.vy = 0;
+        }
+        return result;
     }
 
     resolveSlimeCollisions() {
@@ -334,7 +366,7 @@ class PhysicsEngine {
         return null;
     }
 
-    checkBallSlimeCollision(slime) {
+    checkBallSlimeCollision(slime, trackStats = true) {
         const collision = this.getBallSlimeCollision(slime);
 
         if (collision) {
@@ -365,13 +397,13 @@ class PhysicsEngine {
             }
             this.clampBallSpeed();
 
-            if (this.ball.lastHitBy !== -1 && this.ball.lastHitBy !== slime.team) {
+            if (trackStats && this.ball.lastHitBy !== -1 && this.ball.lastHitBy !== slime.team) {
                 slime.receiveCount++;
             }
 
             this.ball.lastHitBy = slime.team;
             this.ball.lastHitSlimeId = slime.id;
-            slime.hitCount++;
+            if (trackStats) slime.hitCount++;
             return true;
         }
         return false;

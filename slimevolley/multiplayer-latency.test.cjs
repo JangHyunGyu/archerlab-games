@@ -124,13 +124,22 @@ test('slimevolley physics: exposes net/wall/floor bounce flags and steps ball in
     assert.equal(netRes.netBounce, true);
     assert.ok(physics.ball.vx < 0);
 
-    // stepBallOnly advances ball without altering scores or ground clamping past floor
+    // 예측 틱은 점수·MVP 기록을 건드리지 않고 바닥에 닿은 공을 멈춤
     const initialScores = [...physics.scores];
-    const leadBall = { x: 200, y: CONFIG.GROUND_Y - CONFIG.BALL_RADIUS - 3, vx: 3, vy: 5 };
-    physics.stepBallOnly(leadBall, 4, 0.5);
-    assert.equal(leadBall.y, CONFIG.GROUND_Y - CONFIG.BALL_RADIUS);
-    assert.equal(leadBall.vy, 0);
+    Object.assign(physics.ball, { x: 200, y: CONFIG.GROUND_Y - CONFIG.BALL_RADIUS - 3, vx: 3, vy: 5 });
+    physics.slimes[0].x = 60;
+    const idle = { left: false, right: false, jump: false };
+    for (let i = 0; i < 4; i++) physics.predictStep(1, idle);
+    assert.equal(physics.ball.y, CONFIG.GROUND_Y - CONFIG.BALL_RADIUS);
+    assert.equal(physics.ball.vy, 0);
+    assert.equal(physics.phase, 'playing');
     assert.deepEqual(Array.from(physics.scores), initialScores);
+
+    Object.assign(physics.ball, { x: physics.slimes[1].x, y: 370, vx: 0, vy: 4 });
+    let hitId = -1;
+    for (let i = 0; i < 6 && hitId < 0; i++) hitId = physics.predictStep(1, idle).hitSlimeId;
+    assert.equal(hitId, 1);
+    assert.equal(physics.slimes[1].hitCount, 0);
 });
 
 test('slimevolley bot: distributes multiple bots across defensive zones instead of clumping', () => {
@@ -303,75 +312,153 @@ test('slimevolley network: quantizes snapshots, deduplicates events, tracks EMA 
     assert.equal(latestLocalPing, 50);
 });
 
-test('slimevolley client latency: interpolates smoothly with jitter, applies bounded lead, reconciles prediction', () => {
+// 가상 시계와 지연 회선으로 연결한 호스트·손님 경기
+function createMatch(oneWayMs) {
+    const make = (isHost) => {
+        const rt = createRuntime();
+        const game = new rt.SlimeVolleyGame();
+        game.mode = 'multiplayer';
+        game.mySlimeId = isHost ? 0 : 1;
+        game.myTeam = game.mySlimeId;
+        game.network.isHost = isHost;
+        game.network.mySlotIndex = game.mySlimeId;
+        game.network.smoothedRtt = oneWayMs * 2;
+        game.physics.configure({ sets: 1, scorePerSet: 3, deuce: false });
+        game.physics.initSlimes([1, 1]);
+        const view = { hits: [] };
+        game.renderer = new Proxy({
+            app: { ticker: { add: (fn) => { view.tick = fn; }, remove() {} } },
+            render: (state) => { view.state = JSON.parse(JSON.stringify(state)); },
+            triggerSlimeBounce: (id) => view.hits.push({ t: rt.__now, id }),
+        }, { get: (obj, key) => (key in obj ? obj[key] : () => {}) });
+        return { rt, game, view };
+    };
+    const host = make(true);
+    const guest = make(false);
+    const queue = [];
+    let now = 1000;
+    const wire = (to) => (data) => queue.push({ at: now + oneWayMs, to, raw: JSON.stringify(data) });
+    for (const [from, to] of [[host, guest], [guest, host]]) {
+        from.game.network.peerjs.broadcastRealtime = wire(to);
+        from.game.network.peerjs.broadcast = wire(to);
+        from.game.startGameLoop();
+    }
+    const frame = 1000 / 60;
+    const step = () => {
+        now += frame;
+        host.rt.__now = guest.rt.__now = now;
+        while (queue.length && queue[0].at <= now) {
+            const packet = queue.shift();
+            packet.to.game.network.handleMessage(JSON.parse(packet.raw));
+        }
+        host.view.tick({ deltaMS: frame });
+        guest.view.tick({ deltaMS: frame });
+    };
+    return { host, guest, step };
+}
+
+test('slimevolley client latency: guest ball and own slime match the host at the moment inputs land', () => {
+    const { host, guest, step } = createMatch(50);
+    const hostFrames = [];
+    const guestFrames = [];
+    for (let i = 0; i < 170; i++) {
+        guest.game.keys.ArrowLeft = i % 40 < 18;
+        guest.game.keys.ArrowUp = i % 70 < 4;
+        step();
+        hostFrames.push(host.view.state);
+        guestFrames.push(guest.view.state);
+    }
+    // 어느 한 시차에서 공과 내 슬라임이 동시에 일치해야 같은 시점의 화면
+    let best = null;
+    let bestShift = -1;
+    for (let shift = 0; shift <= 12; shift++) {
+        const errors = [];
+        for (let i = 60; i + shift < hostFrames.length; i++) {
+            const g = guestFrames[i];
+            const h = hostFrames[i + shift];
+            if (g.phase !== 'playing' || h.phase !== 'playing') continue;
+            errors.push(Math.max(
+                Math.hypot(g.ball.x - h.ball.x, g.ball.y - h.ball.y),
+                Math.hypot(g.slimes[1].x - h.slimes[1].x, g.slimes[1].y - h.slimes[1].y)));
+        }
+        if (errors.length < 40) continue;
+        errors.sort((a, b) => a - b);
+        const result = { median: errors[errors.length >> 1], worst: errors[errors.length - 1] };
+        if (!best || result.median < best.median) { best = result; bestShift = shift; }
+    }
+    assert.ok(bestShift >= 3, `guest view must lead by the uplink delay, got shift ${bestShift}`);
+    assert.ok(best.median < 1, `guest prediction drifted ${best.median}px from the host`);
+    // 물리 1틱에 공이 움직이는 최대 거리
+    assert.ok(best.worst <= host.rt.CONFIG.BALL_MAX_SPEED, `worst drift ${best.worst}px exceeds one tick`);
+});
+
+test('slimevolley client latency: own hits play before the host and never twice', () => {
+    const { host, guest, step } = createMatch(60);
+    host.game.physics.servingTeam = 1;
+    host.game.physics.slimes[1].x = guest.game.physics.slimes[1].x = 480;
+    for (let i = 0; i < 400 && host.view.hits.length === 0; i++) step();
+    for (let i = 0; i < 12; i++) step();
+    const hostHit = host.view.hits.find(h => h.id === 1);
+    const guestHits = guest.view.hits.filter(h => h.id === 1);
+    assert.ok(hostHit, 'the serve must land on the guest slime');
+    assert.equal(guestHits.length, 1);
+    assert.ok(guestHits[0].t < hostHit.t, 'local hit feedback must not wait for the host');
+});
+
+test('slimevolley client latency: consumed inputs are dropped by exact tick count with an RTT fallback', () => {
     const rt = createRuntime();
     const game = new rt.SlimeVolleyGame();
-    const CONFIG = rt.CONFIG;
-
-    game.network.isHost = false;
-    game.network.myPing = 60;
-    game.network.smoothedRtt = 60;
     game.mySlimeId = 1;
-    game.myTeam = 1;
-    game.physics.initSlimes([1, 1]);
-    game.physics.phase = 'playing';
-
-    // Simulate 4 incoming snapshots with slight jitter (~16ms, ~24ms, ~18ms, ~22ms)
-    const times = [1000, 1016, 1040, 1058];
-    const ballXs = [200, 206, 214, 222];
-    for (let i = 0; i < times.length; i++) {
-        rt.__now = times[i];
-        game._pushRemoteState({
-            ball: { x: ballXs[i], y: 180, vx: 3.5, vy: -1.0, lastHitSlimeId: -1 },
-            slimes: [
-                { x: 150, y: CONFIG.GROUND_Y, vx: 0, vy: 0 },
-                { x: 600, y: CONFIG.GROUND_Y, vx: 0, vy: 0 },
-            ],
-            scores: [0, 0],
-            phase: 'playing',
-            servingTeam: 0,
-        });
-    }
-
-    rt.__now = 1070;
-    const interp = game._getInterpolatedState(16.667);
-    assert.ok(Number.isFinite(interp.ball.x) && Number.isFinite(interp.ball.y));
-    // With 60ms RTT, half-RTT forward lead advances predicted ball without overshooting past max court width
-    assert.ok(interp.ball.x > 206 && interp.ball.x < CONFIG.COURT_WIDTH);
-
-    // Client prediction & reconciliation (exact seq cutoff when RTT == 0)
-    game.network.smoothedRtt = 0;
-    game.network.myPing = 0;
-    const mySlime = game.physics.slimes.find(s => s.id === 1);
-    const startX = mySlime.x;
-    game._pushPendingInput(10, { left: true, right: false, jump: false });
-    game._pushPendingInput(11, { left: true, right: false, jump: false });
-    game._pushPendingInput(12, { left: true, right: false, jump: false });
-
-    // Server acks up to seq 10 at startX - 2, unacked seq 11 & 12 replay cleanly
-    mySlime.x = startX - 2;
-    game._reconcileMySlime({ ack: { 1: 10 } }, startX - 6, mySlime.y);
+    const left = { left: true, right: false, jump: false };
+    const fill = () => {
+        game._clearPendingInputs();
+        for (const [seq, t] of [[10, 2000], [11, 2008], [11, 2016], [11, 2024], [12, 2032]]) {
+            rt.__now = t;
+            game._pushPendingInput(seq, left);
+        }
+        rt.__now = 2056;
+    };
+    fill();
+    game._dropConsumedInputs({ ack: { 1: 11 }, held: { 1: 2 } });
+    assert.deepEqual(Array.from(game._pendingInputs, p => [p.seq, p.nth]), [[11, 2], [12, 0]]);
+    // 같은 ack가 다시 와도 이미 제거한 틱을 중복 제거하지 않음
+    game._dropConsumedInputs({ ack: { 1: 11 }, held: { 1: 2 } });
     assert.equal(game._pendingInputs.length, 2);
-    assert.equal(mySlime.x, startX - 2 - CONFIG.SLIME_SPEED * 2);
-    assert.equal(game._predVisualOffsetX, 0); // within < 1.0px deadband or exact match
 
-    // Test larger visual mismatch triggers smooth offset decay instead of snap
-    mySlime.x = 600;
-    game._reconcileMySlime({ ack: { 1: 12 } }, 610, mySlime.y);
-    assert.equal(game._pendingInputs.length, 0);
-    assert.equal(game._predVisualOffsetX, 10);
-
-    // Held-key RTT cutoff reconciliation: retain recent same-seq substeps within RTT window
+    // held를 보내지 않는 이전 버전 호스트: RTT 40ms -> 2016 이전 제거
+    fill();
     game.network.smoothedRtt = 40;
-    for (const ts of [2000, 2008, 2016, 2024, 2032]) {
-        rt.__now = ts;
-        game._pushPendingInput(20, { left: true, right: false, jump: false });
-    }
-    rt.__now = 2056; // cutoff = 2056 - 40 = 2016 -> retires 2000, 2008, 2016; keeps 2024, 2032
-    mySlime.x = 600;
-    game._reconcileMySlime({ ack: { 1: 20 } }, 600, mySlime.y);
+    game._dropConsumedInputs({ ack: { 1: 11 } });
     assert.equal(game._pendingInputs.length, 2);
-    assert.equal(mySlime.x, 600 - CONFIG.SLIME_SPEED * 2);
+});
+
+test('slimevolley client latency: prediction stops at the cap when the host goes silent', () => {
+    const { guest, step } = createMatch(20);
+    for (let i = 0; i < 60; i++) step();
+    const { game, view } = guest;
+    for (let i = 0; i < 120; i++) view.tick({ deltaMS: 1000 / 60 });
+    assert.equal(game._pendingInputs.length, guest.rt.CONFIG.MAX_PREDICT_TICKS);
+    assert.ok(Number.isFinite(view.state.ball.x) && Number.isFinite(view.state.ball.y));
+});
+
+test('slimevolley room options: 3, 5 and 10 point sets are selectable and end at the target', () => {
+    const rt = createRuntime();
+    for (const page of ['index.html', 'index-en.html']) {
+        const html = fs.readFileSync(path.join(__dirname, page), 'utf8');
+        const select = html.match(/<select id="create-score"[\s\S]*?<\/select>/)[0];
+        assert.deepEqual([...select.matchAll(/value="(\d+)"/g)].map(m => Number(m[1])), [3, 5, 10, 15, 21, 25]);
+        assert.match(select, /value="25" selected/);
+    }
+    for (const target of [3, 5, 10]) {
+        const physics = new rt.PhysicsEngine();
+        physics.configure({ sets: 1, scorePerSet: target, deuce: true });
+        physics.scores = [target - 1, 0];
+        assert.equal(physics.isSetWon(0), false);
+        physics.scores = [target, target - 2];
+        assert.equal(physics.isSetWon(0), true);
+        physics.scores = [target, target - 1];
+        assert.equal(physics.isSetWon(0), false, 'deuce needs a two point gap');
+    }
 });
 
 test('slimevolley worker GameRoom: enforces 4-per-team cap, both-team start guard, gameEnded reset', async () => {

@@ -203,12 +203,14 @@ class NetworkClient {
         return ws;
     }
 
-    sendGameState(state, ackInputs = null) {
+    // heldTicks: 호스트가 ack 입력을 이미 적용한 물리 틱 수. 비호스트의 정확한 재계산 기준
+    sendGameState(state, ackInputs = null, heldTicks = null) {
         this.peerjs.broadcastRealtime({
             type: 'gameState',
             state: this._quantizeState(state),
             seq: ++this._stateSeq,
             ack: ackInputs || undefined,
+            held: heldTicks || undefined,
         });
     }
 
@@ -230,12 +232,12 @@ class NetworkClient {
             this.lastSentInput.left = !!input.left;
             this.lastSentInput.right = !!input.right;
             this.lastSentInput.jump = !!input.jump;
-            // Repeat an input edge on the next render frame so unordered low-latency
-            // delivery can recover quickly from a single lost packet.
-            this._inputBurstRemaining = 1;
+            // Repeat an input edge on the next three render frames so unordered low-latency
+            // delivery recovers within a frame or two even when packets are lost back to back.
+            this._inputBurstRemaining = 3;
         }
 
-        const heartbeatDue = now - this._lastInputSentAt >= 50;
+        const heartbeatDue = now - this._lastInputSentAt >= 33;
         if (!changed && !heartbeatDue && this._inputBurstRemaining <= 0) {
             return null;
         }
