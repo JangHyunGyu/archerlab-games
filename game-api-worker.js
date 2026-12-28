@@ -408,6 +408,11 @@ async function storeClientError(db, request, body) {
     const normalizedMessage = message.startsWith('[' + errorType + ']')
         ? message
         : '[' + errorType + '] ' + message;
+    let safeContext = null;
+    if (body.context && typeof body.context === 'object') {
+        const s = JSON.stringify(body.context);
+        safeContext = s.length <= 2048 ? body.context : { truncated: true, preview: s.slice(0, 1800) };
+    }
 
     await insertErrorLog(db, request, {
         appId: gameId,
@@ -418,12 +423,12 @@ async function storeClientError(db, request, body) {
         source: limitText(body.source || body.filename || '', 500),
         errorType: errorType,
         errorClass: limitText(body.error_class || body.errorClass || '', 50),
-        context: body.context || null,
+        context: safeContext,
         extra: {
             lineno: body.lineno ?? body.line ?? 0,
             colno: body.colno ?? body.column ?? 0,
-            appVersion: body.app_version || body.version || '',
-            userAgent: request.headers.get('User-Agent') || '',
+            appVersion: limitText(body.app_version || body.version || '', 40),
+            userAgent: limitText(request.headers.get('User-Agent') || '', 200),
         },
     });
 
@@ -2270,7 +2275,13 @@ async function readSchoolZombieProfileAuth(db, body) {
         return { error: 'profile not found', status: 404 };
     }
     const secretHash = await sha256Hex(profileSecret);
-    if (secretHash !== row.secret_hash) {
+    const expectedHash = String(row.secret_hash || '');
+    if (secretHash.length !== expectedHash.length) {
+        return { error: 'profile authorization failed', status: 401 };
+    }
+    let diff = 0;
+    for (let i = 0; i < secretHash.length; i += 1) diff |= secretHash.charCodeAt(i) ^ expectedHash.charCodeAt(i);
+    if (diff !== 0) {
         return { error: 'profile authorization failed', status: 401 };
     }
     return { row };

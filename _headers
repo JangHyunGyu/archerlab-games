@@ -178,3 +178,9 @@ https://:version.archerlab-games.pages.dev/*
 /sound-review/*
   X-Robots-Tag: noindex, nofollow, noimageindex
   Cache-Control: public, max-age=0, must-revalidate
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
+  Strict-Transport-Security: max-age=31536000; includeSubDomains

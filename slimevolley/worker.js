@@ -13,11 +13,42 @@ const REHOST_GAMES = new Set(['workchat']);
 const CHAT_MAX_LENGTH = 500;
 const CHAT_MSG_ID_MAX_LENGTH = 32;
 
+const ALLOWED_GAMES = new Set([
+    'slimevolley', 'workchat', 'gomoku', 'chess', 'yacht', 'uno', 'draw', 'quiz', 'word', 'cat-tower', 'blockpang', 'jelly-pang-2048',
+]);
+const ALLOWED_ACTIONS = new Set(['create', 'join']);
+const MAX_ROOM_PLAYERS = 8;
+const MAX_WS_MSG_BYTES = 16384;
+
+function isValidGameId(game) {
+    return typeof game === 'string' && /^[a-z0-9_-]{2,40}$/i.test(game);
+}
+
+function sanitizeMetadata(raw) {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
+    const out = {};
+    let count = 0;
+    for (const [k, v] of Object.entries(raw)) {
+        if (count >= 16) break;
+        if (!/^[a-zA-Z0-9_-]{1,32}$/.test(k)) continue;
+        if (typeof v === 'boolean' || (typeof v === 'number' && Number.isFinite(v))) {
+            out[k] = v;
+            count += 1;
+        } else if (typeof v === 'string') {
+            out[k] = v.slice(0, 120);
+            count += 1;
+        }
+    }
+    return out;
+}
+
 function generateRoomId() {
     const chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    const bytes = new Uint8Array(8);
+    crypto.getRandomValues(bytes);
     let id = '';
     for (let i = 0; i < 8; i++) {
-        id += chars[Math.floor(Math.random() * chars.length)];
+        id += chars[bytes[i] % chars.length];
     }
     return id;
 }
@@ -50,8 +81,8 @@ export default {
         // 방 목록 API
         if (path === '/api/rooms') {
             const game = url.searchParams.get('game');
-            if (!game) {
-                return new Response(JSON.stringify({ error: 'game parameter required' }), {
+            if (!isValidGameId(game)) {
+                return new Response(JSON.stringify({ error: 'invalid game parameter' }), {
                     status: 400,
                     headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
                 });
@@ -60,7 +91,7 @@ export default {
             const continent = request.cf?.continent;
             const hintMap = { AS: 'apac', OC: 'apac', NA: 'wnam', SA: 'sam', EU: 'weur', AF: 'weur' };
             const lobby = env.GAME_LOBBY.get(lobbyId, { locationHint: hintMap[continent] || 'apac' });
-            const res = await lobby.fetch(new Request(`http://internal/list?game=${game}`));
+            const res = await lobby.fetch(new Request(`http://internal/list?game=${encodeURIComponent(game)}`));
             const data = await res.json();
             return new Response(JSON.stringify(data), {
                 headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
@@ -75,24 +106,28 @@ export default {
             }
 
             const game = url.searchParams.get('game');
-            if (!game) {
-                return new Response(JSON.stringify({ error: 'game parameter required' }), {
+            if (!isValidGameId(game)) {
+                return new Response(JSON.stringify({ error: 'invalid game parameter' }), {
                     status: 400,
                     headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
                 });
             }
 
-            const action = url.searchParams.get('action');
-            const name = url.searchParams.get('name') || 'Player';
-            const password = url.searchParams.get('password') || '';
+            const action = url.searchParams.get('action') || 'join';
+            if (!ALLOWED_ACTIONS.has(action)) {
+                return new Response(JSON.stringify({ error: 'invalid action' }), {
+                    status: 400,
+                    headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
+                });
+            }
+            const name = String(url.searchParams.get('name') || 'Player').slice(0, 24);
+            const password = String(url.searchParams.get('password') || '').slice(0, 64);
             let roomId = url.searchParams.get('room');
 
             if (action === 'create') {
                 roomId = generateRoomId();
-            }
-
-            if (!roomId) {
-                return new Response(JSON.stringify({ error: 'room id required' }), {
+            } else if (!roomId || !/^[a-z0-9_-]{3,32}$/i.test(roomId)) {
+                return new Response(JSON.stringify({ error: 'invalid room id' }), {
                     status: 400,
                     headers: { 'Content-Type': 'application/json', ...CORS_HEADERS },
                 });
@@ -281,10 +316,16 @@ export class GameRoom {
             this.password = password;
         }
 
-        // 입장 시 비밀번호 검증
-        if (action === 'join') {
+        // 입장 시 비밀번호 및 인원 검증
+        if (action !== 'create') {
             if (this.gameStarted) {
                 return new Response(JSON.stringify({ error: 'Game already in progress' }), {
+                    status: 403,
+                    headers: { 'Content-Type': 'application/json' },
+                });
+            }
+            if (this.players.filter(p => !p.isBot).length >= MAX_ROOM_PLAYERS) {
+                return new Response(JSON.stringify({ error: 'Room is full' }), {
                     status: 403,
                     headers: { 'Content-Type': 'application/json' },
                 });
@@ -370,12 +411,25 @@ export class GameRoom {
             });
         }
 
+        let msgCount = 0;
+        let msgWindowStart = Date.now();
         server.addEventListener('message', (event) => {
             try {
-                const msg = JSON.parse(event.data);
+                const rawData = typeof event.data === 'string' ? event.data : '';
+                if (!rawData || rawData.length > MAX_WS_MSG_BYTES) return;
+                const now = Date.now();
+                if (now - msgWindowStart > 1000) {
+                    msgWindowStart = now;
+                    msgCount = 0;
+                }
+                msgCount += 1;
+                if (msgCount > 120) return;
+                const msg = JSON.parse(rawData);
+                if (!msg || typeof msg !== 'object') return;
                 this.handleMessage(server, playerData, msg);
             } catch (e) {
-                console.error('Message parse error:', e);
+                if (e instanceof SyntaxError) return;
+                console.error('Message error:', e);
                 this.queueError('slimevolley.room.message', e);
             }
         });
@@ -501,7 +555,7 @@ export class GameRoom {
 
             case 'setMetadata':
                 if (player.id === this.hostId && msg.metadata) {
-                    Object.assign(this.metadata, msg.metadata);
+                    Object.assign(this.metadata, sanitizeMetadata(msg.metadata));
                     this.broadcastRoomState();
                     this.notifyLobby('update', {
                         roomId: this.roomId,

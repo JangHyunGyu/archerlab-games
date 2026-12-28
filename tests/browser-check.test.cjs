@@ -84,7 +84,7 @@ function check(fn) { fn(); cases++; }
       assert.ok(env.panel()); assert.equal(env.navigations.length, 1);
       const link = env.elements.find(e => e.tagName === 'a');
       const [data, extras] = link.href.split('#Intent;');
-      assert.equal(data.replace('intent:', 'https:'), 'https://example.com/game?room=abc&name=%ED%95%9C%EA%B8%80#join');
+      assert.equal(data.replace('intent:', 'https:'), 'https://example.com/game?room=abc&name=%ED%95%9C%EA%B8%80');
       assert.ok(extras.includes('package=com.android.chrome;'));
       const fallback = new URL(decodeURIComponent(extras.split('S.browser_fallback_url=')[1].split(';')[0]));
       assert.equal(fallback.searchParams.get('room'), 'abc'); assert.equal(fallback.hash, '#join');
@@ -94,7 +94,7 @@ function check(fn) { fn(); cases++; }
     });
     check(() => {
       const env = environment(code, { url: 'http://localhost:3001/game?room=abc#join' });
-      assert.match(env.navigations[0], /^intent:\/\/localhost:3001\/game\?room=abc#join#Intent;scheme=http;/);
+      assert.match(env.navigations[0], /^intent:\/\/localhost:3001\/game\?room=abc#Intent;scheme=http;/);
       const retry = environment(code, { storage: env.storage, url: 'http://localhost:3001/game?room=abc#join' });
       assert.equal(retry.navigations.length, 0); assert.ok(retry.elements.some(e => e.tagName === 'a'));
     });

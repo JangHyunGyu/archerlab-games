@@ -26,8 +26,11 @@ export async function verifyTurnstile(env: TurnstileEnv = {}, token: unknown, ad
     if (!response.ok) { console.warn('turnstile_unavailable', response.status); return 'unavailable'; }
     const result = await response.json() as { success?: boolean; action?: string };
     if (!result.success) return 'failed';
-    // The widget echoes the action it was rendered for; a start token cannot be replayed to register.
-    if (result.action && result.action !== action) return 'failed';
+    // The widget echoes the action and hostname it was rendered for.
+    const allowedHosts = new Set(['game.archerlab.dev', 'archerlab-games.pages.dev', 'localhost', '127.0.0.1']);
+    const resultTyped = result as { success?: boolean; action?: string; hostname?: string };
+    if (resultTyped.action !== action) return 'failed';
+    if (resultTyped.hostname && !allowedHosts.has(String(resultTyped.hostname).toLowerCase())) return 'failed';
     return 'passed';
   } catch (error) {
     console.warn('turnstile_unavailable', error instanceof Error ? error.message : 'unknown');

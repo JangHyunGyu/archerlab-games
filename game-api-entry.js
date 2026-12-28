@@ -218,9 +218,9 @@ export class RankingDelivery extends DurableObject {
                     this.ctx.storage.sql.exec(`UPDATE jobs SET state = 'done', response = ?, http_status = 200,
                         last_error = NULL WHERE id = ?`, JSON.stringify(result.data), row.id);
                 } else {
-                    const retryable = result.status >= 500 || [404, 408, 425, 429].includes(result.status)
+                    const nextAttempts = Number(row.attempts || 0) + 1; const ageMs = Date.now() - Number(row.created_at || Date.now()); const withinBudget = nextAttempts <= 15 && ageMs <= 24 * 60 * 60 * 1000; const retryable = withinBudget && (result.status >= 500 || [408, 425, 429].includes(result.status)
                         || (row.path === BANK_RUN_PATH && result.data.error === 'verified run rewards unavailable')
-                        || /sequence|does not match verified score/.test(result.data.error || '');
+                        || /sequence|does not match verified score/.test(result.data.error || ''));
                     const delay = Math.min(300000, 1000 * 2 ** Math.min(row.attempts, 8));
                     this.ctx.storage.sql.exec(`UPDATE jobs SET state = ?, attempts = attempts + 1,
                         next_at = ?, last_error = ?, response = ?, http_status = ? WHERE id = ?`,
