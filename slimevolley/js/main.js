@@ -31,6 +31,7 @@ class SlimeVolleyGame {
         this.gameOverTimer = null;
         this.relayUrl = 'wss://relay.archerlab.dev';
         this._migrating = false;
+        this._playingAlone = false; // 새 방장 연결 실패 뒤 혼자 봇과 이어서 진행 중
 
         // 멀티플레이 롤백 세션과 화면 보정
         this.rollback = null;
@@ -308,12 +309,17 @@ class SlimeVolleyGame {
         this._syncRequestedAt = -Infinity;
     }
 
+    // 이 기기가 경기 진행을 책임지는지 여부
+    _isAuthority() {
+        return this.network.isHost || !!this._playingAlone;
+    }
+
     _createRollback(startTick = 0) {
         this._resetVisuals();
         this.rollback = new RollbackSession({
             physics: this.physics,
             slot: this.mySlimeId,
-            authority: this.network.isHost,
+            authority: this._isAuthority(),
             matchId: `${this._gameSeed}:${this._hostId}`,
             startTick,
             onFx: (result, tick, resimulating) => this._playRollbackFx(result, tick, resimulating),
@@ -342,7 +348,7 @@ class SlimeVolleyGame {
     _handleConfirmedResult(result) {
         if (result.type === 'gameOver') {
             // 손님은 방장의 종료 통보로 끝냄. 통보 전에 방장이 나가면 1.5초 뒤 직접 마무리
-            if (!this.network.isHost) {
+            if (!this._isAuthority()) {
                 this._pendingGameOver = result;
                 const session = this.rollback;
                 setTimeout(() => {
@@ -354,14 +360,16 @@ class SlimeVolleyGame {
                 }, 1500);
                 return;
             }
-            this.network.sendGameEvent({
-                event: 'gameOver',
-                winner: result.winner,
-                setsWon: result.setsWon,
-                setScores: result.setScores,
-                mvp: result.mvp,
-            });
-            this.network.endGame();
+            if (this.network.isHost) {
+                this.network.sendGameEvent({
+                    event: 'gameOver',
+                    winner: result.winner,
+                    setsWon: result.setsWon,
+                    setScores: result.setScores,
+                    mvp: result.mvp,
+                });
+                this.network.endGame();
+            }
         }
         this.handlePhysicsResult({ ...result, jumped: null, wallBounce: false, netBounce: false });
     }
@@ -428,7 +436,7 @@ class SlimeVolleyGame {
     _runRollbackFrame(deltaMS) {
         const session = this.rollback;
         const now = performance.now();
-        const isHost = this.network.isHost;
+        const isHost = this._isAuthority();
         const bots = isHost ? this.physics.slimes.filter(s => s.isBot && s.id !== this.mySlimeId) : [];
         if (isHost) {
             const humans = this.physics.slimes.filter(s => !s.isBot && s.id !== this.mySlimeId).map(s => s.id);
@@ -685,6 +693,7 @@ class SlimeVolleyGame {
         this.running = false;
         this.rollback = null;
         this._migrating = false;
+        this._playingAlone = false;
         this._hideMigrationOverlay();
         if (this.gameLoop && this.renderer && this.renderer.app) {
             this.renderer.app.ticker.remove(this.gameLoop);
@@ -763,8 +772,25 @@ class SlimeVolleyGame {
     }
 
     // === Multiplayer ===
+    // 새 방장과 연결 실패: 남은 자리를 봇으로 채우고 확정된 마지막 상태부터 혼자 이어서 진행
+    _continueWithBots() {
+        if (!this.rollback || this.lobby.currentScreen !== 'game-screen') return;
+        for (const slime of this.physics.slimes) {
+            if (slime.id === this.mySlimeId || slime.isBot && this.botMap.has(slime.id)) continue;
+            slime.isBot = true;
+            this.botMap.set(slime.id, new BotAI('normal', (this._gameSeed || 12345) + slime.id));
+        }
+        this._playingAlone = true;
+        const session = this.rollback;
+        session.resolve();
+        const { t, state } = session.exportSync(true);
+        this.physics.loadFullState(state);
+        this._createRollback(t);
+    }
+
     async becomeHost() {
         this.network.isHost = true;
+        this._playingAlone = false;
         this._migrating = true;
 
         for (const slime of this.physics.slimes) {
@@ -861,6 +887,7 @@ class SlimeVolleyGame {
                     );
                     if (!hostStillSame) {
                         this._migrating = true;
+                        this._playingAlone = false;
                         this._showMigrationOverlay(svt('migration.title', '호스트 이전 중...'), svt('migration.reconnecting', '새 호스트에 연결하고 있습니다'));
                         try {
                             await this.network.migrateP2P(msg.newHostId);
@@ -875,6 +902,7 @@ class SlimeVolleyGame {
                             }
                         } catch (e) {
                             console.error('[Migration] Failed to migrate to new host:', e);
+                            this._continueWithBots();
                             this._migrating = false;
                             this._hideMigrationOverlay();
                             if (this.renderer) {
@@ -977,6 +1005,7 @@ class SlimeVolleyGame {
             }
             this._gameSeed = gameSeed;
             this._pendingGameOver = null;
+            this._playingAlone = false;
             const currentHost = (msg.players || []).find(p => p.isHost);
             this._hostId = currentHost ? currentHost.id : null;
             // 방장이 먼저 시작해도 입력을 놓치지 않도록 화면 준비 전에 세션 생성

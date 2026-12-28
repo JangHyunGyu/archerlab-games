@@ -75,6 +75,30 @@ test('slimevolley: a leave during the countdown moves the host role and adds a b
   assert.equal(f.game.botMap.has(0), true);
 });
 
+test('slimevolley: a failed reconnect to the new host keeps playing with bots', async () => {
+  const f = fixture();
+  Object.assign(f.game, { mode: 'multiplayer', running: true, mySlimeId: 1, rollback: { resolve() {}, exportSync: () => ({ t: 7, state: {} }) } });
+  f.game.lobby.currentScreen = 'game-screen';
+  f.game.physics.slimes.push({ id: 2, nickname: 'Third', isBot: false });
+  let options;
+  f.context.RollbackSession = class { constructor(value) { options = value; } };
+  f.network.migrateP2P = async () => { throw new Error('PeerJS connect timeout'); };
+  await f.emit('playerLeft', { ...hostLeft, newHostId: 'P3' });
+  assert.equal(options.authority, true);
+  assert.equal(options.startTick, 7);
+  assert.equal(f.game._migrating, false);
+  assert.deepEqual(f.game.physics.slimes.map(s => s.isBot), [true, false, true]);
+  assert.deepEqual([...f.game.botMap.keys()], [0, 2]);
+  // 릴레이의 실제 방장은 따로 있으므로 방장 권한이나 종료 통보를 보내지 않음
+  assert.equal(f.network.isHost, false);
+  f.game.handlePhysicsResult = result => { f.calls.push(['result', result.type]); };
+  f.game._handleConfirmedResult({ type: 'gameOver', winner: 1 });
+  assert.equal(f.named('endGame').length, 0);
+  assert.deepEqual(f.named('result'), [['result', 'gameOver']]);
+  f.game.backToLobby({ keepConnection: true });
+  assert.equal(f.game._playingAlone, false);
+});
+
 test('slimevolley: a leave while waiting for P2P starts the match with a bot', async () => {
   const f = fixture();
   const starting = f.emit('gameStart', start);
