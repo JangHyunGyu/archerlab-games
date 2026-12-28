@@ -353,6 +353,36 @@ async function insertErrorLog(db, request, payload) {
     ).run();
 }
 
+async function readBoundedBodyText(request, maxBytes) {
+    const contentLength = Number(request.headers.get('content-length') || 0);
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+        return { tooLarge: true };
+    }
+    const reader = request.body?.getReader();
+    if (!reader) {
+        return { tooLarge: false, text: '' };
+    }
+    const chunks = [];
+    let total = 0;
+    while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        total += value.byteLength;
+        if (total > maxBytes) {
+            await reader.cancel();
+            return { tooLarge: true };
+        }
+        chunks.push(value);
+    }
+    const bytes = new Uint8Array(total);
+    let offset = 0;
+    for (const chunk of chunks) {
+        bytes.set(chunk, offset);
+        offset += chunk.byteLength;
+    }
+    return { tooLarge: false, text: new TextDecoder().decode(bytes) };
+}
+
 async function storeClientError(db, request, body) {
     if (!isPlainObject(body)) {
         return jsonResponse({ error: 'invalid client error payload' }, 400);
@@ -2728,7 +2758,16 @@ export default {
 
         try {
             if (path === '/client-errors' && request.method === 'POST') {
-                const body = await request.json().catch(() => null);
+                const raw = await readBoundedBodyText(request, 16384);
+                if (raw.tooLarge) {
+                    return jsonResponse({ error: 'payload too large' }, 413);
+                }
+                let body = null;
+                try {
+                    body = raw.text ? JSON.parse(raw.text) : null;
+                } catch {
+                    body = null;
+                }
                 return storeClientError(env.DB, request, body);
             }
 
@@ -2912,7 +2951,7 @@ export default {
             } catch (logErr) {
                 console.error('[D1] Failed to persist game-api error:', logErr?.message || logErr);
             }
-            return jsonResponse({ error: err.message || 'Internal Server Error' }, 500);
+            return jsonResponse({ error: 'Internal Server Error' }, 500);
         }
     },
 };

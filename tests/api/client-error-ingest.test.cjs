@@ -384,6 +384,27 @@ function createDb() {
     }
   }
 
+  // /client-errors payloads larger than 16 KB must be rejected with 413 without DB writes.
+  {
+    const oversizedDb = createDb();
+    const oversizedBody = JSON.stringify({
+      game_id: 'blockpang',
+      error_type: 'error',
+      message: 'x'.repeat(17000),
+    });
+    const oversizedResponse = await context.__gameApiTest.worker.fetch(new Request('https://game-api.yama5993.workers.dev/client-errors', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'User-Agent': 'Mozilla/5.0 Chrome/154.0.0.0 Safari/537.36',
+      },
+      body: oversizedBody,
+    }), { DB: oversizedDb });
+    assert.equal(oversizedResponse.status, 413);
+    assert.deepEqual(await oversizedResponse.json(), { error: 'payload too large' });
+    assert.equal(oversizedDb.writes.length, 0);
+  }
+
   console.log('✓ game API client-error automation filtering verified');
 })().catch((error) => {
   console.error(error);

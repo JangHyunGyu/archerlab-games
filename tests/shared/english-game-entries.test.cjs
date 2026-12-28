@@ -39,10 +39,56 @@ for (const game of ['jewelria', 'solo-leveling']) {
   });
 }
 
-test('Functions cover language roots and protect server-only game sources', () => {
+test('Functions cover language roots and protect server-only game sources', async () => {
   const routes = JSON.parse(read('_routes.json'));
-  assert.deepEqual(routes.include, ['/jewelria', '/jewelria/', '/solo-leveling', '/solo-leveling/', '/server', '/server/*']);
+  assert.deepEqual(routes.include, [
+    '/jewelria',
+    '/jewelria/',
+    '/solo-leveling',
+    '/solo-leveling/',
+    '/server',
+    '/server/*',
+    '/wrangler.toml',
+    '/wrangler.game-api.toml',
+    '/game-api-entry.js',
+    '/game-api-worker.js',
+    '/slimevolley/worker.js',
+    '/slimevolley/wrangler.toml',
+    '/package.json',
+    '/package-lock.json',
+    '/AGENTS.md',
+    '/CLAUDE.md',
+    '/README.md',
+    '/.gitignore',
+    '/.env',
+    '/migrations/*',
+    '/scripts/*',
+    '/water-sort-src/*',
+    '/sound-review/*',
+    '/.github/*',
+    '/.git/*',
+    '/.wrangler/*',
+  ]);
   assert.deepEqual(routes.exclude, []);
+
+  const middleware = await import('data:text/javascript;base64,' + Buffer.from(read('functions/_middleware.js')).toString('base64'));
+  for (const blockedPath of ['/wrangler.game-api.toml', '/slimevolley/worker.js', '/migrations/ranking-delivery.sql', '/AGENTS.md', '/.env']) {
+    const response = await middleware.onRequest({
+      request: new Request('https://game.archerlab.dev' + blockedPath),
+      next() { throw new Error('expected blocked response for ' + blockedPath); },
+    });
+    assert.equal(response.status, 404, blockedPath);
+    assert.equal(response.headers.get('cache-control'), 'no-store', blockedPath);
+    assert.equal(response.headers.get('x-robots-tag'), 'noindex', blockedPath);
+  }
+  for (const allowedPath of ['/jewelria/', '/solo-leveling/']) {
+    const sentinel = new Response('ok');
+    const response = await middleware.onRequest({
+      request: new Request('https://game.archerlab.dev' + allowedPath),
+      next: () => sentinel,
+    });
+    assert.equal(response, sentinel, allowedPath);
+  }
 });
 
 function languageState(pathname, search, saved = 'ko', pageLang = 'ko') {

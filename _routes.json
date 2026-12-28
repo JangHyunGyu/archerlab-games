@@ -1,5 +1,32 @@
 {
   "version": 1,
-  "include": ["/jewelria", "/jewelria/", "/solo-leveling", "/solo-leveling/", "/server", "/server/*"],
+  "include": [
+    "/jewelria",
+    "/jewelria/",
+    "/solo-leveling",
+    "/solo-leveling/",
+    "/server",
+    "/server/*",
+    "/wrangler.toml",
+    "/wrangler.game-api.toml",
+    "/game-api-entry.js",
+    "/game-api-worker.js",
+    "/slimevolley/worker.js",
+    "/slimevolley/wrangler.toml",
+    "/package.json",
+    "/package-lock.json",
+    "/AGENTS.md",
+    "/CLAUDE.md",
+    "/README.md",
+    "/.gitignore",
+    "/.env",
+    "/migrations/*",
+    "/scripts/*",
+    "/water-sort-src/*",
+    "/sound-review/*",
+    "/.github/*",
+    "/.git/*",
+    "/.wrangler/*"
+  ],
   "exclude": []
 }

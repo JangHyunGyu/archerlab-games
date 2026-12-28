@@ -19,7 +19,10 @@ export async function onRequest(context) {
     /\/\.[^/]+/.test(path) ||
     /^\/[^/]+\.md$/i.test(path)
   ) {
-    return new Response('Not Found', { status: 404 });
+    return new Response('Not Found', {
+      status: 404,
+      headers: { 'Cache-Control': 'no-store', 'X-Robots-Tag': 'noindex' },
+    });
   }
   return context.next();
 }
